@@ -1,0 +1,1 @@
+rep("    function getCivCrestSVG(civKey, colorHex) {\n","    function getCivCrestSVG(civKey, colorHex) { return window.CREST28 ? window.CREST28(getCivCrestRaw28(civKey, colorHex), civKey, colorHex) : getCivCrestRaw28(civKey, colorHex); }\n    function getCivCrestRaw28(civKey, colorHex) {\n")
