@@ -454,7 +454,7 @@ kbd{background:#1a1109!important;border:1px solid var(--bz)!important;border-rad
                 Gather resources, forge steel, claim sacred relics, and conquer rival kingdoms.
             </p>
             <p class="mt-auto pt-6 font-ui text-[10px] text-amber-300/50 tracking-widest uppercase">
-                Private School Project • v45.0
+                Private School Project • v46.0
             </p>
         </div>
 
@@ -11682,7 +11682,7 @@ updateUnits = function (dt) {
 </script>
 <script>
 // ======================================================================
-// v45.0 — rounder art (smooth blobs, softer pines), AI difficulty levels, fixed-size civ info box
+// v46.0 — rounder art (smooth blobs, softer pines), AI difficulty levels, fixed-size civ info box
 // ======================================================================
 // ---- smooth organic outlines: every blob is a closed curve through its points, not a polygon
 blob = function (cx, cy, rad, id, n, jit) {
@@ -11766,7 +11766,7 @@ function fitCivInfo26(info) {
 </script>
 <script>
 // ======================================================================
-// v45.0 — INSTANT MUSIC: try to start the moment the page loads; if the browser blocks it, the very first click / key / touch starts it
+// v46.0 — INSTANT MUSIC: try to start the moment the page loads; if the browser blocks it, the very first click / key / touch starts it
 // ======================================================================
 (function () {
     const SE = SoundEngine; let started = false, armed = false, banner = null;
@@ -15407,7 +15407,7 @@ const swordOne = r => `<g transform="rotate(${r} 18 18)"><path d="M18 3.6 L20.4 
     <div class="b" data-go="civs">${SV.shield}<span>Civilizations<small>All ${emblemCivs.length} peoples, units and wonders</small></span></div>
     <div class="b" data-go="set">${SV.gear}<span>Settings<small>Sound, graphics, comforts</small></span></div>
   </div>
-  <div class="foot"><span>v45.0</span><span>A student project</span></div>
+  <div class="foot"><span>v46.0</span><span>A student project</span></div>
 </div>
 <div class="tip"><b>Did you know?</b><span></span></div>
 <div class="strip"></div>`;
@@ -19968,6 +19968,651 @@ ${cloth ? '' : pole}
     if (typeof prev === 'function') window.buildSettings22 = function () { const r = prev.apply(this, arguments); try { addRows(); } catch (e) { console.error(e); } return r; };
     // fallback: if the panel was built before this script ran
     const t = setInterval(() => { if (document.querySelector('.s22-tab')) { addRows(); clearInterval(t); } }, 400); setTimeout(() => clearInterval(t), 15000);
+})();
+
+</script>
+<script>
+// addon37l — (1) enemy walls and gates now block arrows: ranged units cannot shoot over an enemy wall, they shoot the wall instead.
+//            Your own (and allied) walls do not block your own archers (they fire from the wall-walk). Siege engines still arc over.
+//            (2) Civs that cannot train horses start with an Eagle Scout instead of a horse scout; the Taíno can train Eagle Scouts.
+(function () {
+    // ---------- walls block fire
+    const TH = 9;   // half-thickness of a wall segment, pixels
+    let wallsT = -1, walls = [];
+    function wallList() {
+        const f = (typeof gameTime !== 'undefined' ? gameTime : (window.__wt37 = (window.__wt37 || 0) + 1));
+        if (wallsT === f && walls._n === buildings.length) return walls;
+        wallsT = f; walls = buildings.filter(b => b.built && b.hp > 0 && (b.type === 'palisade_wall' || b.type === 'palisade_gate')); walls._n = buildings.length; return walls;
+    }
+    function crosses(b, x1, y1, x2, y2) {   // does the segment (x1,y1)-(x2,y2) pass through wall b? returns distance along the shot (0..1) or -1
+        const a = b.ang || 0, ca = Math.cos(-a), sa = Math.sin(-a), hl = (b.size || 40) / 2;
+        const ax = (x1 - b.x) * ca - (y1 - b.y) * sa, ay = (x1 - b.x) * sa + (y1 - b.y) * ca;
+        const bx = (x2 - b.x) * ca - (y2 - b.y) * sa, by = (x2 - b.x) * sa + (y2 - b.y) * ca;
+        // clip segment to the box [-hl,hl] x [-TH,TH] (Liang–Barsky)
+        let t0 = 0, t1 = 1; const dx = bx - ax, dy = by - ay;
+        const clip = (p, q) => { if (p === 0) return q >= 0; const r = q / p; if (p < 0) { if (r > t1) return false; if (r > t0) t0 = r; } else { if (r < t0) return false; if (r < t1) t1 = r; } return true; };
+        if (clip(-dx, ax + hl) && clip(dx, hl - ax) && clip(-dy, ay + TH) && clip(dy, TH - ay)) return t0;
+        return -1;
+    }
+    function blocker(u, t) {
+        const ws = wallList(); if (!ws.length) return null;
+        let best = null, bt = 2;
+        for (const w of ws) {
+            if (w === t || isAllied(w.owner, u.owner)) continue;
+            if (Math.abs(w.x - u.x) > 400 && Math.abs(w.y - u.y) > 400) continue;
+            const c = crosses(w, u.x, u.y, t.x, t.y); if (c >= 0 && c < bt) { bt = c; best = w; }
+        }
+        return best;
+    }
+    const prev = handleCombat;
+    handleCombat = function (u, dt) {
+        const def = UNIT_DEFS[u.type];
+        if (def && def.isRanged && !def.isSiege && !def.naval && u.targetEntityId != null) {
+            u._wchk37 = (u._wchk37 || 0) - dt;
+            if (u._wchk37 <= 0) {
+                u._wchk37 = 0.3;
+                const t = units.find(x => x.id === u.targetEntityId) || buildings.find(x => x.id === u.targetEntityId);
+                if (t && !isAllied(t.owner, u.owner) && !(t.type === 'palisade_wall' || t.type === 'palisade_gate')) {
+                    const dist = Math.hypot(t.x - u.x, t.y - u.y);
+                    if (dist < 700) { const w = blocker(u, t); if (w) u.targetEntityId = w.id; }
+                }
+            }
+        }
+        return prev(u, dt);
+    };
+
+    // ---------- eagle scouts instead of horse scouts for civs that cannot train horses
+    try { const c = CIV_DEFS.taino; if (c && c.lacks) c.lacks = c.lacks.filter(k => k !== 'eagle_scout'); } catch (e) { }
+    const prevCU = createUnit;
+    createUnit = function (type, owner, x, y, ...rest) {
+        try { if (type === 'scout' && factions[owner] && civLacks(factions[owner].civ, 'scout')) type = 'eagle_scout'; } catch (e) { }
+        return prevCU(type, owner, x, y, ...rest);
+    };
+})();
+
+</script>
+<script>
+// addon38a — Multiplayer (1v1 over the internet, no server).
+//
+// HOW IT WORKS (plain words):
+//   * The HOST's browser runs the real game. The GUEST's browser is a live "screen": it receives snapshots ~10x a second and draws them.
+//   * When the guest clicks (move, attack, build, train, research ...), the click is sent to the host, who carries it out.
+//   * The two browsers find each other with two copy-and-paste codes (WebRTC), so no game server is needed.
+//   * Because only one browser simulates the game, the two players can never drift out of sync.
+(function () {
+    'use strict';
+    const MP = window.MP38 = { role: null, live: false, link: null, ver: 1, stats: { rtt: 0, snaps: 0, bytes: 0 }, debug: false };
+    const SNAP_MS = 100, KEYFRAME_EVERY = 40;
+
+    // ------------------------------------------------------------------ small helpers
+    const sw = o => (o === 'player' ? 'bot_1' : o === 'bot_1' ? 'player' : o);
+    const now = () => performance.now();
+    const $ = id => document.getElementById(id);
+    const toast = (m, k) => { try { showToast(m, k || 'amber'); } catch (e) { } };
+    const PREC = { x: 0, y: 0, facing: 1, attackCooldown: 1, hp: 1, buildProgress: 1, queueProgress: 1, amount: 0, foodRemaining: 0 }, NOSEND = new Set(['animPhase', 'actionTimer', 'wanderTimer', 'prev22']);
+    const rndK = (k, x) => { if (typeof x !== 'number') return x; const p = PREC[k]; if (p === undefined) return (Number.isInteger(x) ? x : Math.round(x * 100) / 100); const m = p === 0 ? 1 : p === 1 ? 10 : 100; return Math.round(x * m) / m; };
+    const rnd2 = x => (typeof x === 'number' && !Number.isInteger(x)) ? Math.round(x * 100) / 100 : x;
+    const jstr = v => JSON.stringify(v, (k, x) => rnd2(x));
+    const b64u = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+    const unb64u = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; const bin = atob(s), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); return u8; };
+    async function pack(obj) {
+        const bytes = new TextEncoder().encode(JSON.stringify(obj));
+        if (typeof CompressionStream === 'undefined') return 'AOK0' + b64u(bytes);
+        const cs = new CompressionStream('deflate-raw'), w = cs.writable.getWriter(); w.write(bytes); w.close();
+        return 'AOK1' + b64u(new Uint8Array(await new Response(cs.readable).arrayBuffer()));
+    }
+    async function unpack(code) {
+        code = String(code || '').replace(/\s+/g, '');
+        const tag = code.slice(0, 4), body = code.slice(4);
+        if (tag !== 'AOK0' && tag !== 'AOK1') throw new Error('That does not look like a game code. Copy the whole thing.');
+        let bytes = unb64u(body);
+        if (tag === 'AOK1') { const ds = new DecompressionStream('deflate-raw'), w = ds.writable.getWriter(); w.write(bytes); w.close(); bytes = new Uint8Array(await new Response(ds.readable).arrayBuffer()); }
+        return JSON.parse(new TextDecoder().decode(bytes));
+    }
+    MP._pack = pack; MP._unpack = unpack;
+
+    // ------------------------------------------------------------------ transport (an object with send / onmessage / onclose / close)
+    // The WebRTC version cuts big messages into pieces and puts them back together.
+    function wrapChannel(dc) {
+        const link = { send: null, onmessage: null, onclose: null, close: () => { try { dc.close(); } catch (e) { } }, open: dc.readyState === 'open' };
+        let cid = 0; const parts = {};
+        link.send = str => {
+            if (dc.readyState !== 'open') return false;
+            if (str.length < 60000) { dc.send('M' + str); return true; }
+            const id = ++cid, n = Math.ceil(str.length / 60000);
+            for (let i = 0; i < n; i++) dc.send('C' + id + '|' + i + '|' + n + '|' + str.slice(i * 60000, (i + 1) * 60000));
+            return true;
+        };
+        dc.onmessage = ev => {
+            const d = ev.data; if (typeof d !== 'string') return;
+            if (d[0] === 'M') { link.onmessage && link.onmessage(d.slice(1)); return; }
+            if (d[0] === 'C') {
+                const a = d.indexOf('|'), b = d.indexOf('|', a + 1), c = d.indexOf('|', b + 1);
+                const id = d.slice(1, a), i = +d.slice(a + 1, b), n = +d.slice(b + 1, c), body = d.slice(c + 1);
+                const p = parts[id] || (parts[id] = { n, got: 0, s: [] }); if (!p.s[i]) { p.s[i] = body; p.got++; }
+                if (p.got === p.n) { delete parts[id]; link.onmessage && link.onmessage(p.s.join('')); }
+            }
+        };
+        dc.onclose = () => { link.open = false; link.onclose && link.onclose(); };
+        link.buffered = () => dc.bufferedAmount;
+        return link;
+    }
+    const ICE = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
+    function gathered(pc, ms) {
+        return new Promise(res => {
+            if (pc.iceGatheringState === 'complete') return res();
+            const done = () => { pc.removeEventListener('icegatheringstatechange', chk); res(); };
+            const chk = () => { if (pc.iceGatheringState === 'complete') done(); };
+            pc.addEventListener('icegatheringstatechange', chk); setTimeout(done, ms || 6000);
+        });
+    }
+    // host: make the first code
+    async function hostOffer() {
+        const pc = new RTCPeerConnection(ICE); MP._pc = pc;
+        const dc = pc.createDataChannel('aok', { ordered: true });
+        const opened = new Promise((res, rej) => { dc.onopen = () => res(wrapChannel(dc)); pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed') rej(new Error('The connection failed. Both of you may be on networks that block direct connections.')); }; });
+        await pc.setLocalDescription(await pc.createOffer()); await gathered(pc);
+        return { code: await pack({ v: MP.ver, t: 'offer', sdp: pc.localDescription.sdp }), accept: async ans => { const a = await unpack(ans); if (a.t !== 'answer') throw new Error('That is the wrong kind of code. Paste the REPLY code your friend made.'); await pc.setRemoteDescription({ type: 'answer', sdp: a.sdp }); }, opened };
+    }
+    // guest: read the host's code and make the reply code
+    async function guestAnswer(code) {
+        const o = await unpack(code); if (o.t !== 'offer') throw new Error('That is the wrong kind of code. Paste the code the HOST made.');
+        if (o.v !== MP.ver) throw new Error('You and your friend have different game versions. Both of you need the same version.');
+        const pc = new RTCPeerConnection(ICE); MP._pc = pc;
+        const opened = new Promise((res, rej) => { pc.ondatachannel = ev => { const dc = ev.channel; if (dc.readyState === 'open') res(wrapChannel(dc)); else dc.onopen = () => res(wrapChannel(dc)); }; pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed') rej(new Error('The connection failed. Both of you may be on networks that block direct connections.')); }; });
+        await pc.setRemoteDescription({ type: 'offer', sdp: o.sdp });
+        await pc.setLocalDescription(await pc.createAnswer()); await gathered(pc);
+        return { code: await pack({ v: MP.ver, t: 'answer', sdp: pc.localDescription.sdp }), opened };
+    }
+    MP._hostOffer = hostOffer; MP._guestAnswer = guestAnswer;
+
+    // ------------------------------------------------------------------ messages
+    function send(obj) { if (!MP.link) return false; const s = JSON.stringify(obj); MP.stats.bytes += s.length; return MP.link.send(s); }
+    function attach(link, role) {
+        MP.link = link; MP.role = role;
+        link.onmessage = str => { MP.lastRecv = now(); let m; try { m = JSON.parse(str); } catch (e) { return; } try { onMsg(m); } catch (e) { console.error('mp msg', m && m.t, e); } };
+        link.onclose = () => onClosed();
+        MP.lastRecv = now();
+        setInterval(() => { if (MP.link && MP.link.open !== false) send({ t: 'ping', at: now() }); if (!MP.closed && now() - MP.lastRecv > 9000) onClosed(); }, 2500);
+    }
+    MP._attach = attach;
+    function onClosed() {
+        if (MP.closed) return; MP.closed = true; MP.live = false;
+        if (MP.role === 'host' && gameStarted && !gameOver) { toast('Your friend disconnected.', 'red'); try { const f = factions.bot_1; if (f) f.isHuman = false; } catch (e) { } }
+        else if (MP.role === 'guest') showEnd('Connection lost', 'The host closed the game or the connection dropped.', '📡');
+        lobbyStatus('Disconnected.');
+    }
+
+    // ------------------------------------------------------------------ HOST: snapshots
+    const EXCL_UNIT = new Set(['id', 'entityType', 'owner', 'type', 'x', 'y', 'hp', 'maxHp', 'atk', 'armor', 'range', 'speed', 'sight', 'radius', 'facing', 'animPhase', 'carryType', 'carryAmount', 'maxCarry', 'attackCooldown', 'actionTimer', 'rof', 'regen', 'bonusVs', 'gm', 'prev22']);
+    const EXCL_BLD = new Set(['id', 'entityType', 'type', 'owner', 'x', 'y', 'size', 'hp', 'maxHp', 'sight', 'built', 'buildTime', 'buildProgress', 'queue', 'queueProgress', 'attackCooldown', 'relicsStored', 'trainSpeed', 'rof', 'arrows', 'foodRemaining', 'garrison', 'prev22']);
+
+    function cleanVal(k, v, e) {
+        if (k === 'garrison' && Array.isArray(v)) return v.map(u => ({ id: u.id, type: u.type, owner: sw(u.owner), hp: u.hp, maxHp: u.maxHp }));
+        return v;
+    }
+    class Tracker {
+        constructor() { this.m = new Map(); }
+        diff(arr, seq, isOwned) {
+            const ch = [], seen = new Set();
+            for (const e of arr) {
+                const id = e.id; seen.add(id);
+                let last = this.m.get(id); const full = !last || ((id + seq) % KEYFRAME_EVERY === 0);
+                if (!last) { last = {}; this.m.set(id, last); } else if (full) { last = {}; this.m.set(id, last); }
+                let patch = null;
+                for (const k in e) {
+                    if (k.charCodeAt(0) === 95 || NOSEND.has(k)) continue;
+                    let v = e[k]; if (typeof v === 'function') continue;
+                    if (k === 'owner') v = sw(v); else v = cleanVal(k, v, e);
+                    let cmp;
+                    if (v !== null && typeof v === 'object') cmp = jstr(v); else cmp = rndK(k, v);
+                    if (last[k] !== cmp) { last[k] = cmp; (patch || (patch = { id }))[k] = (v !== null && typeof v === 'object') ? JSON.parse(cmp) : cmp; }
+                }
+                // a key that disappeared (delete u.x) is sent as null so the guest forgets it
+                for (const k in last) if (!(k in e) && last[k] !== undefined) { delete last[k]; (patch || (patch = { id }))['~' + k] = 1; }
+                if (patch) ch.push(patch);
+            }
+            const del = [];
+            for (const id of this.m.keys()) if (!seen.has(id)) { del.push(id); this.m.delete(id); }
+            return { ch, del };
+        }
+    }
+    const trk = { units: new Tracker(), buildings: new Tracker(), res: new Tracker(), animals: new Tracker(), relics: new Tracker() };
+    let seq = 0, lastSnap = 0, lastFac = '', sfx = [], outToasts = [];
+
+    function worldInit() {
+        const strip = o => { const c = {}; for (const k in o) { if (k.charCodeAt(0) === 95 || k === 'prev22' || typeof o[k] === 'function') continue; c[k] = o[k]; } return c; };
+        const swp = a => a.map(e => { const c = strip(e); if ('owner' in c) c.owner = sw(c.owner); if (c.garrison) c.garrison = cleanVal('garrison', c.garrison); return c; });
+        const facs = {}; Object.keys(factions).forEach(k => { facs[sw(k)] = Object.assign({}, factions[k], { id: sw(k), aiTimers: undefined }); });
+        let oasis = null; try { oasis = oasis20 || null; } catch (e) { }
+        return {
+            cols: MAP_COLS, rows: MAP_ROWS, grid: mapGrid, ford: [...(window.FORD34 || [])], oasis,
+            res: resourcesList.map(strip), animals: animals.map(strip), relics: relics.map(strip), units: swp(units), buildings: swp(buildings),
+            factions: facs, gameTime, nextId: nextEntityId
+        };
+    }
+    function hostTick() {
+        const t = now(); if (t - lastSnap < SNAP_MS || !MP.live || !MP.link || MP.link.open === false) return;
+        if (MP.link.buffered && MP.link.buffered() > 400000) return;   // the connection is behind: skip this one
+        lastSnap = t; seq++;
+        const s = { t: 's', n: seq, gt: gameTime };
+        const U = trk.units.diff(units, seq), B = trk.buildings.diff(buildings, seq), R = trk.res.diff(resourcesList, seq), A = trk.animals.diff(animals, seq), L = trk.relics.diff(relics, seq);
+        if (U.ch.length) s.u = U.ch; if (U.del.length) s.ud = U.del;
+        if (B.ch.length) s.b = B.ch; if (B.del.length) s.bd = B.del;
+        if (R.ch.length) s.r = R.ch; if (R.del.length) s.rd = R.del;
+        if (A.ch.length) s.a = A.ch; if (A.del.length) s.ad = A.del;
+        if (L.ch.length) s.l = L.ch; if (L.del.length) s.ld = L.del;
+        const f = {}; Object.keys(factions).forEach(k => { const o = Object.assign({}, factions[k], { id: sw(k) }); delete o.aiTimers; f[sw(k)] = o; });
+        const fs = jstr(f); if (fs !== lastFac || seq % KEYFRAME_EVERY === 0) { lastFac = fs; s.f = JSON.parse(fs); }
+        if (projectiles.length) s.p = projectiles.slice(0, 160).map(p => [rnd2(p.x), rnd2(p.y), rnd2(p.tx), rnd2(p.ty), p.speed, p.kind || null, p.color || null, sw(p.owner), p.splash || 0]); else s.p = [];
+        if (sfx.length) { s.fx = sfx; sfx = []; }
+        if (outToasts.length) { s.toast = outToasts; outToasts = []; }
+        send(s); MP.stats.snaps++;
+    }
+    // sound effects that happen out on the map are sent along so the guest hears the battle too
+    (function () {
+        const prev = SoundEngine.playSFX;
+        SoundEngine.playSFX = function (name, x, y) {
+            if (MP.inReplay) return;
+            if (MP.role === 'host' && MP.live && x !== undefined && sfx.length < 14) sfx.push([name, Math.round(x), Math.round(y)]);
+            return prev.apply(this, arguments);
+        };
+        const pt = showToast;
+        window.showToast = showToast = function (m, k) { if (MP.inReplay) { outToasts.push([m, k]); return; } return pt.apply(this, arguments); };
+    })();
+
+    // ------------------------------------------------------------------ HOST: running the guest's commands
+    function swapLabels() {
+        for (const arr of [units, buildings, projectiles]) for (const e of arr) if (e.owner === 'player' || e.owner === 'bot_1') e.owner = sw(e.owner);
+        for (const b of buildings) if (b.garrison) for (const u of b.garrison) if (u.owner === 'player' || u.owner === 'bot_1') u.owner = sw(u.owner);
+        const p = factions.player, g = factions.bot_1; factions = { player: g, bot_1: p }; g.id = 'player'; p.id = 'bot_1';
+    }
+    function asGuest(fn) {
+        if (MP.inReplay) return fn();
+        const sel = selectedEntities; MP.inReplay = true; selectedEntities = [];
+        swapLabels();
+        try { return fn(); } finally { try { swapLabels(); } finally { selectedEntities = sel; MP.inReplay = false; } }
+    }
+    const findEnt = id => units.find(u => u.id === id) || buildings.find(b => b.id === id) || resourcesList.find(r => r.id === id) || animals.find(a => a.id === id) || relics.find(r => r.id === id) || null;
+    const decodeArg = a => (a && typeof a === 'object' && a.$e !== undefined) ? findEnt(a.$e) : a;
+    const REMOTE_OK = new Set(['queueUnitTraining', 'queueResearch', 'queueAgeAdvance', 'cancelQueueItem18', 'mktTrade18', 'makeGate25', 'commitWall', 'ringBell', 'releaseAll', 'deleteSelected18', 'build38']);
+
+    // building placement (the guest sends where it wants to build)
+    function build38(c) {
+        const def = BUILDING_DEFS[c.type]; if (!def) return;
+        const f = factions.player; if (!f || f.age < def.ageReq) { showToast('You have not reached the age for that building.', 'red'); return; }
+        const isWall = def.isWall || def.isGate;
+        if (isWall ? false : !isValidBuildLocation(c.x, c.y, def.size)) { showToast('You cannot build there.', 'red'); return; }
+        const cost = bldCost(c.type, 'player'); if (!canAfford('player', cost)) { showToast('Not enough resources to build that.', 'red'); return; }
+        spendResources('player', cost);
+        const bld = createBuilding(c.type, 'player', c.x, c.y, false); if (c.ang !== undefined && c.ang !== null) bld.ang = c.ang; buildings.push(bld);
+        (c.builders || []).map(findEnt).filter(v => v && v.owner === 'player' && v.entityType === 'unit' && UNIT_DEFS[v.type].canBuild).forEach(v => {
+            if (!v.buildQueue) v.buildQueue = [];
+            if (v.state === 'building' && v.targetEntityId) v.buildQueue.push(bld.id); else { v.state = 'building'; v.targetEntityId = bld.id; }
+        });
+        SoundEngine.playSFX('build', bld.x, bld.y);
+    }
+    window.build38 = build38;
+
+    function hostOnCmd(m) {
+        if (m.t === 'i') {   // simple orders: the guest's units/buildings fields that the player's clicks changed
+            for (const it of (m.u || [])) { const u = units.find(x => x.id === it.id); if (!u || u.owner !== 'bot_1') continue; for (const k in it.f) { if (k[0] === '~') { const kk = k.slice(1); if (!EXCL_UNIT.has(kk)) delete u[kk]; continue; } if (EXCL_UNIT.has(k) || k.charCodeAt(0) === 95) continue; u[k] = it.f[k]; } if (it.f.state === 'idle' || it.f.state === 'moving') u._stuck = 0; }
+            for (const it of (m.b || [])) { const b = buildings.find(x => x.id === it.id); if (!b || b.owner !== 'bot_1') continue; for (const k in it.f) { if (k[0] === '~') { const kk = k.slice(1); if (!EXCL_BLD.has(kk)) delete b[kk]; continue; } if (EXCL_BLD.has(k) || k.charCodeAt(0) === 95) continue; b[k] = it.f[k]; } }
+            return;
+        }
+        if (m.t === 'call') {
+            if (!REMOTE_OK.has(m.fn)) return;
+            const sel = (m.sel || []).map(findEnt).filter(e => e && e.owner === 'bot_1');
+            asGuest(() => {
+                selectedEntities = sel;
+                const args = (m.args || []).map(decodeArg);
+                if (m.fn === 'build38') return build38(m.args[0]);
+                if (m.fn === 'deleteSelected18') delArm18 = performance.now();
+                if (args.some(a => a === null || a === undefined) && (m.args || []).some(a => a && a.$e !== undefined)) return;
+                const bArg = args[0]; if (bArg && bArg.entityType && bArg.owner !== 'player') return;   // only the guest's own things
+                window[m.fn].apply(null, args);
+            });
+        }
+    }
+
+    // ------------------------------------------------------------------ GUEST: receiving
+    let G = null;   // guest state
+    function guestStart(init, cfg) {
+        MP.role = 'guest'; MP.live = true; MP.guest = true; MP.closed = false;
+        const A = n => (typeof window[n] === 'function');
+        // 1) let the normal start-up build all the screens, then pour the host's world over it
+        skirmishConfig.playerCiv = cfg.guestCiv; skirmishConfig.playerColor = cfg.guestColor; skirmishConfig.playerTeam = 2;
+        skirmishConfig.bots = [{ civ: cfg.hostCiv, color: cfg.hostColor, team: 1 }]; skirmishConfig.mapSize = cfg.mapSize; skirmishConfig.mapChoice29 = cfg.mapType; skirmishConfig.mapType = cfg.mapType;
+        $('main-menu-overlay') && $('main-menu-overlay').classList.add('hidden'); hideLobby();
+        startSkirmishBattle();
+        MP.guestSetup = true;
+        // 2) from now on this browser only displays
+        const nop = () => { };
+        ['updateUnits', 'updateBuildings', 'updateAnimals', 'updateProjectiles', 'updateEnemyAI', 'updatePopCaps', 'checkVictoryConditions'].forEach(n => { if (A(n)) window[n] = nop; });
+        updateSimulation = function (dt) { guestFrame(dt); };
+        G = { units: new Map(), buildings: new Map(), res: new Map(), animals: new Map(), relics: new Map(), shadowU: new Map(), shadowB: new Map(), ghosts: [], ghostSeq: 0, lastApply: now(), interval: SNAP_MS };
+        applyInit(init);
+        MP.live = true; send({ t: 'ready' });
+        setInterval(sendIntents, 120);
+        ['mouseup', 'mousedown', 'keydown', 'click', 'pointerup'].forEach(ev => window.addEventListener(ev, () => setTimeout(sendIntents, 0), true));
+    }
+    function mergeInto(dst, src) {
+        for (const k of Object.keys(dst)) if (!(k in src)) delete dst[k];
+        for (const k of Object.keys(src)) { const v = src[k]; if (v && typeof v === 'object' && !Array.isArray(v) && dst[k] && typeof dst[k] === 'object' && !Array.isArray(dst[k])) mergeInto(dst[k], v); else dst[k] = v; }
+    }
+    function applyFactions(fs) {
+        for (const k of Object.keys(fs)) { if (!factions[k]) factions[k] = fs[k]; else mergeInto(factions[k], fs[k]); factions[k].isHuman = true; }
+        for (const k of Object.keys(factions)) { factions[k].isHuman = true; factions[k].aiTimers = factions[k].aiTimers || { build: 0, train: 0, attack: 0, age: 0 }; }
+    }
+    function mk(o) { const c = Object.assign({}, o); return c; }
+    function applyInit(w) {
+        MAP_COLS = w.cols; MAP_ROWS = w.rows; MAP_WIDTH = MAP_COLS * TILE_SIZE; MAP_HEIGHT = MAP_ROWS * TILE_SIZE;
+        mapGrid = w.grid; fogGrid = Array.from({ length: MAP_ROWS }, () => Array(MAP_COLS).fill(0));
+        window.FORD34 = new Set(w.ford || []); try { oasis20 = w.oasis; } catch (e) { }
+        resourcesList = w.res.map(mk); animals = w.animals.map(mk); relics = w.relics.map(mk); units = w.units.map(mk); buildings = w.buildings.map(mk);
+        projectiles = []; particles = []; floatingTexts = []; selectedEntities = []; nextEntityId = w.nextId; gameTime = w.gameTime; gameOver = false; gameStarted = true;
+        applyFactions(w.factions);
+        reindex(); G.shadowU.clear(); G.shadowB.clear();
+        for (const u of units) shadowOf(u, G.shadowU); for (const b of buildings) shadowOf(b, G.shadowB);
+        // forget everything that was drawn for the throw-away world
+        try { if (typeof tcache21 !== 'undefined') tcache21.clear(); tgrid21 = null; } catch (e) { }
+        try { if (typeof buildWater24 === 'function') buildWater24(); } catch (e) { }
+        try { if (typeof navRebuild === 'function') { nav = null; } } catch (e) { }
+        try { if (window.SOLID28) { window.SOLID28.on = false; } } catch (e) { }
+        try { resizeCanvas(); } catch (e) { }
+        const tc = buildings.find(b => b.owner === 'player' && b.type === 'town_center'); if (tc) centerCameraOn(tc.x, tc.y);
+        try { updateFogOfWar(); updateSelectionUI(); } catch (e) { }
+    }
+    function reindex() { for (const [a, m] of [[units, G.units], [buildings, G.buildings], [resourcesList, G.res], [animals, G.animals], [relics, G.relics]]) { m.clear(); for (const e of a) m.set(e.id, e); } }
+    function intentKeys(e, EX) { const o = {}; for (const k in e) { if (k.charCodeAt(0) === 95 || EX.has(k) || typeof e[k] === 'function') continue; o[k] = e[k]; } return o; }
+    function shadowOf(e, map) { const o = intentKeys(e, e.entityType === 'unit' ? EXCL_UNIT : EXCL_BLD), s = {}; for (const k in o) s[k] = jstr(o[k]); map.set(e.id, s); }
+
+    function applyPatches(list, map, arr, name, isMobile) {
+        let added = false; const t = now();
+        for (const p of list) {
+            let e = map.get(p.id);
+            if (!e) { e = { id: p.id }; map.set(p.id, e); arr.push(e); added = true; }
+            for (const k in p) {
+                if (k === 'id') continue;
+                if (k[0] === '~') { delete e[k.slice(1)]; continue; }
+                if (isMobile && (k === 'x' || k === 'y')) continue;
+                e[k] = p[k];
+            }
+            if (isMobile && ('x' in p || 'y' in p)) {
+                const nx = 'x' in p ? p.x : (e._tx !== undefined ? e._tx : e.x), ny = 'y' in p ? p.y : (e._ty !== undefined ? e._ty : e.y);
+                if (e._tx === undefined || Math.hypot(nx - e.x, ny - e.y) > 300) { e.x = nx; e.y = ny; }
+                e._sx = e.x; e._sy = e.y; e._tx = nx; e._ty = ny; e._t0 = t;
+            }
+            if (name === 'units' || name === 'buildings') { const sh = name === 'units' ? G.shadowU : G.shadowB; let s = sh.get(p.id); if (!s) { s = {}; sh.set(p.id, s); } for (const k in p) { if (k === 'id' || k[0] === '~') continue; if (!(name === 'units' ? EXCL_UNIT : EXCL_BLD).has(k)) s[k] = jstr(p[k]); } for (const k in p) if (k[0] === '~') delete s[k.slice(1)]; }
+        }
+        return added;
+    }
+    function removeIds(ids, map, name) {
+        if (!ids || !ids.length) return; const dead = new Set(ids);
+        for (const id of ids) map.delete(id);
+        if (name === 'units') { units = units.filter(u => !dead.has(u.id)); ids.forEach(i => G.shadowU.delete(i)); }
+        else if (name === 'buildings') { buildings = buildings.filter(b => !dead.has(b.id)); ids.forEach(i => G.shadowB.delete(i)); }
+        else if (name === 'res') resourcesList = resourcesList.filter(r => !dead.has(r.id));
+        else if (name === 'animals') animals = animals.filter(a => !dead.has(a.id));
+        else if (name === 'relics') relics = relics.filter(r => !dead.has(r.id));
+        if (name === 'units' || name === 'buildings') selectedEntities = selectedEntities.filter(e => !dead.has(e.id) || e.id < 0);
+    }
+    function onSnap(s) {
+        if (!G) return;
+        const t = now(); G.interval = Math.max(60, Math.min(250, t - G.lastApply)); G.lastApply = t;
+        gameTime = s.gt;
+        if (s.f) applyFactions(s.f);
+        let addedB = false;
+        if (s.u) applyPatches(s.u, G.units, units, 'units', true);
+        if (s.b) addedB = applyPatches(s.b, G.buildings, buildings, 'buildings', false);
+        if (s.r) applyPatches(s.r, G.res, resourcesList, 'res', false);
+        if (s.a) applyPatches(s.a, G.animals, animals, 'animals', true);
+        if (s.l) applyPatches(s.l, G.relics, relics, 'relics', false);
+        removeIds(s.ud, G.units, 'units'); removeIds(s.bd, G.buildings, 'buildings'); removeIds(s.rd, G.res, 'res'); removeIds(s.ad, G.animals, 'animals'); removeIds(s.ld, G.relics, 'relics');
+        // the see-through "ghost" foundations we drew while the host was thinking
+        if (G.ghosts.length) G.ghosts = G.ghosts.filter(g => { const real = buildings.some(b => b.id > 0 && b.type === g.type && b.owner === 'player' && Math.hypot(b.x - g.x, b.y - g.y) < 10); if (real || t > g.until) { buildings = buildings.filter(b => b !== g); return false; } return true; });
+        projectiles = (s.p || []).map(a => ({ x: a[0], y: a[1], tx: a[2], ty: a[3], speed: a[4] || 350, kind: a[5], color: a[6], owner: a[7], splash: a[8], dmg: 0, targetId: null }));
+        if (s.fx) for (const [n, x, y] of s.fx) { try { SoundEngine.playSFX(n, x, y); } catch (e) { } }
+        if (s.toast) for (const [m, k] of s.toast) toast(m, k);
+        try { updatePopCaps0(); } catch (e) { }
+        MP.stats.snaps++;
+        if (!G.uiT || t - G.uiT > 300) { G.uiT = t; try { if (selectedEntities.length) updateSelectionUI(); } catch (e) { } }
+    }
+    function updatePopCaps0() { }
+    function guestFrame(dt) {
+        if (gameOver && !MP.over) return;
+        const t = now();
+        try { panCamera22(dt); } catch (e) { }
+        // glide units between snapshots
+        const iv = G.interval * 1.15;
+        for (const arr of [units, animals]) for (const e of arr) {
+            if (e._t0 === undefined) continue;
+            const a = Math.min(1, (t - e._t0) / iv), ox = e.x, oy = e.y; e.x = e._sx + (e._tx - e._sx) * a; e.y = e._sy + (e._ty - e._sy) * a;
+            if (Math.abs(e.x - ox) + Math.abs(e.y - oy) > 0.05) e.animPhase = (e.animPhase || 0) + dt * 11;
+            if (e.attackCooldown > 0) e.attackCooldown = Math.max(0, e.attackCooldown - dt);
+        }
+        for (const p of projectiles) { const dx = p.tx - p.x, dy = p.ty - p.y, d = Math.hypot(dx, dy), st = p.speed * dt; if (d > st) { p.x += dx / d * st; p.y += dy / d * st; } else { p.x = p.tx; p.y = p.ty; } }
+        try { updateParticles(dt); } catch (e) { }
+        try { updateFogOfWar(); } catch (e) { }
+    }
+
+    // ------------------------------------------------------------------ GUEST: sending what the player clicked
+    function sendIntents() {
+        if (!G || !MP.live) return;
+        const U = [], B = [];
+        for (const u of units) {
+            if (u.owner !== 'player' || u.id < 0) continue;
+            const o = intentKeys(u, EXCL_UNIT), sh = G.shadowU.get(u.id) || {}, f = {}; let n = 0, bad = false;
+            for (const k in o) { const s = jstr(o[k]); if (sh[k] !== s) { f[k] = o[k]; n++; if ((k === 'targetEntityId' && o[k] < 0) || (k === 'buildQueue' && Array.isArray(o[k]) && o[k].some(x => x < 0))) bad = true; } }
+            for (const k in sh) if (!(k in o)) { f['~' + k] = 1; n++; }
+            if (n && !bad) { U.push({ id: u.id, f }); const ns = {}; for (const k in o) ns[k] = jstr(o[k]); G.shadowU.set(u.id, ns); }
+        }
+        for (const b of buildings) {
+            if (b.owner !== 'player' || b.id < 0) continue;
+            const o = intentKeys(b, EXCL_BLD), sh = G.shadowB.get(b.id) || {}, f = {}; let n = 0;
+            for (const k in o) { const s = jstr(o[k]); if (sh[k] !== s) { f[k] = o[k]; n++; } }
+            if (n) { B.push({ id: b.id, f }); const ns = {}; for (const k in o) ns[k] = jstr(o[k]); G.shadowB.set(b.id, ns); }
+        }
+        if (U.length || B.length) send({ t: 'i', u: U, b: B });
+    }
+    function selIds() { return selectedEntities.filter(e => e.owner === 'player' && e.id > 0).map(e => e.id); }
+    function encArg(a) { return (a && typeof a === 'object' && a.entityType) ? { $e: a.id } : a; }
+    function remote(name, passthroughIfNotGuest) {
+        const prev = window[name]; if (typeof prev !== 'function') return;
+        window[name] = function () {
+            if (!MP.guest) return prev.apply(this, arguments);
+            send({ t: 'call', fn: name, args: [].map.call(arguments, encArg), sel: selIds() });
+        };
+    }
+    function installGuestWrappers() {
+        ['queueUnitTraining', 'queueResearch', 'queueAgeAdvance', 'cancelQueueItem18', 'mktTrade18', 'makeGate25', 'ringBell', 'releaseAll'].forEach(remote);
+        // delete: keep the "press again to confirm" step, then ask the host
+        const pd = window.deleteSelected18;
+        window.deleteSelected18 = function () {
+            if (!MP.guest) return pd.apply(this, arguments);
+            const mine = selectedEntities.filter(e => e.owner === 'player' && e.id > 0 && (e.entityType === 'unit' || e.entityType === 'building'));
+            if (!mine.length) return;
+            if (mine.some(e => e.entityType === 'building') && now() - delArm18 > 3000) { delArm18 = now(); toast('Press Delete again to confirm.', 'amber'); try { updateDelBtn18(true); } catch (e) { } return; }
+            delArm18 = 0; send({ t: 'call', fn: 'deleteSelected18', args: [], sel: mine.map(e => e.id) });
+            selectedEntities = selectedEntities.filter(e => !mine.includes(e)); try { updateSelectionUI(); updateDelBtn18(false); } catch (e) { }
+        };
+        // walls drawn with the mouse
+        const pc = window.commitWall;
+        if (typeof pc === 'function') window.commitWall = function (a, b) {
+            if (!MP.guest) return pc.apply(this, arguments);
+            const pts = validWallPts(a, b); if (!pts.length) { toast('Cannot build a wall there (blocked or not enough wood).', 'red'); return null; }
+            send({ t: 'call', fn: 'commitWall', args: [{ x: a.x, y: a.y }, { x: b.x, y: b.y }], sel: selIds() });
+            return pts[pts.length - 1];
+        };
+        // single buildings: the placement code builds a foundation; we turn that into a request and show a see-through ghost
+        const cb = window.createBuilding;
+        window.createBuilding = function (type, owner, x, y, built) {
+            const b = cb.apply(this, arguments);
+            if (MP.guest && MP.guestSetup && G && owner === 'player' && built === false) {
+                b.id = --G.ghostSeq; b.ghost38 = true;
+                send({ t: 'call', fn: 'build38', args: [{ type, x, y, ang: b.ang === undefined ? null : b.ang, builders: selectedEntities.filter(s => s.entityType === 'unit' && s.owner === 'player' && s.id > 0 && UNIT_DEFS[s.type].canBuild).map(s => s.id) }], sel: [] });
+                G.ghosts.push(b); b.until = now() + 1500; b.x = x; b.y = y;
+            }
+            return b;
+        };
+    }
+    (function () { const tp = window.togglePause22; if (typeof tp === 'function') window.togglePause22 = function () { if (MP.guest) { toast('Only the host can pause an online game.', 'amber'); return; } return tp.apply(this, arguments); }; const ss = window.setSpeed22; if (typeof ss === 'function') window.setSpeed22 = function () { if (MP.guest) { toast('The host controls the game speed.', 'amber'); return; } return ss.apply(this, arguments); }; })();
+    installGuestWrappers();
+
+    // ------------------------------------------------------------------ messages in
+    function onMsg(m) {
+        switch (m.t) {
+            case 'ping': send({ t: 'pong', at: m.at }); break;
+            case 'pong': MP.stats.rtt = Math.round(now() - m.at); updateHud(); break;
+            case 'hello': MP.peer = m; lobbyPeer(m); break;
+            case 'cfg': MP.cfg = m; lobbyCfg(m); break;
+            case 'start': guestStart(m.init, m.cfg); break;
+            case 'ready': MP.live = true; MP.guestReady = true; lastSnap = 0; break;
+            case 's': onSnap(m); break;
+            case 'i': case 'call': if (MP.role === 'host' && MP.live) hostOnCmd(m); break;
+            case 'over': MP.over = true; showEnd(m.victory ? 'GLORIOUS VICTORY!' : 'DEFEAT', m.victory ? 'The enemy Town Center lies in ruins. Your dynasty rules the valley!' : 'Your Town Center has fallen. Better luck next time!', m.victory ? '🏆' : '💀'); break;
+            case 'bye': onClosed(); break;
+        }
+    }
+    function showEnd(title, desc, icon) {
+        gameOver = true;
+        const modal = $('gameover-modal'); if (!modal) return; modal.classList.remove('hidden');
+        $('gameover-icon').textContent = icon; $('gameover-title').textContent = title; $('gameover-desc').textContent = desc;
+        const btns = modal.querySelectorAll('button'); btns.forEach(b => { if (!b._mp38) { b._mp38 = 1; b.addEventListener('click', ev => { ev.stopImmediatePropagation(); location.reload(); }, true); } });
+    }
+    // host: tell the guest how it ended
+    (function () {
+        const prev = window.triggerGameOver;
+        window.triggerGameOver = function (victory) { const was = gameOver; const r = prev.apply(this, arguments); if (!was && MP.role === 'host' && MP.live) send({ t: 'over', victory: !victory }); return r; };
+    })();
+    // host: wrap the sim so snapshots go out after each step
+    (function () {
+        const prev = window.updateSimulation;
+        window.updateSimulation = updateSimulation = function (dt) { const r = prev.apply(this, arguments); if (MP.role === 'host') { try { hostTick(); } catch (e) { console.error('hostTick', e); } } return r; };
+    })();
+
+    // ------------------------------------------------------------------ small status line in the game (ping)
+    function updateHud() {
+        if (!MP.live) return; let d = $('mp38-hud');
+        if (!d) { d = document.createElement('div'); d.id = 'mp38-hud'; d.style.cssText = 'position:fixed;right:8px;bottom:6px;z-index:60;font:11px sans-serif;color:#e6d3a3;background:rgba(0,0,0,.55);padding:2px 8px;border-radius:6px;pointer-events:none'; document.body.appendChild(d); }
+        d.textContent = (MP.role === 'host' ? '🌐 Hosting' : '🌐 Online') + ' · ping ' + MP.stats.rtt + ' ms';
+    }
+
+    // ------------------------------------------------------------------ LOBBY SCREEN
+    const css = document.createElement('style');
+    css.textContent = `#mp38{position:fixed;inset:0;z-index:9000;display:none;align-items:center;justify-content:center;background:rgba(8,5,3,.88);font-family:'Cinzel',Georgia,serif;color:#f1e3bd}
+#mp38.on{display:flex}#mp38 .box{width:min(640px,94vw);max-height:92vh;overflow:auto;background:linear-gradient(180deg,#2a1d12,#16100a);border:2px solid #c99a3b;border-radius:10px;box-shadow:0 0 0 3px #1c0f05,0 0 40px rgba(0,0,0,.8);padding:18px 22px}
+#mp38 h2{margin:0 0 4px;font-size:24px;color:#f0cf74;letter-spacing:2px;text-align:center}#mp38 .sub{text-align:center;font:13px Georgia,serif;color:#cdbb8f;margin-bottom:12px}
+#mp38 .row{display:flex;gap:10px;align-items:center;margin:8px 0;flex-wrap:wrap}#mp38 label{font:13px Georgia,serif;min-width:96px;color:#d9c89c}
+#mp38 select,#mp38 input,#mp38 textarea{background:#14100b;color:#f1e3bd;border:1px solid #b98a3e;border-radius:5px;padding:6px 8px;font:13px Georgia,serif}
+#mp38 textarea{width:100%;height:78px;font:11px monospace;word-break:break-all}
+#mp38 button{cursor:pointer;background:linear-gradient(180deg,#a1281f,#6d130d);color:#ffe9b0;border:1px solid #e0b24d;border-radius:6px;padding:8px 16px;font:700 13px 'Cinzel',Georgia,serif;letter-spacing:1px}
+#mp38 button:hover{filter:brightness(1.2)}#mp38 button.ghost{background:#2c2116;color:#d9c89c}#mp38 button:disabled{opacity:.45;cursor:default;filter:none}
+#mp38 .step{margin:12px 0 4px;font:700 13px Georgia,serif;color:#f0cf74}#mp38 .note{font:12px Georgia,serif;color:#b9a77c;margin:4px 0}
+#mp38 .status{margin-top:10px;padding:7px 10px;background:rgba(0,0,0,.35);border-radius:6px;font:13px Georgia,serif;color:#f6e7bd;min-height:18px}
+#mp38 .err{color:#ff9a8a}#mp38 .ok{color:#9fe3a0}`;
+    document.head.appendChild(css);
+    const lob = document.createElement('div'); lob.id = 'mp38'; document.body.appendChild(lob);
+    const civList = () => Object.keys(CIV_DEFS).filter(k => CIV_DEFS[k].name).sort((a, b) => CIV_DEFS[a].name.localeCompare(CIV_DEFS[b].name));
+    const civOpts = (sel) => civList().map(k => `<option value="${k}"${k === sel ? ' selected' : ''}>${CIV_DEFS[k].name}</option>`).join('');
+    const mapOpts = () => { const M = window.MAP29; return (M ? M.ORDER.map(k => `<option value="${k}">${M.TYPES[k].label}</option>`).join('') : '<option value="river">River Valley</option>') + '<option value="random">Random map</option>'; };
+    let LS = { civ: 'franks', color: '#3b82f6', name: '' };
+    function lobbyStatus(msg, cls) { const s = $('mp38-status'); if (s) { s.className = 'status ' + (cls || ''); s.textContent = msg; } }
+    function hideLobby() { lob.classList.remove('on'); }
+    function showLobby(html) { lob.innerHTML = `<div class="box">${html}</div>`; lob.classList.add('on'); }
+    function lobbyHome() {
+        MP.closed = false;
+        showLobby(`<h2>⚔ MULTIPLAYER</h2><div class="sub">Play a 1v1 battle against a friend over the internet. No account needed.</div>
+<div class="row" style="justify-content:center;gap:16px"><button id="mp38-host">🏰 HOST A GAME</button><button id="mp38-join">🔗 JOIN A GAME</button></div>
+<div class="note" style="text-align:center;margin-top:12px">The host's computer runs the battle, so the host should use a computer. You swap two short codes by text message to connect.</div>
+<div class="row" style="justify-content:center;margin-top:10px"><button class="ghost" id="mp38-back">BACK</button></div>`);
+        $('mp38-host').onclick = lobbyHost; $('mp38-join').onclick = lobbyJoin; $('mp38-back').onclick = hideLobby;
+    }
+    function copyBtn(id, getText) {
+        const b = $(id); if (!b) return;
+        b.onclick = async () => { const t = getText(); try { await navigator.clipboard.writeText(t); b.textContent = '✔ COPIED'; } catch (e) { const ta = b.parentElement.parentElement.querySelector('textarea'); if (ta) { ta.select(); try { document.execCommand('copy'); b.textContent = '✔ COPIED'; } catch (x) { b.textContent = 'Select and copy it yourself'; } } } setTimeout(() => { b.textContent = '📋 COPY CODE'; }, 2500); };
+    }
+    async function lobbyHost() {
+        showLobby(`<h2>🏰 HOST A GAME</h2><div class="sub">Making your invitation code…</div><div class="status" id="mp38-status">Please wait a moment…</div>`);
+        let H; try { H = await hostOffer(); } catch (e) { lobbyStatus('Could not start: ' + e.message, 'err'); return; }
+        showLobby(`<h2>🏰 HOST A GAME</h2>
+<div class="step">Step 1 — send this code to your friend (text, Discord …)</div>
+<textarea readonly id="mp38-code">${H.code}</textarea><div class="row"><button id="mp38-copy">📋 COPY CODE</button></div>
+<div class="step">Step 2 — paste the REPLY code your friend sends back</div>
+<textarea id="mp38-reply" placeholder="Paste the reply code here"></textarea><div class="row"><button id="mp38-connect">🔗 CONNECT</button><button class="ghost" id="mp38-cancel">CANCEL</button></div>
+<div class="status" id="mp38-status">Waiting for your friend…</div>`);
+        copyBtn('mp38-copy', () => $('mp38-code').value);
+        $('mp38-cancel').onclick = () => { try { MP._pc.close(); } catch (e) { } lobbyHome(); };
+        $('mp38-connect').onclick = async () => { try { lobbyStatus('Connecting…'); await H.accept($('mp38-reply').value); } catch (e) { lobbyStatus(e.message || String(e), 'err'); } };
+        H.opened.then(link => { attach(link, 'host'); hostSetup(); }).catch(e => lobbyStatus(e.message, 'err'));
+    }
+    function hostSetup() {
+        showLobby(`<h2>🏰 HOST A GAME</h2><div class="sub">Your friend is connected!</div>
+<div class="row"><label>Your people</label><select id="mp38-civ">${civOpts(LS.civ)}</select></div>
+<div class="row"><label>Map</label><select id="mp38-map">${mapOpts()}</select></div>
+<div class="row"><label>Map size</label><select id="mp38-size"><option value="small">Small (fast)</option><option value="medium" selected>Medium</option><option value="large">Large</option></select></div>
+<div class="row"><label>Your friend</label><span id="mp38-peer">choosing a civilization…</span></div>
+<div class="row" style="margin-top:12px"><button id="mp38-go" disabled>⚔ START THE BATTLE</button></div><div class="status" id="mp38-status">Waiting for your friend to pick a civilization.</div>`);
+        const upd = () => { LS.civ = $('mp38-civ').value; send({ t: 'cfg', hostCiv: LS.civ, mapType: $('mp38-map').value, mapSize: $('mp38-size').value }); };
+        ['mp38-civ', 'mp38-map', 'mp38-size'].forEach(i => $(i).onchange = upd); upd();
+        if (MP.peer) lobbyPeer(MP.peer);
+        $('mp38-go').onclick = hostGo;
+    }
+    function lobbyPeer(m) { const p = $('mp38-peer'); if (p) { p.textContent = (CIV_DEFS[m.civ] ? CIV_DEFS[m.civ].name : m.civ); const g = $('mp38-go'); if (g) { g.disabled = false; lobbyStatus('Ready when you are.', 'ok'); } } }
+    function hostGo() { hostGo2($('mp38-civ').value, $('mp38-map').value, $('mp38-size').value); }
+    function hostGo2(civ, mapType, mapSize) {
+        const gCiv = MP.peer.civ, hostColor = '#3b82f6', guestColor = '#ef4444';
+        skirmishConfig.playerCiv = civ; skirmishConfig.playerColor = hostColor; skirmishConfig.playerTeam = 1;
+        skirmishConfig.bots = [{ civ: gCiv, color: guestColor, team: 2 }]; skirmishConfig.mapSize = mapSize; skirmishConfig.mapChoice29 = mapType;
+        hideLobby(); $('main-menu-overlay') && $('main-menu-overlay').classList.add('hidden');
+        startSkirmishBattle();
+        const bf = factions.bot_1; bf.isHuman = true; bf.name = 'Your friend'; factions.player.name = 'You';
+        MP.live = false; MP.guestReady = false;
+        const cfg = { hostCiv: civ, guestCiv: gCiv, hostColor, guestColor, mapSize, mapType: skirmishConfig.mapType };
+        send({ t: 'start', cfg, init: worldInit() });
+        // the snapshots start when the guest says it is ready (see onMsg), but we wait a moment in case that message is slow
+        MP.live = true; lastSnap = 0; const w = setInterval(() => { if (MP.guestReady) { clearInterval(w); toast('Your friend has joined the battle!', 'emerald'); } }, 300);
+        setInterval(updateHud, 2000);
+    }
+    function lobbyJoin() {
+        showLobby(`<h2>🔗 JOIN A GAME</h2>
+<div class="step">Step 1 — paste the code your host sent you</div>
+<textarea id="mp38-in" placeholder="Paste the host's code here"></textarea><div class="row"><button id="mp38-make">✔ MAKE MY REPLY CODE</button><button class="ghost" id="mp38-cancel">CANCEL</button></div>
+<div id="mp38-step2" style="display:none"><div class="step">Step 2 — send this reply code back to your host</div>
+<textarea readonly id="mp38-code"></textarea><div class="row"><button id="mp38-copy">📋 COPY CODE</button></div></div>
+<div class="status" id="mp38-status">Paste the code, then press the button.</div>`);
+        $('mp38-cancel').onclick = () => { try { MP._pc && MP._pc.close(); } catch (e) { } lobbyHome(); };
+        $('mp38-make').onclick = async () => {
+            $('mp38-make').disabled = true; lobbyStatus('Working…');
+            try {
+                const G2 = await guestAnswer($('mp38-in').value);
+                $('mp38-code').value = G2.code; $('mp38-step2').style.display = ''; copyBtn('mp38-copy', () => $('mp38-code').value);
+                lobbyStatus('Send the reply code to your host. This screen connects by itself once they paste it.');
+                G2.opened.then(link => { attach(link, 'guest'); guestSetup(); }).catch(e => lobbyStatus(e.message, 'err'));
+            } catch (e) { lobbyStatus(e.message || String(e), 'err'); $('mp38-make').disabled = false; }
+        };
+    }
+    function guestSetup() {
+        showLobby(`<h2>🔗 JOINED!</h2><div class="sub">You are connected to your host.</div>
+<div class="row"><label>Your people</label><select id="mp38-civ">${civOpts(LS.civ)}</select></div>
+<div class="row"><label>Host's people</label><span id="mp38-hc">…</span></div><div class="row"><label>Map</label><span id="mp38-hm">…</span></div>
+<div class="status" id="mp38-status">Pick your civilization. The host starts the battle.</div>`);
+        const hello = () => { LS.civ = $('mp38-civ').value; send({ t: 'hello', civ: LS.civ }); }; $('mp38-civ').onchange = hello; hello();
+        if (MP.cfg) lobbyCfg(MP.cfg);
+    }
+    function lobbyCfg(m) { const a = $('mp38-hc'), b = $('mp38-hm'); if (a) a.textContent = (CIV_DEFS[m.hostCiv] ? CIV_DEFS[m.hostCiv].name : m.hostCiv); if (b) { const T = window.MAP29 && window.MAP29.TYPES[m.mapType]; b.textContent = (T ? T.label : (m.mapType === 'random' ? 'Random map' : m.mapType)) + ' · ' + m.mapSize; } }
+    MP.open = lobbyHome; MP._send = send; MP._hostGo = hostGo2; MP._G = () => G;
+
+    // ------------------------------------------------------------------ the title-screen button
+    function wireMenu() {
+        const m = $('m29'); if (!m) return false; const b = m.querySelector('[data-go="mp"]'); if (!b) return false;
+        if (b.dataset.w38) return true; b.dataset.w38 = 1;
+        b.classList.remove('off'); const sm = b.querySelector('small'); if (sm) sm.textContent = '1v1 with a friend, over the internet';
+        b.addEventListener('click', e => { e.stopPropagation(); try { SoundEngine.unlock(); SoundEngine.playSFX('ui'); } catch (x) { } if (typeof RTCPeerConnection === 'undefined') { toast('This browser cannot do online play.', 'red'); return; } lobbyHome(); });
+        return true;
+    }
+    if (!wireMenu()) { let n = 0; const iv = setInterval(() => { if (wireMenu() || ++n > 60) clearInterval(iv); }, 250); }
+    window.addEventListener('beforeunload', () => { try { send({ t: 'bye' }); } catch (e) { } });
 })();
 
 </script>
