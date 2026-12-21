@@ -111,6 +111,15 @@
         c.fillStyle = grainPat(c); c.globalAlpha = .9; c.fillRect(0, 0, W, Hh); c.globalAlpha = 1;
         for (let i = 0; i < 40; i++) { const x = R() * W, y = R() * Hh, r = (40 + R() * 160) * sc; g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, R() < .5 ? 'rgba(140,170,90,.10)' : 'rgba(190,150,80,.11)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); }
         [[30, .10], [16, .13], [7, .16]].forEach(([w, a]) => { c.strokeStyle = 'rgba(130,92,42,' + a + ')'; c.lineWidth = w * sc * Math.max(.7, zoom * .8); landPaths.forEach(L => c.stroke(L.P)); });
+        // political colours (December 1492): each realm tinted with a soft inner edge and a drawn border
+        const polyList = (opt.politics && G.polities) ? G.polities : [];
+        polyList.forEach((p, pi) => {
+            const rings = p.polys.map((pts, k) => ring(pts.map(q => pr.px(q[0], q[1])), true, 300 + pi * 7 + k));
+            const P = new Path2D(); rings.forEach(r => P.addPath(pathOf(r, true)));
+            c.save(); c.globalAlpha = .46; c.fillStyle = p.col; c.fill(P); c.restore();
+            c.save(); c.clip(P); c.strokeStyle = p.col; c.globalAlpha = .34; c.lineWidth = 16 * sc; c.stroke(P); c.globalAlpha = .22; c.lineWidth = 7 * sc; c.stroke(P); c.restore();
+            c.save(); c.strokeStyle = 'rgba(88,44,22,.62)'; c.lineWidth = 1.7 * sc; c.setLineDash([7 * sc, 3 * sc, 1.5 * sc, 3 * sc]); c.stroke(P); c.restore();
+        });
         // rivers (only on land, drawn inside the clip)
         c.strokeStyle = 'rgba(86,104,104,.9)'; c.lineWidth = Math.max(1, 1.5 * sc * Math.min(1.5, zoom)); c.lineCap = 'round';
         G.rivers.forEach((r, i) => { const px = r.pts.map(p => pr.px(p[0], p[1])); c.stroke(pathOf(ring(px, false, i + 40), false)); });
@@ -137,8 +146,34 @@
         });
         // labels
         c.textAlign = 'center'; c.textBaseline = 'middle';
-        const placed = []; (opt.avoid || []).forEach(a => { const q = pr.px(a[0], a[1]); placed.push([q[0] - 100 * sc, q[1] - 66 * sc, q[0] + 100 * sc, q[1] + 60 * sc]); });
+        const POLKEEP = { 'SAHARA': 1, 'SIBERIA': 1, 'ARABIA': 1, 'SICILY': 1, 'GREECE': 1, 'INDOCHINA': 1, 'TURKESTAN': 0 };
+        const placed = []; (opt.avoid || []).forEach(a => { const q = pr.px(a[0], a[1]); placed.push(polyList.length ? [q[0] - 80 * sc, q[1] - 82 * sc, q[0] + 80 * sc, q[1] + 12 * sc] : [q[0] - 100 * sc, q[1] - 66 * sc, q[0] + 100 * sc, q[1] + 60 * sc]); });
+        if (polyList.length) {
+            const pk = view.pk || 1;
+            polyList.forEach(p => p.labels.forEach(l => {
+                const [x0, y0] = pr.px(l.lo, l.la); if (x0 < 24 || y0 < 14 || x0 > W - 24 || y0 > Hh - 14) return;
+                const fs = Math.max(8.5 * sc, Math.min(34 * sc, l.s * pr.sx * pk * 1.1));
+                c.save();
+                c.font = '700 ' + Math.round(fs) + 'px "IM Fell English SC","Texturina",Georgia,serif';
+                if (c.letterSpacing !== undefined) c.letterSpacing = (.12 * fs) + 'px';
+                const w = c.measureText(l.t).width * 1.04 + 4 * sc, hh = fs * 1.1, ang = l.r * Math.PI / 180;
+                const ca = Math.abs(Math.cos(ang)), sa = Math.abs(Math.sin(ang)), bw = w * ca + hh * sa, bh = w * sa + hh * ca;
+                // try the spot itself, then nudge sideways / up / down to keep clear of flags and other names
+                let x = x0, y = y0, box = null;
+                for (const [dx, dy] of [[0, 0], [0, -1.4], [0, 1.4], [-1.2, 0], [1.2, 0], [-1.2, -1.4], [1.2, 1.4], [-1.2, 1.4], [1.2, -1.4], [0, -2.6], [0, 2.6]]) {
+                    const tx = x0 + dx * bw * .5, ty = y0 + dy * Math.max(bh, hh * 1.2) * .9, bx = [tx - bw / 2, ty - bh / 2, tx + bw / 2, ty + bh / 2];
+                    if (bx[0] < 14 * sc || bx[1] < 10 * sc || bx[2] > W - 14 * sc || bx[3] > Hh - 10 * sc) continue;
+                    if (!placed.some(q => !(bx[2] < q[0] || bx[0] > q[2] || bx[3] < q[1] || bx[1] > q[3]))) { x = tx; y = ty; box = bx; break; }
+                }
+                if (!box) { c.restore(); return; } placed.push(box);
+                c.translate(x, y); c.rotate(ang);
+                c.lineJoin = 'round'; c.strokeStyle = 'rgba(244,232,196,.55)'; c.lineWidth = Math.max(2, fs * .14); c.strokeText(l.t, 0, 0);
+                c.fillStyle = 'rgba(58,30,14,.88)'; c.fillText(l.t, 0, 0); c.restore();
+            }));
+            if (c.letterSpacing !== undefined) c.letterSpacing = '0px';
+        }
         G.labels.forEach(l => {
+            if (polyList.length && l.k !== 'sea' && !POLKEEP[l.t]) return;
             const [x, y] = pr.px(l.lo, l.la); if (x < 20 || y < 12 || x > W - 20 || y > Hh - 12) return;
             let fs = (10 + 9 * l.s) * Math.max(.85, Math.min(2.4, zoom * .9)) * sc * (l.k === 'sea' ? 1 : .96); if (opt.labelScale) fs *= opt.labelScale;
             const txt = l.t, sea = l.k === 'sea';
@@ -192,10 +227,10 @@
         const h = H(); ST.level = 'world'; saveST();
         const tab = ST.tab || 'europe', view = G.views[tab];
         const tabsHtml = TABS.map(t => `<div class="tab36 ${t[0] === tab ? 'on' : ''}" data-t="${t[0]}" style="background:linear-gradient(180deg,${t[2]},${t[2]}cc)">${t[1]}</div>`).join('');
-        const S = shell(`<div class="plate36">${esc(TITLE[tab])}</div><div class="tabs36">${tabsHtml}</div>
+        const S = shell(`<div class="plate36">${esc(TITLE[tab])}${(G.politicsTabs && G.politicsTabs[tab]) ? '<small>' + esc(G.politicsDate || '') + '</small>' : ''}</div><div class="tabs36">${tabsHtml}</div>
           <div class="btm36"><span class="b36" id="cm-menu">Main menu</span><span class="b36 alt" id="cm-save">Save / Load progress</span></div>`, 'world');
         const draw = () => {
-            sizeBox(null, S.map); const pr = paintMap(S.cv, view, { avoid: campaignsOn(tab).map(o => o.at) }); const W = S.cv.width, Hh = S.cv.height;
+            sizeBox(null, S.map); const pr = paintMap(S.cv, view, { avoid: campaignsOn(tab).map(o => o.at), politics: !!(G.politicsTabs && G.politicsTabs[tab]) }); const W = S.cv.width, Hh = S.cv.height;
             S.map.querySelectorAll('.mk36').forEach(e => e.remove());
             campaignsOn(tab).forEach(o => {
                 const [x, y] = pct(pr, view, o.at[0], o.at[1], W, Hh), el = document.createElement('div');

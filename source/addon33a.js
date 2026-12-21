@@ -299,6 +299,7 @@
             case 'age': return factions.player.age >= o.age;
             case 'resource': return (factions.player.resources[o.res] || 0) >= o.n;
             case 'flag': return !!FLAGS()[o.flag];
+            case 'either': return !!(RUN.doneAt && RUN.doneAt[o.after] !== undefined && RUN.t - RUN.doneAt[o.after] >= o.secs) || objDone({ type: 'destroyTCs' });
             case 'holdFor': return RUN.doneAt && RUN.doneAt[o.after] !== undefined && RUN.t - RUN.doneAt[o.after] >= o.secs;
             case 'landed': return units.filter(u => u.owner === 'player' && !u.naval).length >= o.n;
             case 'explore': return Object.keys(RUN.visited || {}).filter(k => (o.sites || []).some(s => s.id === k)).length >= (o.n || (o.sites || []).length);
@@ -316,7 +317,7 @@
             else if (o.type === 'kills') extra = ` (${Math.min(o.n, RUN.kills)}/${o.n})`;
             else if (o.type === 'build') extra = ` (${Math.min(o.n, buildings.filter(b => b.owner === 'player' && b.built && b.type === o.building).length)}/${o.n})`;
             else if (o.type === 'survive') { const l = Math.max(0, o.secs - RUN.t); extra = ` (${Math.floor(l / 60)}:${String(Math.floor(l % 60)).padStart(2, '0')})`; }
-            else if (o.type === 'holdFor') { const l = Math.max(0, o.secs - (RUN.doneAt && RUN.doneAt[o.after] !== undefined ? RUN.t - RUN.doneAt[o.after] : 0)); extra = ` (${Math.floor(l / 60)}:${String(Math.floor(l % 60)).padStart(2, '0')})`; }
+            else if (o.type === 'holdFor' || o.type === 'either') { const l = Math.max(0, o.secs - (RUN.doneAt && RUN.doneAt[o.after] !== undefined ? RUN.t - RUN.doneAt[o.after] : 0)); extra = ` (${Math.floor(l / 60)}:${String(Math.floor(l % 60)).padStart(2, '0')})`; }
             else if (o.type === 'landed') extra = ` (${Math.min(o.n, units.filter(u => u.owner === 'player' && !u.naval).length)}/${o.n})`;
             else if (o.type === 'explore') extra = ` (${Math.min(o.n || o.sites.length, Object.keys(RUN.visited || {}).filter(k => (o.sites || []).some(s => s.id === k)).length)}/${o.n || o.sites.length})`;
             else if (o.type === 'resource') extra = ` (${Math.min(o.n, Math.floor(factions.player.resources[o.res] || 0))}/${o.n})`;

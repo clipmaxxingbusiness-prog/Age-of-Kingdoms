@@ -34,12 +34,12 @@
                 objectives: [
                     { text: 'Land at least 20 men on the beach', type: 'landed', n: 20 },
                     { text: 'Raise the first camp: build a Town Center on the shore (marked)', type: 'found', building: 'town_center', at: 'ptc', r: 650, after: undefined },
-                    { id: 'hold', text: 'Hold the beachhead', type: 'holdFor', after: 'o1', secs: 480 },
+                    { id: 'hold', text: 'Break the Taíno: hold the beachhead for 8 minutes — or destroy their advanced camp on the hill (north-east)', type: 'either', after: 'o1', secs: 480 },
                     { text: 'Break the warriors who attack the camp (kill 40)', type: 'kills', n: 40 }],
                 triggers: [
                     { when: { time: 4 }, do: [{ msg: 'Select a ship, sail close to the shore and press "Unload".' }] },
                     { when: { ashore: 6 }, do: [{ msg: 'Your villagers can now build. Raise a Town Center where the marker shows.' }] },
-                    { when: { obj: 'o1' }, do: [{ msg: 'The camp stands. Build houses for more men, and a Barracks to train soldiers.', tone: 'green' }] },
+                    { when: { obj: 'o1' }, do: [{ msg: 'The camp stands. Build houses and a Barracks. You win by holding out 8 minutes — or by storming the Taíno camp on the hill to the north-east.', tone: 'green' }] },
                     ...WAVES1],
                 victory: { title: 'A foothold', text: ['The camp holds. The warriors withdraw into the hills, and the Admiral names the island Hispaniola — the Spanish Island.', 'The local cacique Guacanagarí, whose lands lie along the coast, has watched the fighting. He will soon send word.'], scene: { seed: 102, tone: 'day', ground: 'coast', items: [{ k: 'castle', x: .7, y: .58, s: .5, col: '#3a2a1a' }, { k: 'ship', x: .25, y: .52, s: .8, flag: '' }, crowd(.1, .9, 10), { k: 'tree', x: .93, y: .72, s: 1.6 }] } }
             },

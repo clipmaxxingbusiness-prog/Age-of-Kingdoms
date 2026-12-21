@@ -1,7 +1,7 @@
 import sys,re
 SRC='/mnt/user-data/outputs/age_of_kingdoms_v27.html'
 OUT=sys.argv[1] if len(sys.argv)>1 else '/mnt/user-data/outputs/age_of_kingdoms_v29.html'
-ADD=(sys.argv[2] if len(sys.argv)>2 else 'addon28a.js,addon28b.js,addon28c.js,addon28d.js,addon28e.js,addon28f.js,addon28g.js,addon29a.js,addon29w.js,addon29c.js,addon29i.js,addon29f.js,addon29m.js,addon29t.js,addon29u.js,addon30a.js,addon30b.js,addon30c.js,addon31a.js,addon31b.js,addon31c.js,addon32a.js,addon32b.js,addon33a.js,addon33b.js,addon34a.js,addon34b.js,addon34c.js,addon34d.js,addon34e.js,addon35a.js,addon35b.js,addon35c.js,addon35d.js,addon36a.js,addon36b.js').split(',')
+ADD=(sys.argv[2] if len(sys.argv)>2 else 'addon28a.js,addon28b.js,addon28c.js,addon28d.js,addon28e.js,addon28f.js,addon28g.js,addon29a.js,addon29w.js,addon29c.js,addon29i.js,addon29f.js,addon29m.js,addon29t.js,addon29u.js,addon30a.js,addon30b.js,addon30c.js,addon31a.js,addon31b.js,addon31c.js,addon32a.js,addon32b.js,addon33a.js,addon33b.js,addon34a.js,addon34b.js,addon34c.js,addon34d.js,addon34e.js,addon35a.js,addon35b.js,addon35c.js,addon35d.js,addon36a.js,addon36b.js,addon36c.js').split(',')
 h=open(SRC,encoding='utf8').read()
 def rep(a,b,cnt=1):
     global h
@@ -16,5 +16,5 @@ for f in ADD:
     if os.path.exists(pth): js+='<script>\n'+open(pth,encoding='utf8').read()+'\n</script>\n'
 i=h.rfind('</script>')+len('</script>')
 h=h[:i]+'\n'+js+h[i:]
-h=h.replace('v27.0','v43.0')
+h=h.replace('v27.0','v44.0')
 open(OUT,'w',encoding='utf8').write(h); print('ok',len(h))
