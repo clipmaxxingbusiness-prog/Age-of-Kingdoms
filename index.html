@@ -454,7 +454,7 @@ kbd{background:#1a1109!important;border:1px solid var(--bz)!important;border-rad
                 Gather resources, forge steel, claim sacred relics, and conquer rival kingdoms.
             </p>
             <p class="mt-auto pt-6 font-ui text-[10px] text-amber-300/50 tracking-widest uppercase">
-                Private School Project • v42.0
+                Private School Project • v43.0
             </p>
         </div>
 
@@ -11682,7 +11682,7 @@ updateUnits = function (dt) {
 </script>
 <script>
 // ======================================================================
-// v42.0 — rounder art (smooth blobs, softer pines), AI difficulty levels, fixed-size civ info box
+// v43.0 — rounder art (smooth blobs, softer pines), AI difficulty levels, fixed-size civ info box
 // ======================================================================
 // ---- smooth organic outlines: every blob is a closed curve through its points, not a polygon
 blob = function (cx, cy, rad, id, n, jit) {
@@ -11766,7 +11766,7 @@ function fitCivInfo26(info) {
 </script>
 <script>
 // ======================================================================
-// v42.0 — INSTANT MUSIC: try to start the moment the page loads; if the browser blocks it, the very first click / key / touch starts it
+// v43.0 — INSTANT MUSIC: try to start the moment the page loads; if the browser blocks it, the very first click / key / touch starts it
 // ======================================================================
 (function () {
     const SE = SoundEngine; let started = false, armed = false, banner = null;
@@ -15407,7 +15407,7 @@ const swordOne = r => `<g transform="rotate(${r} 18 18)"><path d="M18 3.6 L20.4 
     <div class="b" data-go="civs">${SV.shield}<span>Civilizations<small>All ${emblemCivs.length} peoples, units and wonders</small></span></div>
     <div class="b" data-go="set">${SV.gear}<span>Settings<small>Sound, graphics, comforts</small></span></div>
   </div>
-  <div class="foot"><span>v42.0</span><span>A student project</span></div>
+  <div class="foot"><span>v43.0</span><span>A student project</span></div>
 </div>
 <div class="tip"><b>Did you know?</b><span></span></div>
 <div class="strip"></div>`;
@@ -16129,7 +16129,9 @@ const swordOne = r => `<g transform="rotate(${r} 18 18)"><path d="M18 3.6 L20.4 
     function hide() { root.classList.remove('on'); root.innerHTML = ''; }
     const scene = (spec, r) => { const cv = r.querySelector('canvas'); if (!cv || !spec) return; const L = r.querySelector('.L'); const w = 760, h = Math.max(300, Math.min(1100, Math.round(w * (L.clientHeight || 640) / (L.clientWidth || 580)))); paintScene(cv, Object.assign({}, spec, { w, h })); };
 
-    function viewList() {
+    window.CAMP33H = { show, hide, root, prog, esc, paras, flagOf, civName, persist, CAMPAIGNS, get save() { return SAVE; }, viewBrief: (c, i) => viewBrief(c, i), viewBackup: () => viewBackup(), reset: id => { delete SAVE[id]; persist(); }, oldList: () => viewListOld() };
+    function viewList() { if (window.CMAP36 && !window.CMAP36.off) { window.CMAP36.open(); return; } viewListOld(); }
+    function viewListOld() {
         const ids = Object.keys(CAMPAIGNS); if (!selCamp || !CAMPAIGNS[selCamp]) selCamp = ids[0];
         const camp = CAMPAIGNS[selCamp], P = prog(selCamp);
         const cards = ids.map(id => { const c = CAMPAIGNS[id]; return `<div class="card ${id === selCamp ? 'sel' : ''}" data-c="${id}">${flagOf(c.civ, 54)}<div><b>${esc(c.title)}</b><small>${esc(c.years)} · ${c.missions.length} missions</small></div></div>`; }).join('') +
@@ -17853,6 +17855,414 @@ ${cloth ? '' : pole}
         try { return _f(u, def, fac, col, civ, ...rest); } finally { u.type = t0; }
     };
     console.log('v42 shot/admiral ok');
+})();
+
+</script>
+<script>
+// v43.0 — hand-drawn map data (lon,lat) for the campaign map screens. Coarse on purpose: the painter smooths and roughens the coasts.
+(function () {
+    'use strict';
+    const P = s => s.trim().split(/\s+/).map(p => p.split(',').map(Number));
+    const E = (lon, lat, rx, ry, rot, n) => { const o = []; n = n || 12; for (let i = 0; i < n; i++) { const a = i / n * 6.2832, x = Math.cos(a) * rx, y = Math.sin(a) * ry, c = Math.cos(rot || 0), s = Math.sin(rot || 0); o.push([lon + x * c - y * s, lat + x * s + y * c]); } return o; };
+    const GEO = window.GEO36 = { land: [], seas: [], rivers: [], mountains: [], labels: [] };
+    const land = (name, pts) => GEO.land.push({ name, pts });
+    // ------------------------------------------------------------------ EURASIA (one long coast, west -> Med -> Arabia -> India -> China -> Siberia -> Arctic -> Scandinavia -> Atlantic)
+    land('eurasia', P(`
+-5.4,36.1 -4.4,36.7 -2.2,36.7 -0.7,37.6 -0.2,38.5 0.2,38.8 -0.3,39.5 0.5,40.3 0.9,40.8 1.3,41.1 2.2,41.4 3.2,41.9 3.3,42.3 3.0,42.9 3.1,43.3 4.0,43.5 4.8,43.4 5.4,43.3 6.2,43.1 7.0,43.5 8.0,43.9 8.9,44.4 9.8,44.1 10.3,43.8 10.5,43.0 11.1,42.4 11.8,42.0 12.3,41.7 13.0,41.3 13.9,40.9 14.9,40.1 15.6,39.9 16.1,38.7 15.7,38.0 16.0,37.9 16.6,38.4 17.1,39.0 16.7,39.7 16.6,40.1 17.2,40.4 17.9,40.3 18.4,39.8 18.5,40.2 17.9,40.7 17.0,41.1 16.0,41.9 15.2,41.9 14.2,42.4 13.6,43.5 12.5,44.1 12.4,44.9 12.3,45.3 13.5,45.7 13.9,45.2 14.3,44.9 15.2,44.1 16.4,43.5 17.5,42.9 18.5,42.4 19.3,41.9 19.5,41.4 19.4,40.4 20.0,39.7 20.4,39.3 20.7,38.9 21.0,38.3 21.6,38.2 21.3,37.7 21.1,37.1 21.7,36.8 22.4,36.4 22.9,36.4 23.2,36.5 22.8,37.0 23.2,37.6 23.6,37.9 24.0,37.7 24.0,38.2 23.6,38.5 23.1,39.0 22.9,39.3 22.8,39.8 22.6,40.3 22.9,40.6 23.1,40.2 23.8,40.0 23.4,40.4 24.35,40.1 24.0,40.5 24.0,40.8 25.0,40.9 26.0,40.8 26.2,40.45 26.2,40.05 26.2,39.95 26.15,39.5 26.8,39.4 27.0,39.0 26.7,38.7 27.1,38.4 26.3,38.3 27.2,37.9 27.3,37.0 28.3,36.8 29.1,36.5 30.5,36.4 31.5,36.8 32.5,36.1 33.9,36.2 34.6,36.7 35.8,36.8 36.2,36.7 36.0,35.9 35.8,35.5 35.9,34.9 35.5,33.9 35.1,33.3 34.9,32.8 34.7,32.0 34.3,31.4 32.3,31.3 32.55,29.95 32.7,29.5 33.1,28.5 33.6,28.0 34.25,27.75 34.5,28.1 34.95,29.55 35.2,28.5 35.7,27.4 36.5,26.2 37.2,25.0 38.05,24.1 39.15,21.5 40.3,20.1 41.2,18.0 42.5,16.9 42.9,14.8 43.4,12.7 45.0,12.8 48.0,14.0 49.1,14.5 52.0,15.8 54.1,17.0 55.5,17.9 57.8,19.0 58.6,20.6 59.8,22.5 58.4,23.6 56.4,26.0 56.3,26.3 55.3,25.3 54.4,24.4 51.6,24.2 51.2,24.7 51.6,25.9 50.2,26.4 50.1,26.9 48.5,29.9 48.0,29.4 48.5,30.0 49.0,30.3 50.2,30.0 50.8,29.0 51.5,27.9 52.6,27.3 54.5,26.6 56.3,27.1 57.0,25.8 58.0,25.6 61.5,25.2 62.3,25.1 66.5,25.4 67.0,24.8 68.0,23.8 69.0,22.4 70.0,21.0 71.0,20.7 72.6,21.4 72.8,19.0 73.4,17.0 73.8,15.4 74.8,12.8 75.9,11.0 76.2,9.9 77.55,8.1 78.2,8.9 79.3,10.3 79.85,10.3 80.3,13.1 80.1,15.9 82.3,16.7 83.3,17.7 85.0,19.3 86.9,20.5 88.0,21.6 89.0,21.9 90.5,22.3 91.8,22.3 92.3,20.8 93.2,19.5 94.2,16.0 95.3,15.7 96.2,16.6 97.6,16.5 98.2,14.1 98.6,11.5 98.4,9.9 98.3,8.0 100.3,5.4 101.3,3.0 103.8,1.3 104.2,1.7 103.4,3.5 102.2,6.2 101.3,6.9 100.4,7.2 99.9,9.0 99.2,10.5 99.95,12.6 100.6,13.5 100.9,12.9 102.3,12.3 102.8,11.8 103.5,10.6 104.8,10.2 104.8,8.6 105.5,9.0 106.7,9.8 107.1,10.6 108.9,11.3 109.2,12.2 109.2,13.8 108.2,16.1 106.5,17.7 105.9,19.2 106.8,20.8 107.9,21.5 108.4,21.5 109.1,21.4 110.4,20.3 110.4,21.2 111.5,21.5 113.5,22.2 114.3,22.3 115.5,22.7 116.7,23.4 118.1,24.5 119.5,25.8 120.6,27.4 121.5,28.5 121.9,29.9 121.0,30.4 121.9,31.4 120.9,32.0 121.0,32.6 120.5,34.0 119.3,35.0 120.4,36.1 122.6,37.4 121.4,37.5 120.0,37.8 118.9,37.7 117.8,39.1 119.6,39.9 121.0,40.8 122.2,40.6 121.6,39.5 121.6,38.85 122.5,39.6 123.5,39.8 124.4,40.0 125.1,39.6 124.6,38.6 125.3,38.5 126.2,37.8 126.6,37.5 126.4,36.8 126.5,35.9 126.4,34.8 127.4,34.5 128.5,35.0 129.1,35.1 129.4,36.0 129.4,37.2 128.9,38.2 127.5,39.2 129.7,40.7 129.8,41.8 130.7,42.4 131.9,43.1 133.0,42.8 135.5,43.9 136.5,45.0 138.0,46.5 139.5,48.5 140.5,48.5 141.3,52.0 141.2,53.3 140.5,54.0 139.0,54.3 137.0,54.0 135.0,54.7 138.0,56.0 143.2,59.3 150.0,59.5 155.0,59.5 156.0,57.0 156.7,51.0 160.0,53.0 162.0,56.0 164.0,60.0 170.0,60.0 178.0,62.5 180.0,65.0 180.0,69.0 160.0,70.0 140.0,72.5 113.0,74.0 100.0,77.0 80.0,73.0 68.0,70.0 60.0,68.5 53.0,68.5 44.0,68.2 41.0,67.5 36.0,69.0 33.0,69.6 31.0,70.1 28.0,71.0 25.8,71.2 21.0,70.2 18.0,69.7 16.0,68.5 14.0,67.0 12.5,65.0 10.5,63.5 8.0,63.0 5.5,62.2 5.0,61.0 5.3,60.4 5.2,59.2 5.7,58.6 6.5,58.1 8.0,58.0 9.5,58.8 10.5,59.3 10.7,59.9 11.1,58.9 11.2,58.4 11.9,57.7 12.5,56.5 12.8,55.4 13.0,55.35 14.3,55.5 15.8,56.1 16.4,56.7 16.6,57.5 16.4,58.4 17.6,58.9 18.1,59.3 17.0,60.5 17.4,61.6 17.5,62.7 18.3,63.3 19.8,63.8 21.5,64.8 22.3,65.6 24.1,65.8 25.4,65.0 25.0,64.0 23.2,63.5 21.6,63.1 21.3,61.5 21.4,60.8 22.3,60.0 22.9,59.8 24.9,60.2 26.9,60.5 28.7,60.7 29.7,60.0 30.2,59.95 28.0,59.5 26.5,59.5 24.7,59.4 23.5,59.2 23.5,58.5 24.5,58.4 24.3,57.9 23.4,57.0 24.1,57.0 22.6,57.75 21.0,57.0 21.0,56.5 21.1,55.7 20.0,54.7 19.5,54.4 18.7,54.35 18.8,54.7 17.5,54.8 16.5,54.5 15.0,54.1 14.3,53.9 13.5,54.6 12.2,54.2 10.9,53.95 10.1,54.4 9.8,55.0 9.5,55.5 10.2,56.15 10.9,56.5 10.5,57.0 10.6,57.75 9.8,57.1 8.6,57.1 8.1,56.0 8.4,55.5 8.9,54.9 8.7,53.9 8.1,53.6 7.0,53.4 6.0,53.4 4.75,52.95 4.5,52.3 4.1,52.0 3.5,51.4 2.9,51.2 1.85,50.95 1.6,50.2 1.1,50.0 0.1,49.5 -1.2,49.7 -1.6,49.7 -1.6,48.8 -3.0,48.8 -4.5,48.7 -4.8,48.4 -4.4,47.8 -3.0,47.5 -2.2,47.2 -2.1,46.8 -1.2,46.2 -1.1,45.5 -1.2,44.6 -1.4,43.5 -3.0,43.4 -3.8,43.5 -5.7,43.6 -7.7,43.8 -8.4,43.4 -9.3,42.9 -8.9,42.2 -8.7,41.1 -9.0,39.8 -9.5,38.8 -9.2,38.7 -8.9,38.5 -8.9,37.0 -8.0,37.0 -7.4,37.2 -6.3,36.8 -6.3,36.5 -5.6,36.0`));
+    // ------------------------------------------------------------------ AFRICA (northern half + both coasts down to the equator, cut off below)
+    land('africa', P(`
+32.3,31.3 29.9,31.2 28.0,31.0 25.2,31.6 23.0,32.7 20.1,32.1 19.2,30.3 17.0,31.2 15.1,32.4 13.2,32.9 10.9,34.0 10.8,34.8 11.1,35.7 11.0,37.1 10.2,37.1 9.8,37.3 7.8,36.9 5.1,36.75 3.05,36.8 1.3,36.5 -0.65,35.75 -2.9,35.3 -5.3,35.9 -5.8,35.8 -6.8,34.0 -7.6,33.6 -9.2,32.3 -9.65,30.4 -10.2,29.0 -12.9,27.9 -14.5,26.2 -16.0,23.7 -17.0,21.0 -16.5,19.0 -16.5,16.0 -17.5,14.7 -16.8,13.5 -16.7,12.4 -15.0,10.9 -13.7,9.5 -13.2,8.5 -10.8,6.3 -7.6,4.4 -4.0,5.3 -2.0,4.8 -0.2,5.5 1.2,6.1 3.4,6.4 5.0,5.5 6.0,4.4 8.3,4.6 9.7,3.9 9.4,0.4 9.4,-10.0 45.0,-10.0 41.5,-1.7 42.5,-0.4 44.0,1.8 45.3,2.0 47.9,4.5 49.9,8.0 51.3,10.4 51.3,11.8 49.0,11.3 45.0,10.4 43.1,11.6 43.2,12.3 42.7,13.0 41.0,14.5 39.5,15.6 38.5,18.0 37.2,19.6 36.0,22.0 35.5,23.9 33.8,27.2 32.7,29.0 32.6,29.9 32.5,31.0`));
+    // ------------------------------------------------------------------ AMERICAS
+    land('namerica', P(`
+-77.4,8.0 -78.5,8.3 -79.5,8.95 -80.4,7.3 -81.5,8.1 -82.8,8.2 -83.7,8.5 -85.7,9.9 -85.7,11.0 -87.0,12.5 -87.7,13.0 -89.3,13.5 -92.2,14.5 -94.0,16.0 -95.0,16.2 -97.0,15.8 -99.9,16.85 -102.0,17.9 -104.3,19.1 -105.3,20.6 -105.6,22.0 -106.4,23.2 -109.0,25.6 -110.0,27.5 -110.9,27.9 -112.2,29.0 -113.0,31.0 -114.7,31.7 -114.7,30.0 -113.0,29.0 -112.0,27.5 -111.3,26.0 -110.3,24.1 -109.9,22.9 -110.8,24.0 -112.2,24.7 -112.1,26.0 -114.0,27.5 -115.1,28.0 -114.0,30.0 -116.6,31.9 -117.2,32.7 -118.4,34.0 -120.5,34.45 -121.9,36.6 -122.5,37.7 -123.0,38.0 -123.8,39.5 -124.4,40.4 -124.2,42.0 -124.5,43.0 -124.1,44.5 -124.0,46.2 -124.7,48.4 -123.0,49.0 -125.5,50.0 -127.0,51.0 -128.0,52.0 -130.0,55.0 -130.0,64.0 -56.0,64.0 -57.5,54.5 -55.7,53.7 -56.0,52.5 -55.8,51.8 -57.0,51.4 -60.0,50.2 -64.0,50.3 -66.5,50.2 -68.5,48.9 -66.5,49.2 -64.2,48.8 -65.0,47.5 -64.8,46.0 -63.5,46.1 -61.5,45.9 -60.5,47.0 -60.0,46.0 -61.0,45.2 -64.0,44.4 -65.7,43.5 -66.0,44.9 -67.0,44.8 -68.0,44.4 -69.0,44.0 -70.2,43.6 -70.6,43.1 -70.7,42.8 -70.9,42.3 -70.0,42.0 -70.0,41.7 -70.6,41.5 -71.5,41.35 -72.9,41.25 -73.7,41.0 -72.5,41.0 -71.9,41.05 -73.5,40.6 -74.0,40.5 -74.4,39.4 -75.1,38.8 -75.5,37.9 -75.9,37.0 -76.0,36.9 -75.5,35.2 -76.5,34.6 -77.95,33.9 -78.9,33.7 -79.9,32.7 -81.0,32.0 -81.4,30.4 -80.55,28.45 -80.0,26.8 -80.1,25.8 -80.4,25.2 -81.1,25.15 -82.0,26.5 -82.7,27.8 -83.0,29.1 -84.0,30.1 -85.0,29.6 -86.5,30.4 -88.0,30.2 -89.2,30.2 -89.4,29.0 -90.2,29.1 -91.3,29.3 -92.0,29.6 -93.8,29.7 -94.8,29.3 -96.5,28.3 -97.2,27.8 -97.4,27.0 -97.2,25.95 -97.6,24.0 -97.8,22.3 -97.3,20.9 -96.1,19.2 -94.4,18.2 -93.5,18.4 -91.8,18.6 -90.5,19.8 -90.4,21.0 -89.7,21.3 -88.2,21.5 -86.8,21.4 -86.8,21.2 -87.4,19.5 -87.8,18.3 -88.2,16.0 -88.8,15.8 -87.9,15.8 -85.9,15.9 -84.5,15.9 -83.2,15.0 -83.8,12.0 -83.7,10.9 -83.0,10.0 -82.2,9.0 -81.5,8.8 -79.5,9.5 -77.35,8.6`));
+    land('samerica', P(`
+-77.35,8.6 -76.3,9.3 -75.5,10.4 -74.8,11.0 -74.2,11.25 -72.0,12.4 -71.3,12.45 -71.6,10.7 -71.4,11.8 -70.2,12.2 -69.7,11.5 -68.0,10.5 -66.9,10.6 -64.0,10.5 -62.5,10.6 -61.9,10.7 -62.5,9.9 -61.0,8.8 -59.0,8.0 -58.2,6.8 -55.2,5.9 -52.3,4.9 -51.0,4.0 -50.0,0.0 -48.0,-1.0 -48.0,-10.0 -81.0,-10.0 -81.2,-4.5 -80.0,-2.7 -80.9,-1.0 -79.7,1.0 -78.8,1.5 -77.1,3.9 -77.4,6.0 -77.9,7.0 -77.4,8.0`));
+    // islands: [name, polygon]
+    land('newfoundland', P(`-59.3,47.6 -58.0,47.7 -55.3,47.0 -53.1,46.65 -52.7,47.55 -53.5,49.0 -54.0,49.6 -55.5,50.0 -55.4,51.6 -57.0,51.0 -57.5,50.5 -58.0,49.1 -59.3,47.7`));
+    land('cuba', P(`-84.95,21.9 -83.5,22.7 -82.35,23.15 -81.1,23.1 -80.0,22.9 -79.0,22.4 -77.5,21.9 -76.1,21.1 -75.6,20.7 -74.15,20.2 -75.1,19.9 -75.8,19.95 -77.0,19.9 -77.7,19.85 -77.2,20.35 -77.7,20.7 -78.0,21.5 -79.5,21.8 -80.5,22.0 -81.5,22.2 -82.5,22.6 -83.8,22.2 -84.5,21.8`));
+    land('hispaniola', P(`-73.38,19.80 -72.85,19.93 -72.2,19.77 -71.85,19.72 -71.65,19.88 -70.7,19.8 -70.4,19.75 -69.9,19.68 -69.6,19.5 -69.6,19.38 -69.3,19.32 -69.0,19.3 -69.2,19.2 -69.6,19.22 -69.4,19.05 -69.05,18.98 -68.6,18.85 -68.3,18.6 -68.4,18.45 -68.95,18.4 -69.6,18.4 -69.9,18.45 -70.5,18.2 -71.1,18.2 -71.4,17.65 -71.75,18.0 -72.55,18.2 -73.75,18.2 -74.45,18.4 -74.1,18.65 -73.4,18.5 -72.9,18.45 -72.35,18.55 -72.7,19.1 -72.7,19.45 -73.0,19.7`));
+    land('puertorico', P(`-67.2,18.4 -66.1,18.5 -65.6,18.4 -65.6,18.0 -66.2,17.95 -67.2,18.0`));
+    land('jamaica', P(`-78.3,18.4 -77.0,18.5 -76.2,18.2 -76.8,17.85 -78.0,18.0`));
+    land('trinidad', P(`-61.9,10.7 -61.0,10.8 -60.9,10.1 -61.5,10.0`));
+    [[-77.9, 24.5, .5, .9, 1.3], [-78.5, 26.6, .8, .25, 0], [-76.2, 24.9, .6, .15, .6], [-74.5, 24.1, .12, .15, 0], [-75.1, 23.2, .6, .12, 1.1], [-73.0, 21.1, .5, .2, 0], [-71.8, 21.7, .3, .15, 0], [-61.55, 16.2, .3, .3, 0], [-61.0, 14.65, .25, .35, 0], [-59.55, 13.15, .15, .2, 0], [-61.0, 15.45, .15, .3, 0], [-62.7, 17.35, .15, .1, 0], [-64.8, 18.35, .25, .1, 0], [-60.97, 13.9, .1, .2, 0], [-61.2, 13.2, .1, .15, 0], [-85.0, 21.7, .3, .3, 0]].forEach((o, i) => land('isl' + i, E(o[0], o[1], o[2], o[3], o[4], 9)));
+    // british isles, iceland, med islands
+    land('britain', P(`-5.7,50.1 -4.2,50.3 -3.5,50.5 -2.4,50.55 -1.2,50.8 0.3,50.8 1.4,51.15 1.4,51.4 0.8,51.5 1.0,51.8 1.75,52.5 1.3,52.9 0.4,52.95 0.1,53.6 -0.2,54.1 -0.5,54.5 -1.2,54.7 -1.4,55.0 -1.6,55.6 -2.0,56.0 -3.0,56.0 -2.4,56.7 -1.8,57.5 -3.5,57.7 -4.0,57.5 -3.0,58.6 -5.0,58.6 -5.8,57.7 -5.7,57.2 -5.6,56.5 -5.7,55.8 -5.7,55.3 -4.8,55.0 -5.0,54.7 -3.4,54.9 -3.5,54.4 -3.2,53.9 -3.0,53.4 -4.6,53.4 -4.2,52.8 -4.1,52.4 -5.3,51.8 -3.9,51.6 -3.2,51.4 -2.7,51.5 -3.3,51.2 -4.5,51.0 -5.0,50.7`));
+    land('ireland', P(`-6.0,52.2 -6.2,53.3 -6.0,54.0 -5.5,54.5 -6.0,55.2 -7.3,55.4 -8.5,54.6 -10.0,54.2 -9.9,53.5 -9.1,53.2 -9.8,52.7 -10.4,52.1 -9.8,51.5 -8.3,51.8 -7.0,52.1`));
+    land('iceland', P(`-22.5,63.9 -20.0,63.4 -17.5,63.6 -14.5,64.4 -13.6,65.1 -14.8,66.2 -17.0,66.5 -20.0,66.1 -22.5,66.4 -24.0,65.6 -22.0,64.9 -22.8,64.2`));
+    land('sicily', P(`12.4,38.0 13.35,38.1 14.0,38.0 15.2,38.3 15.65,38.25 15.1,37.5 15.3,37.0 15.1,36.7 14.5,36.8 13.5,37.25 12.6,37.6`));
+    land('sardinia', P(`8.2,41.0 9.5,41.0 9.6,40.0 9.7,39.2 9.1,39.2 8.5,39.0 8.4,39.6 8.4,40.5 8.3,40.6`));
+    land('corsica', P(`8.6,42.4 9.45,43.0 9.5,42.2 9.4,41.5 9.15,41.4 8.7,41.9`));
+    land('crete', P(`23.5,35.5 24.0,35.5 25.1,35.35 26.3,35.2 26.2,35.0 25.0,34.95 24.2,35.2 23.5,35.25`));
+    land('cyprus', P(`32.4,34.8 33.0,34.65 33.6,34.9 34.1,34.95 34.6,35.7 33.3,35.35 32.4,35.1`));
+    land('mallorca', P(`2.4,39.55 3.2,39.9 3.45,39.7 3.0,39.3 2.5,39.45`));
+    land('euboea', E(23.8, 38.7, 1.1, .22, .7, 10));
+    [[26.0, 39.1, .5, .22, .5], [26.0, 38.4, .3, .2, 0], [26.9, 37.7, .3, .1, 0], [25.4, 37.0, .35, .2, 0.6], [28.1, 36.2, .45, .2, .9], [25.3, 39.9, .3, .2, 0], [24.7, 38.1, .3, .2, 0], [20.1, 39.6, .22, .3, 1.2], [20.6, 38.4, .2, .3, .3], [23.3, 35.0, .01, .01, 0]].forEach((o, i) => land('aeg' + i, E(o[0], o[1], o[2], o[3], o[4], 8)));
+    // far east
+    land('honshu', P(`130.9,34.1 132.5,34.3 134.0,34.5 135.4,34.6 135.1,34.2 135.8,33.5 136.9,34.3 138.8,34.7 139.9,34.9 139.2,35.2 140.9,35.7 140.8,36.9 141.0,38.0 141.9,39.5 141.4,41.4 140.0,41.2 140.0,40.0 139.0,38.0 137.3,37.5 136.8,37.3 135.5,35.6 133.0,35.5`));
+    land('kyushu', E(131.0, 32.8, 1.5, 1.1, .3, 10)); land('shikoku', E(133.3, 33.7, 1.4, .45, .1, 8)); land('hokkaido', E(142.8, 43.3, 2.1, 1.4, 0, 10)); land('sakhalin', E(142.7, 50.0, .6, 3.2, 0, 10));
+    land('taiwan', E(121.0, 23.7, .5, 1.4, -.4, 8)); land('hainan', E(109.7, 19.2, .8, .6, 0, 8)); land('srilanka', E(80.7, 7.7, .7, 1.2, -.3, 8));
+    land('luzon', E(121.0, 16.3, .8, 2.3, .15, 10)); land('mindanao', E(125.3, 7.6, 1.5, 1.2, 0, 10)); land('visayas', E(123.0, 11.0, 1.3, .8, .2, 8));
+    land('sumatra', E(101.0, -0.2, 7.0, 1.6, .75, 14)); land('java', E(110.2, -7.6, 5.2, .6, .02, 12)); land('borneo', E(114.0, 0.5, 3.8, 3.0, 0, 14)); land('sulawesi', E(121.2, -1.8, 2.8, 1.2, 1.2, 10)); land('malaya', E(101.9, 3.9, .55, 2.0, .3, 6));
+    land('newguinea', E(142.0, -5.6, 6.0, 1.7, .15, 12));
+    // ------------------------------------------------------------------ SEAS & LAKES painted over the land
+    const sea = (name, pts) => GEO.seas.push({ name, pts });
+    sea('black', P(`29.1,41.2 30.5,41.1 31.5,41.2 33.0,42.0 35.0,42.0 36.3,41.3 38.0,41.0 39.7,41.0 41.6,41.6 41.7,42.1 40.0,43.4 39.7,43.6 37.8,44.7 36.6,45.3 37.5,46.0 38.2,46.9 39.2,47.2 37.0,47.0 35.2,46.4 35.4,45.2 34.4,44.5 33.5,44.6 32.5,45.4 33.0,45.9 33.7,46.1 32.5,46.4 31.0,46.6 30.7,46.5 29.7,45.2 28.65,44.2 27.9,43.2 27.5,42.5 28.0,41.9`));
+    sea('caspian', P(`51.0,47.0 53.0,46.8 51.2,44.5 50.5,44.5 51.2,43.6 52.9,41.8 53.0,40.0 53.9,37.5 54.0,36.9 51.0,36.7 49.7,37.5 48.9,38.4 49.9,40.4 48.3,42.0 47.5,43.0 47.2,44.0 47.5,45.0 49.0,46.3`));
+    sea('marmara', P(`26.7,40.4 27.5,40.95 28.3,41.0 29.0,41.0 29.1,40.7 28.0,40.4 27.0,40.2`));
+    sea('azov', P(`36.6,45.3 37.5,46.0 38.2,46.9 39.2,47.2 37.0,47.0 35.2,46.4 35.4,45.8`));
+    // Great Lakes
+    sea('superior', P(`-92.1,46.8 -90.5,46.6 -88.5,47.2 -87.5,46.5 -85.0,46.8 -84.6,46.6 -86.0,47.6 -88.0,48.6 -89.5,48.0 -91.0,47.0`));
+    sea('michigan', P(`-87.8,41.8 -87.5,43.0 -87.9,44.5 -87.0,45.5 -85.5,46.0 -86.2,45.0 -86.5,43.5 -87.2,42.0`));
+    sea('huron', P(`-84.8,45.9 -83.4,46.0 -81.5,45.5 -80.0,44.8 -80.6,43.9 -82.4,43.1 -83.5,44.2 -83.3,45.3 -84.5,45.5`));
+    sea('erie', P(`-83.4,41.7 -82.0,41.4 -80.0,42.2 -79.0,42.8 -81.0,42.7 -82.5,42.0`));
+    sea('ontario', P(`-79.8,43.5 -78.0,43.3 -76.4,43.5 -76.2,44.1 -77.8,43.9 -79.4,43.7`));
+    // ------------------------------------------------------------------ rivers (lon,lat)
+    const river = (name, pts) => GEO.rivers.push({ name, pts });
+    river('danube', P(`8.2,48.0 10.0,48.4 12.0,48.8 14.4,48.3 16.5,48.2 18.8,47.6 19.1,47.1 19.0,46.0 20.2,45.2 21.4,44.8 22.5,44.3 24.0,43.8 26.0,44.0 27.8,44.4 28.5,45.2 29.6,45.2`));
+    river('rhine', P(`9.4,47.5 8.0,47.6 7.6,48.5 8.4,49.5 7.8,50.2 6.9,51.0 6.0,51.8 4.5,51.9`));
+    river('rhone', P(`6.9,46.4 6.0,46.1 5.7,45.5 4.8,45.0 4.8,43.9 4.6,43.4`));
+    river('loire', P(`4.2,45.0 3.5,46.5 2.3,47.4 1.0,47.4 -0.5,47.4 -2.2,47.25`));
+    river('seine', P(`4.8,47.8 3.5,48.5 2.5,48.8 1.2,49.3 0.2,49.45`));
+    river('elbe', P(`15.5,50.7 14.4,50.1 13.7,51.0 12.0,52.0 10.0,53.5 8.9,53.9`));
+    river('vistula', P(`19.3,49.6 21.0,50.1 21.5,51.0 21.0,52.2 19.5,52.8 18.8,53.5 18.9,54.35`));
+    river('dnieper', P(`31.5,56.0 31.0,54.5 30.5,52.5 30.5,50.4 32.5,49.0 35.0,48.0 34.0,47.0 32.5,46.5`));
+    river('don', P(`39.0,53.5 39.5,51.5 42.0,49.5 43.5,48.5 41.0,47.5 39.2,47.1`));
+    river('volga', P(`34.0,57.0 38.0,57.7 42.0,56.3 46.0,55.5 49.5,55.8 48.5,54.0 46.5,51.5 45.0,49.0 46.0,48.0 47.5,46.5`));
+    river('po', P(`7.1,44.7 8.0,44.9 9.5,45.1 11.0,45.0 12.3,44.95`));
+    river('ebro', P(`-4.0,42.9 -2.5,42.4 -1.0,41.7 0.5,41.2 0.9,40.7`));
+    river('tagus', P(`-1.8,40.5 -3.5,40.0 -5.5,39.8 -7.5,39.5 -8.5,39.2 -9.2,38.7`));
+    river('nile', P(`31.0,24.0 32.5,26.0 31.2,28.0 31.2,30.0 31.0,31.4`));
+    river('euphrates', P(`38.5,38.5 38.5,36.5 40.5,35.0 42.5,34.0 44.0,32.5 46.0,31.0 47.5,30.5`));
+    river('tigris', P(`40.5,38.3 42.0,37.3 43.2,36.0 44.0,34.0 45.0,32.5 46.8,31.2 47.7,30.5`));
+    river('yaque', P(`-70.95,19.0 -71.0,19.4 -71.1,19.7 -71.5,19.85 -71.65,19.88`));
+    river('yuna', P(`-70.5,19.0 -70.3,19.25 -69.9,19.2 -69.6,19.22`));
+    river('mississippi', P(`-95.0,47.5 -93.5,45.0 -91.0,43.0 -90.0,40.0 -90.0,38.5 -89.5,36.0 -91.0,33.0 -91.5,31.0 -90.0,29.5`));
+    river('indus', P(`74.0,35.0 72.5,34.0 71.5,32.0 70.5,29.5 68.8,27.0 68.0,24.5`));
+    river('ganges', P(`78.5,30.5 79.5,27.5 81.5,25.8 84.0,25.5 87.0,24.5 89.0,22.5`));
+    river('yangtze', P(`91.0,33.0 98.0,32.0 101.0,28.5 106.0,29.5 111.0,30.5 114.0,30.5 118.0,31.8 121.5,31.5`));
+    river('yellow', P(`96.0,35.0 100.0,36.0 104.0,36.5 108.0,39.5 111.0,38.0 111.0,35.0 114.5,35.0 118.0,37.2 119.0,37.7`));
+    river('amur', P(`112.0,53.0 119.0,53.2 124.0,52.5 127.5,50.0 132.0,48.5 135.0,48.5 140.5,52.5`));
+    // ------------------------------------------------------------------ mountain chains drawn as little peaks along a path
+    const mt = (name, pts, s) => GEO.mountains.push({ name, pts, s: s || 1 });
+    mt('alps', P(`6.5,44.2 7.0,45.5 8.2,46.2 9.8,46.5 11.5,46.7 13.5,46.6 15.0,47.0`), 1.1);
+    mt('pyrenees', P(`-1.8,43.2 -0.5,42.8 0.8,42.7 2.0,42.5 3.0,42.4`), 1);
+    mt('apennines', P(`8.8,44.5 10.5,44.2 11.8,43.5 12.8,42.5 13.8,41.9 15.3,40.9 16.2,39.5`), .8);
+    mt('carpathians', P(`17.8,49.3 19.5,49.6 21.5,49.3 23.5,48.4 25.0,47.7 25.6,46.5 25.3,45.5 23.5,45.4 22.0,45.2`), 1);
+    mt('balkans', P(`22.8,43.2 24.5,42.9 26.0,42.8 27.5,42.8`), .8);
+    mt('dinaric', P(`15.5,44.6 17.0,43.8 18.5,43.0 19.8,42.3 20.6,41.5 21.0,40.5 21.5,39.6`), .9);
+    mt('pindus', P(`20.8,40.0 21.3,39.3 21.8,38.7`), .6);
+    mt('taurus', P(`29.0,37.5 31.0,37.2 33.0,37.0 35.0,37.5 37.0,37.6 39.5,37.8`), 1);
+    mt('pontic', P(`33.5,41.4 36.0,40.9 39.0,40.5 41.5,40.5`), .8);
+    mt('caucasus', P(`37.5,44.0 40.0,43.4 42.5,43.1 45.0,42.6 47.0,42.0 48.2,41.8`), 1.1);
+    mt('zagros', P(`44.5,37.5 46.5,35.5 48.5,33.5 50.5,31.5 53.0,29.0`), 1);
+    mt('elburz', P(`49.0,36.8 51.5,36.2 54.0,36.5`), .8);
+    mt('urals', P(`59.0,62.0 59.5,59.0 59.0,56.5 58.0,54.0 59.5,51.5`), 1);
+    mt('himalaya', P(`71.5,35.8 76.0,34.5 80.0,31.5 85.0,28.5 90.0,28.0 95.0,29.2 98.0,28.0`), 1.3);
+    mt('tianshan', P(`71.0,41.0 75.0,42.0 80.0,42.3 85.0,43.2`), 1);
+    mt('altai', P(`86.0,49.5 90.0,49.0 95.0,49.5`), .9);
+    mt('sierranevada', P(`-4.0,37.0 -2.8,37.05 -1.5,37.5`), .6);
+    mt('cantabrica', P(`-8.0,42.9 -6.0,43.1 -4.5,43.0 -3.0,42.9`), .7);
+    mt('atlas', P(`-9.2,30.8 -6.0,31.7 -4.0,32.2 -1.5,33.4 1.5,34.5 4.0,35.0 7.0,35.3 9.0,35.5`), .9);
+    mt('rockies', P(`-115.0,49.0 -112.0,44.0 -109.0,40.0 -106.5,36.0 -106.0,32.5 -105.5,30.0`), 1.3);
+    mt('appalachians', P(`-72.0,44.5 -75.5,41.5 -78.5,38.5 -81.0,36.0 -83.5,34.5`), .9);
+    mt('sierramadre', P(`-100.5,28.0 -102.5,24.0 -104.5,21.5 -101.5,19.3 -97.5,18.0`), 1);
+    mt('cordcentral', P(`-71.9,18.5 -71.3,18.9 -70.7,19.1 -70.1,19.0 -69.6,18.9`), 1.1);
+    mt('septentrional', P(`-71.4,19.65 -70.8,19.65 -70.3,19.6`), .7);
+    mt('bahoruco', P(`-71.9,18.3 -71.4,18.2 -71.0,18.2`), .6);
+    mt('andes', P(`-76.0,8.0 -75.8,5.0 -77.5,1.0 -78.5,-2.0 -79.0,-8.0`), 1.2);
+    mt('merida', P(`-72.5,8.5 -71.0,8.8 -69.5,9.5`), .8);
+    mt('sierramaestra', P(`-77.4,19.9 -76.5,20.0 -75.5,20.1`), .7);
+    // ------------------------------------------------------------------ labels: [text, lon, lat, kind(sea|land|region|state), size, rot(deg)]
+    const lab = (t, lo, la, k, s, r) => GEO.labels.push({ t, lo, la, k, s: s || 1, r: r || 0 });
+    lab('Atlantic Ocean', -22, 46, 'sea', 1.6, -12); lab('Mediterranean Sea', 16, 34.6, 'sea', 1.2, 0); lab('Black Sea', 34.5, 43.3, 'sea', .9, 0); lab('North Sea', 3.5, 56.2, 'sea', .8, 0); lab('Baltic Sea', 19.5, 57.2, 'sea', .7, -50);
+    lab('Aegean Sea', 25.1, 38.8, 'sea', .55, 0); lab('Adriatic Sea', 15.9, 42.9, 'sea', .5, -45); lab('Tyrrhenian Sea', 12.2, 39.5, 'sea', .55, 0); lab('Caspian Sea', 51.3, 41.6, 'sea', .6, 0); lab('Red Sea', 37.5, 21.0, 'sea', .5, -52);
+    lab('Persian Gulf', 51.5, 27.2, 'sea', .45, -30); lab('Arabian Sea', 64, 16, 'sea', 1.0, 0); lab('Bay of Bengal', 88, 14, 'sea', 1.0, 0); lab('South China Sea', 114, 13, 'sea', 1.0, 0); lab('Pacific Ocean', 150, 30, 'sea', 1.8, -75); lab('Sea of Japan', 134.5, 40, 'sea', .6, 0); lab('Indian Ocean', 78, -2, 'sea', 1.5, 0); lab('Yellow Sea', 123.3, 35.5, 'sea', .5, 0);
+    lab('Caribbean Sea', -76, 14.6, 'sea', 1.4, 0); lab('Gulf of Mexico', -90.5, 25.5, 'sea', 1.1, 0); lab('Atlantic Ocean', -62, 29, 'sea', 1.5, 0); lab('Pacific Ocean', -122, 22, 'sea', 1.3, -50);
+    lab('SPAIN', -3.8, 40.2, 'land', 1.1); lab('FRANCE', 2.3, 46.7, 'land', 1.2); lab('ENGLAND', -1.5, 52.7, 'land', .8); lab('IRELAND', -8, 53.2, 'land', .6); lab('SCOTLAND', -4.2, 56.9, 'land', .55); lab('HOLY ROMAN EMPIRE', 10.5, 49.6, 'land', 1.15); lab('ITALY', 12.4, 43.0, 'land', .9, -38);
+    lab('HUNGARY', 19.5, 47.1, 'land', .7); lab('POLAND', 19.5, 52.2, 'land', .85); lab('LITHUANIA', 24.0, 55.2, 'land', .55); lab('RUS', 34.0, 55.5, 'land', 1.2); lab('BYZANTINE EMPIRE', 24.0, 39.9, 'land', .55); lab('SERBIA', 20.8, 43.6, 'land', .5);
+    lab('BULGARIA', 25.2, 42.9, 'land', .5); lab('ANATOLIA', 33.0, 38.8, 'land', .95); lab('SYRIA', 38.5, 35.0, 'land', .7); lab('EGYPT', 30.0, 27.0, 'land', .9); lab('NORTH AFRICA', 8.0, 30.0, 'land', 1.5); lab('SAHARA', 8.0, 25.5, 'land', 1.5); lab('NORWAY', 9.5, 61.3, 'land', .7, -55); lab('SWEDEN', 15.8, 61.5, 'land', .7, -78);
+    lab('FINLAND', 26.5, 62.8, 'land', .6); lab('PORTUGAL', -8.0, 39.7, 'land', .35, -80); lab('GREECE', 22.0, 39.0, 'land', .45); lab('SICILY', 14.2, 37.6, 'land', .3);
+    lab('PERSIA', 54, 32.5, 'land', 1.4); lab('ARABIA', 45, 24.5, 'land', 1.4); lab('INDIA', 78, 21, 'land', 1.6); lab('CHINA', 108, 33, 'land', 1.8); lab('MONGOLIA', 103, 47.3, 'land', 1.2); lab('KOREA', 127.8, 37.4, 'land', .5); lab('JAPAN', 138.4, 36.3, 'land', .55, -55); lab('TURKESTAN', 66, 41, 'land', 1.0); lab('SIBERIA', 90, 58, 'land', 1.6); lab('TIBET', 90, 31.5, 'land', 1.0); lab('INDOCHINA', 103, 16, 'land', .8, -70);
+    lab('NORTH AMERICA', -100, 44, 'land', 1.8); lab('MEXICO', -102, 24, 'land', 1.2); lab('CUBA', -79, 21.6, 'land', .55, 12); lab('HISPANIOLA', -70.6, 18.55, 'land', .5); lab('Atlantic Ocean', -70.0, 20.55, 'sea', .9, 0); lab('Caribbean Sea', -71.3, 17.2, 'sea', .9, 0); lab('Windward Passage', -74.0, 20.1, 'sea', .38, 55); lab('FLORIDA', -81.7, 28.2, 'land', .45, -75); lab('SOUTH AMERICA', -66, 3, 'land', 1.3); lab('CENTRAL AMERICA', -87.5, 13.5, 'land', .55, -35);
+    lab('GREAT PLAINS', -98, 37, 'land', 1.0); lab('LOUISIANA', -92, 31.5, 'land', .5); lab('CANADA', -92, 54, 'land', 1.4);
+    // ------------------------------------------------------------------ campaign / mission positions (lon, lat)
+    GEO.camp = {
+        columbus: { tab: 'america', at: [-72.3, 19.0], region: { c: [-71.35, 19.0], w: 7.4 }, missions: { c1: [-73.15, 19.75, 'l'], c2: [-72.2, 19.74, 't'], c3: [-70.95, 19.55, 'l'], c4: [-70.75, 19.2, 'b'], c5: [-70.3, 19.4, 'r'] } },
+        catalan: { tab: 'europe', at: [24.5, 40.2], region: { c: [25.0, 39.6], w: 34 }, missions: { m1: [15.55, 38.2, 'l'], m2: [28.9, 38.35, 'b'], m3: [35.0, 37.4, 'b'], m4: [26.55, 41.67, 'r'], m5: [26.6, 40.3, 'b'], m6: [23.2, 41.0, 't'], m7: [22.9, 38.9, 'l'] } }
+    };
+    GEO.soon = { 'Mindaugas of Lithuania': ['europe', 23.8, 55.2], 'The Hauteville Brothers': ['europe', 14.6, 37.8], 'Alexander Nevsky': ['europe', 31.3, 58.5], 'Canossa': ['europe', 10.5, 44.6], 'Mohi 1241': ['europe', 21.0, 47.8], 'Jalal ad-Din': ['asia', 61.0, 38.5], 'The Mongol Invasions of Japan': ['asia', 130.4, 33.6], 'Yi Seong-gye': ['asia', 127.5, 40.4], 'Genghis Khan': ['asia', 105.0, 48.0] };
+    GEO.views = { europe: { c: [14, 47.5], w: 66 }, asia: { c: [88, 32], w: 118 }, america: { c: [-85, 29], w: 78 } };
+    console.log('v43 geo ok');
+})();
+
+</script>
+<script>
+// v43.0 — CAMPAIGN MAP SCREENS: continent tabs (Europe / America / Asia) -> campaign region map with its battles marked -> mission briefing.
+(function () {
+    'use strict';
+    const G = window.GEO36, H = () => window.CAMP33H;
+    if (!G) return;
+    const LSK = 'aok_cmap36';
+    let ST = { tab: null, camp: null }; try { ST = Object.assign(ST, JSON.parse(localStorage.getItem(LSK) || '{}')); } catch (e) { }
+    const saveST = () => { try { localStorage.setItem(LSK, JSON.stringify(ST)); } catch (e) { } };
+    const TABS = [['europe', 'Europe', '#b3261e'], ['america', 'America', '#2f8f4f'], ['asia', 'Asia', '#2b6fb8']];
+    const TITLE = { europe: 'European Campaigns', america: 'Campaigns of the New World', asia: 'Campaigns of the East' };
+
+    // ------------------------------------------------------------------ css
+    const css = document.createElement('style'); css.textContent = `
+.cm36{position:absolute;inset:0;overflow:hidden;font-family:'IM Fell English',Georgia,serif;color:#f6e6bc;background:
+ radial-gradient(ellipse at 50% 35%,rgba(255,200,120,.10),transparent 60%),
+ repeating-linear-gradient(92deg,rgba(0,0,0,.10) 0 2px,transparent 2px 11px),repeating-linear-gradient(88deg,rgba(255,220,160,.035) 0 1px,transparent 1px 17px),linear-gradient(180deg,#4b3120,#2a1a0f 70%,#1c110a)}
+.cm36 .book36{position:absolute;left:50%;top:54px;transform:translateX(-50%);padding:14px;border-radius:10px;background:linear-gradient(145deg,#6d4a28,#3a2412);box-shadow:0 0 0 2px #1a0f07,0 0 0 4px #b78a34,0 24px 60px rgba(0,0,0,.75),inset 0 0 18px rgba(0,0,0,.6)}
+.cm36 .map36{position:relative;overflow:hidden;border-radius:5px;box-shadow:inset 0 0 0 2px rgba(60,36,10,.8),0 0 0 1px #1a0f07;background:#d9c08a}
+.cm36 canvas.bg36{position:absolute;inset:0;width:100%;height:100%;display:block}
+.cm36 .plate36{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:5;padding:7px 34px;font-family:'Texturina','Cinzel',Georgia,serif;font-weight:700;letter-spacing:.14em;font-size:19px;color:#f6dc8e;text-transform:none;background:linear-gradient(180deg,#80562c,#4a2e16);border:2px solid #cfa23f;border-radius:3px;box-shadow:0 3px 10px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,230,170,.35);text-shadow:0 1px 2px #000;white-space:nowrap}
+.cm36 .plate36 small{display:block;font-size:11px;letter-spacing:.3em;color:#e6c98a;font-weight:400;text-transform:uppercase;margin-top:1px;text-align:center}
+.cm36 .mk36{position:absolute;transform:translate(-50%,-100%);text-align:center;cursor:pointer;z-index:3;transition:transform .12s}
+.cm36 .mk36:hover{transform:translate(-50%,-100%) scale(1.09);z-index:9}
+.cm36 .mk36 img.flag34{height:46px;filter:drop-shadow(0 3px 3px rgba(0,0,0,.55));display:block;margin:0 auto}
+.cm36 .mk36.soon{cursor:default}.cm36 .mk36.soon img.flag34{filter:grayscale(.85) brightness(.8) drop-shadow(0 3px 3px rgba(0,0,0,.45));opacity:.8}
+.cm36 .lb36{display:inline-block;margin-top:2px;padding:2px 9px;font-family:'Texturina',Georgia,serif;font-weight:600;font-size:12.5px;letter-spacing:.02em;color:#f6e6bc;background:linear-gradient(180deg,#6d4a2a,#3b2514);border:1px solid #c9a24a;border-radius:2px;box-shadow:0 2px 4px rgba(0,0,0,.55);white-space:nowrap}
+.cm36 .lb36 small{display:block;font-size:10.5px;font-weight:400;color:#d8bf86;letter-spacing:.05em;margin-top:-1px}
+.cm36 .mk36.soon .lb36{opacity:.78}
+.cm36 .st36{display:inline-block;width:15px;height:15px;line-height:15px;border-radius:50%;font-size:10px;background:#2e5a22;border:1px solid #bde0a6;color:#e9ffd9;margin-left:5px;vertical-align:1px}
+.cm36 .st36.p{background:#7a4a14;border-color:#e8c06a;color:#ffe9b0;width:auto;padding:0 5px;border-radius:8px}
+.cm36 .ms36{position:absolute;transform:translate(-50%,-50%);z-index:4;cursor:pointer;text-align:center;width:0;height:0}
+.cm36 .ms36 .seal{position:absolute;left:-17px;top:-17px;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 16px 'Texturina',Georgia,serif;color:#fbe9b4;background:radial-gradient(circle at 35% 30%,#c4382a,#7a1710 70%);border:2px solid #e3b95a;box-shadow:0 3px 6px rgba(0,0,0,.6),inset 0 0 6px rgba(0,0,0,.45);transition:transform .12s}
+.cm36 .ms36:hover .seal{transform:scale(1.18)}
+.cm36 .ms36.done .seal{background:radial-gradient(circle at 35% 30%,#4f9a3c,#224d18 70%)}
+.cm36 .ms36.lock{cursor:default}.cm36 .ms36.lock .seal{background:radial-gradient(circle at 35% 30%,#8a8478,#4d493f 70%);border-color:#9a917c;color:#d8d0bc}
+.cm36 .ms36.next .seal{animation:pulse36 1.6s ease-in-out infinite}
+@keyframes pulse36{0%,100%{box-shadow:0 0 0 0 rgba(255,216,110,.85),0 3px 6px rgba(0,0,0,.6)}50%{box-shadow:0 0 0 11px rgba(255,216,110,0),0 3px 6px rgba(0,0,0,.6)}}
+.cm36 .ms36 .lb36{position:absolute;white-space:nowrap}
+.cm36 .ms36.lock .lb36{opacity:.6}
+.cm36 .ms36 .lb36.r{left:25px;top:-14px;text-align:left}.cm36 .ms36 .lb36.l{right:25px;top:-14px;text-align:right}.cm36 .ms36 .lb36.t{left:0;top:-52px;transform:translateX(-50%)}.cm36 .ms36 .lb36.b{left:0;top:23px;transform:translateX(-50%)}
+.cm36 svg.rt36{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none}
+.cm36 .tabs36{position:absolute;right:0;top:120px;z-index:8;display:flex;flex-direction:column;gap:12px}
+.cm36 .tab36{width:168px;padding:9px 30px 9px 22px;font-family:'Texturina',Georgia,serif;font-weight:700;font-size:15px;letter-spacing:.04em;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.7);cursor:pointer;clip-path:polygon(0 0,100% 0,90% 50%,100% 100%,0 100%);box-shadow:0 3px 8px rgba(0,0,0,.5);transform:translateX(34px);transition:transform .15s;filter:saturate(.8) brightness(.85)}
+.cm36 .tab36:hover{transform:translateX(18px)}.cm36 .tab36.on{transform:translateX(-4px);filter:none}
+.cm36 .btm36{position:absolute;left:18px;bottom:16px;z-index:8;display:flex;gap:10px;align-items:center;padding:8px 10px;background:linear-gradient(180deg,#7c5a38,#4b3220);border:2px solid #cfa23f;border-radius:3px;box-shadow:0 4px 12px rgba(0,0,0,.6)}
+.cm36 .b36{font-family:'Texturina',Georgia,serif;font-weight:700;font-size:12.5px;letter-spacing:.1em;text-transform:uppercase;padding:7px 15px;cursor:pointer;color:#f6dc8e;background:linear-gradient(180deg,#8e2a1a,#5a160c);border:1px solid #1e0a04;border-radius:2px;box-shadow:inset 0 1px 0 rgba(255,220,160,.35)}
+.cm36 .b36:hover{filter:brightness(1.2)}.cm36 .b36.alt{background:linear-gradient(180deg,#6a5334,#3d2e1a)}.cm36 .b36.go{background:linear-gradient(180deg,#2f7a2a,#17481a)}
+.cm36 .x36{position:absolute;right:14px;top:10px;z-index:9;font-size:30px;line-height:24px;cursor:pointer;color:#f6dc8e;text-shadow:0 2px 4px #000}
+.cm36 .tip36{position:absolute;z-index:12;pointer-events:none;max-width:250px;padding:7px 11px;font-size:13px;line-height:1.3;color:#f6e6bc;background:rgba(30,18,9,.95);border:1px solid #cfa23f;border-radius:3px;box-shadow:0 4px 12px rgba(0,0,0,.7);display:none}
+.cm36 .tip36 b{font-family:'Texturina',Georgia,serif;color:#f6dc8e;display:block;font-size:14px}
+@media (max-width:760px){
+.cm36 .book36{top:46px;padding:7px}.cm36 .plate36{font-size:14px;padding:5px 16px;top:5px}.cm36 .plate36 small{font-size:9px}
+.cm36 .tabs36{right:0;left:0;top:auto;bottom:66px;flex-direction:row;gap:6px;padding:0 10px}
+.cm36 .tab36{flex:1;width:auto;padding:8px 6px;text-align:center;clip-path:none;transform:none;border-radius:3px;font-size:14px}.cm36 .tab36.on{transform:none;box-shadow:0 0 0 2px #f6dc8e}
+.cm36 .btm36{left:10px;right:10px;bottom:10px;justify-content:center;flex-wrap:wrap;gap:6px;padding:6px}.cm36 .b36{padding:6px 9px;font-size:11px}
+.cm36 .mk36 img.flag34{height:34px}.cm36 .lb36{font-size:11px;padding:1px 6px}.cm36 .lb36 small{font-size:9.5px}
+.cm36 .ms36 .seal{left:-14px;top:-14px;width:28px;height:28px;font-size:14px}.cm36 .ms36 .lb36.r{left:20px}.cm36 .ms36 .lb36.l{right:20px}.cm36 .ms36 .lb36.b{top:19px}.cm36 .ms36 .lb36.t{top:-46px}
+}
+`; document.head.appendChild(css);
+
+    // ------------------------------------------------------------------ the painter
+    function rng(seed) { let s = (seed * 2654435761) >>> 0 || 1; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
+    let grain = null;
+    function grainPat(c) {
+        if (!grain) { grain = document.createElement('canvas'); grain.width = grain.height = 256; const g = grain.getContext('2d'), R = rng(5); for (let i = 0; i < 2600; i++) { g.fillStyle = R() < .5 ? 'rgba(90,60,25,' + (.05 + R() * .08) + ')' : 'rgba(255,245,210,' + (.05 + R() * .1) + ')'; g.fillRect(R() * 256, R() * 256, 1 + R() * 1.6, 1 + R() * 1.6); } for (let i = 0; i < 60; i++) { g.strokeStyle = 'rgba(110,80,40,.05)'; g.lineWidth = 1; g.beginPath(); const x = R() * 256, y = R() * 256; g.moveTo(x, y); g.lineTo(x + R() * 40 - 20, y + R() * 40 - 20); g.stroke(); } }
+        return c.createPattern(grain, 'repeat');
+    }
+    function project(view, W, Hh) {
+        const sx = W / view.w, sy = sx / Math.cos(view.c[1] * Math.PI / 180);
+        return { sx, sy, px: (lo, la) => [(lo - view.c[0]) * sx + W / 2, Hh / 2 - (la - view.c[1]) * sy] };
+    }
+    // smooth a ring of pixel points (Chaikin) and roughen it a little, so coasts look drawn by hand
+    function ring(pts, closed, seed) {
+        let p = pts;
+        for (let it = 0; it < 2; it++) {
+            const q = []; const n = p.length;
+            for (let i = 0; i < (closed ? n : n - 1); i++) { const a = p[i], b = p[(i + 1) % n]; q.push([a[0] * .75 + b[0] * .25, a[1] * .75 + b[1] * .25], [a[0] * .25 + b[0] * .75, a[1] * .25 + b[1] * .75]); }
+            p = closed ? q : [pts[0]].concat(q, [pts[pts.length - 1]]);
+        }
+        const R = rng(seed || 3), out = []; const n = p.length;
+        for (let i = 0; i < (closed ? n : n - 1); i++) {
+            const a = p[i], b = p[(i + 1) % n], d = Math.hypot(b[0] - a[0], b[1] - a[1]), k = Math.max(1, Math.round(d / 7));
+            const nx = -(b[1] - a[1]) / (d || 1), ny = (b[0] - a[0]) / (d || 1);
+            for (let j = 0; j < k; j++) { const t = j / k, j0 = (R() - .5) * 1.9; out.push([a[0] + (b[0] - a[0]) * t + nx * j0, a[1] + (b[1] - a[1]) * t + ny * j0]); }
+        }
+        if (!closed) out.push(p[p.length - 1]);
+        return out;
+    }
+    const pathOf = (pts, closed) => { const P = new Path2D(); pts.forEach((p, i) => i ? P.lineTo(p[0], p[1]) : P.moveTo(p[0], p[1])); if (closed) P.closePath(); return P; };
+
+    function paintMap(cv, view, opt) {
+        opt = opt || {};
+        const dpr = Math.min(1.6, window.devicePixelRatio || 1), W0 = cv.clientWidth || 1000, H0 = cv.clientHeight || 600, W = cv.width = Math.round(W0 * dpr), Hh = cv.height = Math.round(H0 * dpr);
+        const c = cv.getContext('2d'), pr = project(view, W, Hh), sc = W / 1000, zoom = Math.max(.55, Math.min(2.6, pr.sx / 9.5));
+        // parchment
+        let g = c.createLinearGradient(0, 0, W, Hh); g.addColorStop(0, '#d8be86'); g.addColorStop(.5, '#e0c892'); g.addColorStop(1, '#cdb178'); c.fillStyle = g; c.fillRect(0, 0, W, Hh);
+        const R = rng(11);
+        // sea: warm sepia wash with soft stains
+        c.fillStyle = '#b8ac86'; c.fillRect(0, 0, W, Hh);
+        for (let i = 0; i < 26; i++) { const x = R() * W, y = R() * Hh, r = (60 + R() * 220) * sc; g = c.createRadialGradient(x, y, 0, x, y, r); const dark = R() < .55; g.addColorStop(0, dark ? 'rgba(70,78,74,.14)' : 'rgba(255,248,215,.13)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); }
+        // land polygons, seas
+        const landPaths = [], seaPaths = [];
+        G.land.forEach((L, i) => { const px = L.pts.map(p => pr.px(p[0], p[1])); const xs = px.map(p => p[0]), ys = px.map(p => p[1]); if (Math.max.apply(null, xs) < -50 || Math.min.apply(null, xs) > W + 50 || Math.max.apply(null, ys) < -50 || Math.min.apply(null, ys) > Hh + 50) return; const r = ring(px, true, i + 7); landPaths.push({ r, P: pathOf(r, true), name: L.name }); });
+        G.seas.forEach((L, i) => { const px = L.pts.map(p => pr.px(p[0], p[1])); const r = ring(px, true, i + 90); seaPaths.push({ r, P: pathOf(r, true), name: L.name }); });
+        c.lineJoin = 'round'; c.lineCap = 'round';
+        // water gets darker and calmer next to the coast
+        [[26, .05], [18, .06], [11, .08], [5.5, .11]].forEach(([w, a]) => { c.strokeStyle = 'rgba(70,74,66,' + a * 1.15 + ')'; c.lineWidth = w * sc * Math.max(.7, zoom * .8); landPaths.forEach(L => c.stroke(L.P)); });
+        // land
+        c.fillStyle = '#f0e2b8'; landPaths.forEach(L => c.fill(L.P));
+        c.save(); const all = new Path2D(); landPaths.forEach(L => all.addPath(L.P)); c.clip(all);
+        c.fillStyle = grainPat(c); c.globalAlpha = .9; c.fillRect(0, 0, W, Hh); c.globalAlpha = 1;
+        for (let i = 0; i < 40; i++) { const x = R() * W, y = R() * Hh, r = (40 + R() * 160) * sc; g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, R() < .5 ? 'rgba(140,170,90,.10)' : 'rgba(190,150,80,.11)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); }
+        [[30, .10], [16, .13], [7, .16]].forEach(([w, a]) => { c.strokeStyle = 'rgba(130,92,42,' + a + ')'; c.lineWidth = w * sc * Math.max(.7, zoom * .8); landPaths.forEach(L => c.stroke(L.P)); });
+        // rivers (only on land, drawn inside the clip)
+        c.strokeStyle = 'rgba(86,104,104,.9)'; c.lineWidth = Math.max(1, 1.5 * sc * Math.min(1.5, zoom)); c.lineCap = 'round';
+        G.rivers.forEach((r, i) => { const px = r.pts.map(p => pr.px(p[0], p[1])); c.stroke(pathOf(ring(px, false, i + 40), false)); });
+        c.restore();
+        // lakes & inland seas on top of the land
+        seaPaths.forEach(S => { c.fillStyle = '#b8ac86'; c.fill(S.P); c.save(); c.clip(S.P); [[16, .13], [8, .13]].forEach(([w, a]) => { c.strokeStyle = 'rgba(70,74,66,' + a + ')'; c.lineWidth = w * sc; c.stroke(S.P); }); c.restore(); });
+        // a few wave ticks on the open water
+        c.strokeStyle = 'rgba(70,74,66,.38)'; c.lineWidth = Math.max(1, sc * 1.1);
+        for (let i = 0, n = 0; i < 900 && n < 150 * sc + 60; i++) { const x = R() * W, y = R() * Hh; if (c.isPointInPath(all, x, y) || seaPaths.some(S => false)) continue; const l = (6 + R() * 8) * sc * Math.min(1.5, zoom); c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + l / 4, y - l / 4, x + l / 2, y); c.quadraticCurveTo(x + l * .75, y + l / 4, x + l, y); c.stroke(); n++; }
+        // coast lines in ink
+        c.strokeStyle = '#4a3216'; c.lineWidth = Math.max(1.2, 1.7 * sc * Math.min(1.4, Math.max(.8, zoom * .8)));
+        landPaths.forEach(L => c.stroke(L.P)); seaPaths.forEach(S => { c.lineWidth = Math.max(1.1, 1.5 * sc); c.stroke(S.P); });
+        // mountains
+        G.mountains.forEach((m, mi) => {
+            const px = m.pts.map(p => pr.px(p[0], p[1])); const path = ring(px, false, mi + 200); const size = (2.8 + 2.0 * m.s) * Math.max(.8, Math.min(1.9, zoom * .8)) * sc; let acc = 0;
+            for (let i = 1; i < path.length; i++) {
+                const a = path[i - 1], b = path[i], d = Math.hypot(b[0] - a[0], b[1] - a[1]); acc += d; if (acc < size * 1.5) continue; acc = 0;
+                const x = b[0] + (R() - .5) * size * .8, y = b[1] + (R() - .5) * size * .8, h = size * (.8 + R() * .6), w = h * .95;
+                if (x < -20 || y < -20 || x > W + 20 || y > Hh + 20) continue;
+                c.beginPath(); c.moveTo(x - w, y + h * .35); c.lineTo(x, y - h * .65); c.lineTo(x + w, y + h * .35); c.closePath(); c.fillStyle = '#d3b980'; c.fill();
+                c.beginPath(); c.moveTo(x, y - h * .65); c.lineTo(x + w, y + h * .35); c.lineTo(x + w * .1, y + h * .35); c.closePath(); c.fillStyle = 'rgba(110,80,40,.55)'; c.fill();
+                c.strokeStyle = '#4a3216'; c.lineWidth = Math.max(.9, sc * 1.1); c.beginPath(); c.moveTo(x - w, y + h * .35); c.lineTo(x, y - h * .65); c.lineTo(x + w, y + h * .35); c.stroke();
+            }
+        });
+        // labels
+        c.textAlign = 'center'; c.textBaseline = 'middle';
+        const placed = []; (opt.avoid || []).forEach(a => { const q = pr.px(a[0], a[1]); placed.push([q[0] - 100 * sc, q[1] - 66 * sc, q[0] + 100 * sc, q[1] + 60 * sc]); });
+        G.labels.forEach(l => {
+            const [x, y] = pr.px(l.lo, l.la); if (x < 20 || y < 12 || x > W - 20 || y > Hh - 12) return;
+            let fs = (10 + 9 * l.s) * Math.max(.85, Math.min(2.4, zoom * .9)) * sc * (l.k === 'sea' ? 1 : .96); if (opt.labelScale) fs *= opt.labelScale;
+            const txt = l.t, sea = l.k === 'sea';
+            c.save(); c.translate(x, y); c.rotate(l.r * Math.PI / 180);
+            c.font = (sea ? 'italic ' : '600 ') + Math.round(fs) + 'px "IM Fell English SC","Texturina",Georgia,serif';
+            const w = c.measureText(txt).width * (sea ? 1.08 : 1.3); const box = [x - w / 2, y - fs / 2, x + w / 2, y + fs / 2];
+            if (placed.some(b => !(box[2] < b[0] || box[0] > b[2] || box[3] < b[1] || box[1] > b[3]))) { c.restore(); return; } placed.push(box);
+            if (c.letterSpacing !== undefined) c.letterSpacing = (sea ? .06 : .2) * fs + 'px';
+            c.fillStyle = sea ? 'rgba(70,60,80,.62)' : 'rgba(92,60,24,.66)'; c.fillText(txt, 0, 0);
+            c.restore();
+        });
+        if (c.letterSpacing !== undefined) c.letterSpacing = '0px';
+        // compass rose
+        if (!opt.noRose) { const rx = W - 90 * sc, ry = Hh - 90 * sc, r0 = 46 * sc; c.save(); c.translate(rx, ry); c.strokeStyle = 'rgba(74,50,22,.8)'; c.lineWidth = 1.2 * sc; c.beginPath(); c.arc(0, 0, r0 * .62, 0, 6.3); c.stroke(); c.beginPath(); c.arc(0, 0, r0 * .5, 0, 6.3); c.stroke();
+            for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4 - Math.PI / 2, len = (k % 2 ? .6 : 1) * r0, w0 = (k % 2 ? .1 : .16) * r0; c.fillStyle = k % 2 ? 'rgba(130,100,56,.8)' : (k === 0 ? '#9b1d14' : 'rgba(74,50,22,.9)'); c.beginPath(); c.moveTo(Math.cos(a) * len, Math.sin(a) * len); c.lineTo(Math.cos(a + 1.57) * w0, Math.sin(a + 1.57) * w0); c.lineTo(0, 0); c.lineTo(Math.cos(a - 1.57) * w0, Math.sin(a - 1.57) * w0); c.closePath(); c.fill(); }
+            c.fillStyle = 'rgba(74,50,22,.85)'; c.font = '700 ' + Math.round(11 * sc) + 'px Georgia,serif'; c.fillText('N', 0, -r0 * 1.12); c.restore(); }
+        // old-paper edges and frame
+        g = c.createRadialGradient(W / 2, Hh / 2, Math.min(W, Hh) * .35, W / 2, Hh / 2, Math.max(W, Hh) * .74); g.addColorStop(0, 'rgba(70,40,10,0)'); g.addColorStop(1, 'rgba(70,40,10,.55)'); c.fillStyle = g; c.fillRect(0, 0, W, Hh);
+        c.strokeStyle = 'rgba(70,44,16,.85)'; c.lineWidth = 2.4 * sc; c.strokeRect(10 * sc, 10 * sc, W - 20 * sc, Hh - 20 * sc); c.lineWidth = 1 * sc; c.strokeRect(15 * sc, 15 * sc, W - 30 * sc, Hh - 30 * sc);
+        return pr;
+    }
+
+    // ------------------------------------------------------------------ screens
+    function esc(s) { return H().esc(s); }
+    function sizeBox(book, map) {
+        const vw = innerWidth, vh = innerHeight; let w, h;
+        if (vw < 760) { w = vw - 28; h = Math.max(260, Math.min(vh - 205, w * 1.5)); }
+        else { w = Math.min(1180, vw - 56 - (vw < 900 ? 0 : 60)); h = w * .56; const maxH = vh - 140; if (h > maxH) { h = maxH; w = Math.max(320, h / .56); } }
+        map.style.width = Math.round(w) + 'px'; map.style.height = Math.round(h) + 'px';
+    }
+    function shell(inner, cls) {
+        const h = H(); h.show(`<div class="cm36 ${cls || ''}"><div class="x36" id="cm-x" title="Close">×</div><div class="book36"><div class="map36" id="cm-map"><canvas class="bg36"></canvas></div></div>${inner}<div class="tip36" id="cm-tip"></div></div>`);
+        const root = h.root, map = root.querySelector('#cm-map'), book = root.querySelector('.book36'); sizeBox(book, map);
+        root.querySelector('#cm-x').onclick = () => h.hide();
+        return { root, map, cv: map.querySelector('canvas'), tip: root.querySelector('#cm-tip') };
+    }
+    function pct(pr, view, lon, lat, W, Hh) { const p = pr.px(lon, lat); return [p[0] / W * 100, p[1] / Hh * 100]; }
+    function tipAt(S, ev, html) { const b = S.root.getBoundingClientRect(); S.tip.innerHTML = html; S.tip.style.display = 'block'; let x = ev.clientX - b.left + 16, y = ev.clientY - b.top + 14; if (x + 260 > b.width) x -= 290; S.tip.style.left = x + 'px'; S.tip.style.top = y + 'px'; }
+    let resizeT = null, redraw = null;
+    window.addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(() => { try { if (redraw && H().root.classList.contains('on') && H().root.querySelector('.cm36')) redraw(); } catch (e) { } }, 160); });
+
+    function campaignsOn(tab) {
+        const h = H(), out = [];
+        Object.keys(h.CAMPAIGNS).forEach(id => { const g = G.camp[id]; if (g && g.tab === tab) out.push({ id, camp: h.CAMPAIGNS[id], at: g.at }); });
+        (window.CAMPAIGNS_SOON || []).forEach(s => { const g = G.soon[s.title]; if (g && g[0] === tab) out.push({ soon: s, at: [g[1], g[2]] }); });
+        return out;
+    }
+    const progCount = camp => { const P = H().prog(camp.id); return camp.missions.filter(m => P.done[m.id]).length; };
+
+    function world() {
+        const h = H(); ST.level = 'world'; saveST();
+        const tab = ST.tab || 'europe', view = G.views[tab];
+        const tabsHtml = TABS.map(t => `<div class="tab36 ${t[0] === tab ? 'on' : ''}" data-t="${t[0]}" style="background:linear-gradient(180deg,${t[2]},${t[2]}cc)">${t[1]}</div>`).join('');
+        const S = shell(`<div class="plate36">${esc(TITLE[tab])}</div><div class="tabs36">${tabsHtml}</div>
+          <div class="btm36"><span class="b36" id="cm-menu">Main menu</span><span class="b36 alt" id="cm-save">Save / Load progress</span></div>`, 'world');
+        const draw = () => {
+            sizeBox(null, S.map); const pr = paintMap(S.cv, view, { avoid: campaignsOn(tab).map(o => o.at) }); const W = S.cv.width, Hh = S.cv.height;
+            S.map.querySelectorAll('.mk36').forEach(e => e.remove());
+            campaignsOn(tab).forEach(o => {
+                const [x, y] = pct(pr, view, o.at[0], o.at[1], W, Hh), el = document.createElement('div');
+                if (o.camp) {
+                    const done = progCount(o.camp), tot = o.camp.missions.length; const status = done >= tot ? '<span class="st36">✓</span>' : (done ? `<span class="st36 p">${done}/${tot}</span>` : '');
+                    el.className = 'mk36'; el.innerHTML = h.flagOf(o.camp.civ, 46) + `<div class="lb36">${esc(o.camp.title)}${status}<small>${esc(o.camp.years)}</small></div>`;
+                    el.onclick = () => { ST.camp = o.id; ST.tab = tab; region(o.id); };
+                    el.onmousemove = ev => tipAt(S, ev, `<b>${esc(o.camp.title)}</b>${esc(o.camp.years)} · ${tot} missions${done ? ' · ' + done + ' won' : ''}<br><i>Click to open the campaign map.</i>`); el.onmouseleave = () => { S.tip.style.display = 'none'; };
+                } else {
+                    el.className = 'mk36 soon'; el.innerHTML = (o.soon.civ ? h.flagOf(o.soon.civ, 40) : '') + `<div class="lb36">${esc(o.soon.title)}<small>${esc(o.soon.years)} · coming soon</small></div>`;
+                    el.onmousemove = ev => tipAt(S, ev, `<b>${esc(o.soon.title)}</b>${esc(o.soon.years)}<br><i>This campaign is in the works.</i>`); el.onmouseleave = () => { S.tip.style.display = 'none'; };
+                }
+                el.style.left = x + '%'; el.style.top = y + '%'; S.map.appendChild(el);
+            });
+            if (!campaignsOn(tab).length) { const n = document.createElement('div'); n.className = 'lb36'; n.style.cssText = 'position:absolute;left:50%;bottom:22%;transform:translateX(-50%)'; n.textContent = 'No campaigns here yet.'; S.map.appendChild(n); }
+        };
+        redraw = draw; draw();
+        S.root.querySelectorAll('.tab36').forEach(e => e.onclick = () => { ST.tab = e.dataset.t; saveST(); world(); });
+        S.root.querySelector('#cm-menu').onclick = h.hide; S.root.querySelector('#cm-save').onclick = h.viewBackup;
+    }
+
+    function region(id) {
+        const h = H(), camp = h.CAMPAIGNS[id], g = G.camp[id]; if (!camp || !g) return world();
+        ST.level = 'region'; ST.camp = id; ST.tab = g.tab; saveST();
+        const P = h.prog(id), view = { c: g.region.c, w: g.region.w };
+        const nextIdx = Math.max(0, camp.missions.findIndex(m => !P.done[m.id])), allDone = camp.missions.every(m => P.done[m.id]);
+        const S = shell(`<div class="plate36">${esc(camp.title)}<small>${esc(camp.years)}</small></div>
+          <div class="btm36"><span class="b36" id="cm-back">‹ Back</span><span class="b36 alt" id="cm-about">About</span><span class="b36 alt" id="cm-save">Save / Load</span><span class="b36 go" id="cm-go">${Object.keys(P.done).length ? (allDone ? 'Replay' : 'Continue') : 'Begin'}</span></div>`, 'region');
+        const draw = () => {
+            sizeBox(null, S.map); const pr = paintMap(S.cv, view, { labelScale: .95, avoid: camp.missions.map(m => g.missions[m.id]).filter(Boolean) }); const W = S.cv.width, Hh = S.cv.height;
+            S.map.querySelectorAll('.ms36,svg.rt36').forEach(e => e.remove());
+            const pts = camp.missions.map(m => { const p = g.missions[m.id]; return p ? pct(pr, view, p[0], p[1], W, Hh) : null; });
+            // dotted route in story order
+            const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('class', 'rt36'); svg.setAttribute('viewBox', '0 0 100 100'); svg.setAttribute('preserveAspectRatio', 'none');
+            const ar = S.map.clientWidth / S.map.clientHeight; let d = '';
+            for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i]; if (!a || !b) continue; const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2 - Math.hypot((b[0] - a[0]), (b[1] - a[1]) / ar * ar * .0) * 0; const bend = (Math.hypot(b[0] - a[0], (b[1] - a[1]) / ar) * .18) * (i % 2 ? 1 : -1); d += `<path d="M${a[0]} ${a[1]} Q${mx - (b[1] - a[1]) / ar * .0 + bend * .0} ${my - bend * .6} ${b[0]} ${b[1]}" fill="none" stroke="rgba(110,28,16,.78)" stroke-width="2.2" stroke-dasharray="5 6" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`; }
+            svg.innerHTML = d; S.map.appendChild(svg);
+            camp.missions.forEach((m, i) => {
+                if (!pts[i]) return; const done = !!P.done[m.id], open = i === 0 || !!P.done[camp.missions[i - 1].id] || done, next = !allDone && i === nextIdx && open;
+                const side = (g.missions[m.id][2]) || 'r', el = document.createElement('div');
+                el.className = 'ms36 ' + (done ? 'done' : '') + (open ? '' : ' lock') + (next ? ' next' : '');
+                el.innerHTML = `<div class="seal">${done ? '✓' : (open ? i + 1 : '🔒')}</div><div class="lb36 ${side}">${i + 1}. ${esc(m.title)}<small>${esc(m.year)}</small></div>`;
+                el.style.left = pts[i][0] + '%'; el.style.top = pts[i][1] + '%';
+                el.onmousemove = ev => tipAt(S, ev, `<b>${esc(m.title)}</b>${esc(m.year)} — ${esc(m.place)}<br>${done ? '<i>Victory — click to replay.</i>' : (open ? '<i>Click to open the briefing.</i>' : '<i>Win the previous mission first.</i>')}`); el.onmouseleave = () => { S.tip.style.display = 'none'; };
+                if (open) el.onclick = () => h.viewBrief(camp, i);
+                S.map.appendChild(el);
+            });
+        };
+        redraw = draw; draw();
+        S.root.querySelector('#cm-back').onclick = world; S.root.querySelector('#cm-save').onclick = h.viewBackup;
+        S.root.querySelector('#cm-go').onclick = () => h.viewBrief(camp, allDone ? 0 : nextIdx);
+        S.root.querySelector('#cm-about').onclick = () => {
+            const reset = Object.keys(P.done).length ? '<span class="btn alt" id="ab-reset">Restart campaign</span>' : '';
+            h.show(`<div class="pg one"><div class="x" id="cs-x">×</div><div class="Rt" style="max-width:760px;margin:auto"><div class="kick">${esc(camp.years)}</div><h1>${esc(camp.title)}</h1>${h.paras(camp.blurb)}${allDone && camp.epilogue ? `<h2>Epilogue</h2><p>${camp.epilogue}</p>` : ''}<div style="margin-top:auto;padding-top:10px"><span class="btn" id="ab-back">Back to the map</span>${reset}</div></div></div>`);
+            h.root.querySelector('#cs-x').onclick = region.bind(null, id); h.root.querySelector('#ab-back').onclick = () => region(id);
+            const r = h.root.querySelector('#ab-reset'); if (r) r.onclick = () => { if (confirm('Erase your progress in this campaign?')) { h.reset(id); region(id); } };
+        };
+    }
+    window.CMAP36 = {
+        off: false, paintMap, world, region,
+        open() {
+            const h = H(), ids = Object.keys(h.CAMPAIGNS);
+            if (!ST.tab) ST.tab = (G.camp[ids[0]] || {}).tab || 'europe';
+            if (ST.level === 'region' && ST.camp && h.CAMPAIGNS[ST.camp] && G.camp[ST.camp]) return region(ST.camp);
+            world();
+        }
+    };
+    console.log('v43 campaign map ok');
 })();
 
 </script>

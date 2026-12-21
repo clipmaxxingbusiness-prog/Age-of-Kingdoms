@@ -65,3 +65,7 @@ Zhu Yuanzhang/Red Turbans, Yue Fei, Siege of Xiangyang, Zhao Kuangyin 960, Genpe
 - New civ Taíno (poison archers, macana warriors, bohío architecture), campaign-only crossbowman/arquebusier.
 - Engine: noBase, ships with cargo, ambushes, explore/found/holdFor/killTag objectives, gated objectives (after), progress waves, veteran carry-over (cap 5), hero name labels.
 - New first campaign "The Admiral and the Island" (Columbus, 5 missions, maps col_*). Catalan: carry-over added, missions not redesigned yet.
+
+## v42/v43
+- v42: unload only within ~2.5 tiles of land; waves every 30 s in Landfall and retarget nearest player unit; musket-ball projectile; admiral/captain/Ojeda hero looks (addon35d).
+- v43: campaign map screens (addon36a = hand-drawn geography data GEO36 incl. campaign/mission lon-lat positions, addon36b = painter + UI). To add a campaign: add GEO.camp[id] {tab, at, region:{c,w}, missions:{id:[lon,lat,side]}} and GEO.soon entries in addon36a.js.

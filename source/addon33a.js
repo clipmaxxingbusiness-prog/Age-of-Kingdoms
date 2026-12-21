@@ -148,7 +148,9 @@
     function hide() { root.classList.remove('on'); root.innerHTML = ''; }
     const scene = (spec, r) => { const cv = r.querySelector('canvas'); if (!cv || !spec) return; const L = r.querySelector('.L'); const w = 760, h = Math.max(300, Math.min(1100, Math.round(w * (L.clientHeight || 640) / (L.clientWidth || 580)))); paintScene(cv, Object.assign({}, spec, { w, h })); };
 
-    function viewList() {
+    window.CAMP33H = { show, hide, root, prog, esc, paras, flagOf, civName, persist, CAMPAIGNS, get save() { return SAVE; }, viewBrief: (c, i) => viewBrief(c, i), viewBackup: () => viewBackup(), reset: id => { delete SAVE[id]; persist(); }, oldList: () => viewListOld() };
+    function viewList() { if (window.CMAP36 && !window.CMAP36.off) { window.CMAP36.open(); return; } viewListOld(); }
+    function viewListOld() {
         const ids = Object.keys(CAMPAIGNS); if (!selCamp || !CAMPAIGNS[selCamp]) selCamp = ids[0];
         const camp = CAMPAIGNS[selCamp], P = prog(selCamp);
         const cards = ids.map(id => { const c = CAMPAIGNS[id]; return `<div class="card ${id === selCamp ? 'sel' : ''}" data-c="${id}">${flagOf(c.civ, 54)}<div><b>${esc(c.title)}</b><small>${esc(c.years)} · ${c.missions.length} missions</small></div></div>`; }).join('') +
