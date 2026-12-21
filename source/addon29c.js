@@ -11,7 +11,9 @@
         indic: { greathelm: 'turban', hood: 'turban', cone: 'turban', nasal: 'turban', cap: 'turban', sallet: 'turban', kettle: 'turban' },
         roman: { greathelm: 'galea', hood: 'galea', cone: 'galea', nasal: 'galea', cap: 'galea', kettle: 'galea' },
         american: { greathelm: 'band', hood: 'band', cone: 'band', nasal: 'band', cap: 'band', sallet: 'band', kettle: 'band' },
-        africa: { greathelm: 'band', hood: 'band', cone: 'band', nasal: 'band', cap: 'band', sallet: 'band', kettle: 'band' }
+        africa: { greathelm: 'band', hood: 'band', cone: 'band', nasal: 'band', cap: 'band', sallet: 'band', kettle: 'band' },
+        greek: { greathelm: 'corinthian', hood: 'petasos', cone: 'corinthian', nasal: 'corinthian', cap: 'attic', sallet: 'corinthian', kettle: 'attic' },
+        punic: { greathelm: 'punic', hood: 'punic', cone: 'punic', nasal: 'punic', cap: 'punic', sallet: 'punic', kettle: 'punic' }
     };
     const CUL = {};
     const setC = (c, arr) => arr.forEach(k => { CUL[k] = c; });
@@ -32,6 +34,8 @@
     setC('han', ['chinese', 'shu', 'wei', 'wu', 'koreans']);
     setC('japan', ['japanese']);
     setC('american', ['aztecs', 'mayans', 'incas', 'muisca', 'tupi', 'mapuche', 'taino']);
+    setC('greek', ['athenians', 'spartans', 'syracusans']);
+    setC('punic', ['carthaginians']);
     const cul = civ => CUL[civ] || 'west';
 
     helm9 = function (kind, hy, col, civ, bob) {
@@ -154,6 +158,8 @@
         japan:    { body: '#7a2e2e', cloth: 'half', helm: W('kabuto'), shield: null, mil: W('katana', 'naginata'), h2: 'kabuto', spear: { body: '#4a5a7a', helm: 'kabuto', shield: null, wpn: 'naginata' }, arch: { body: '#3a5a4a', helm: 'kabuto', wpn: 'recurve' }, skirm: { helm: 'kabuto' } },
         american: { body: null, cloth: 'loin', helm: W('band', 'plume'), shield: 'buckler', mil: W('macuahuitl', 'club', 'hatchet'), h2: 'plume', spear: { body: null, cloth: 'loin', helm: 'band', shield: 'buckler' }, arch: { body: null, cloth: 'loin', helm: 'plume', wpn: 'longbow' }, skirm: { body: null, cloth: 'loin', helm: 'band' } }
     };
+    KIT.greek = { body: '#b08a4a', cloth: 'half', helm: W('corinthian', 'attic'), shield: 'hoplon', mil: W('xiphos', 'sword'), h2: 'corinthian', spear: { body: '#b08a4a', helm: 'corinthian', shield: 'hoplon', wpn: 'dory' }, arch: { body: '#8a6a44', helm: 'petasos', wpn: 'recurve' }, skirm: { helm: 'petasos' } };
+    KIT.punic = { body: '#d8cdb0', cloth: 'half', helm: W('punic', 'leather'), shield: 'round', mil: W('sword', 'xiphos'), h2: 'punic', spear: { body: '#cfc2a0', helm: 'punic', shield: 'round', wpn: 'dory' }, arch: { body: '#8a6a44', helm: 'headwrap', wpn: 'recurve' }, skirm: { helm: 'headwrap' } };
     // per civ tweaks to colours / shields / helms
     const OVR = {
         franks: { body: '#9aa4ae' }, britons: { body: '#7a8a5a', cloth: 'half', helm: W('coif', 'kettle'), shield: 'heater' }, burgundians: { body: '#8a2a2a' }, sicilians: { body: '#a8453a', helm: W('sallet', 'nasal') },
@@ -167,6 +173,7 @@
         chinese: { body: '#8a2a22' }, shu: { body: '#2f6a3a' }, wei: { body: '#2a4a8a' }, wu: { body: '#a82a22' }, koreans: { body: '#2a4f8a', shield: 'round' },
         khmer: { helm: W('band', 'headwrap'), mil: W('spear', 'club', 'kris') }, malay: { mil: W('kris', 'spear') }, burmese: { helm: W('headwrap', 'band') }, vietnamese: { helm: W('rattan', 'chinhat'), shield: 'rattan', mil: W('spear', 'dao', 'club') },
         aztecs: { shield: 'aztec', helm: W('jaguar', 'eagle', 'band') }, mayans: { helm: W('plume', 'band') }, incas: { helm: W('band') }, muisca: { helm: W('band', 'plume') }, tupi: { helm: W('plume'), shield: null }, mapuche: { helm: W('band'), shield: null, mil: W('club', 'hatchet') },
+        athenians: { body: '#c9b27a', helm: W('attic', 'corinthian') }, spartans: { body: '#a0302a', helm: W('corinthian'), h2: 'corinthian' }, syracusans: { body: '#b5864a', helm: W('corinthian', 'attic') }, carthaginians: { body: '#7a3a8a' },
         indians: { body: '#b8502a' }, bengalis: { body: '#2a6a5a' }, dravidians: { body: '#a85a2a' }, gurjaras: { body: '#7a3a6a' }
     };
     const hash = u => ((u.id * 2654435761) >>> 0);

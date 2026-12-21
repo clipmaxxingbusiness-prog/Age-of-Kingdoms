@@ -5,7 +5,7 @@
     const KIND = {};
     const set = (k, arr) => arr.forEach(c => { KIND[c] = k; });
     set('cathedral', ['catalans', 'franks', 'britons', 'teutons', 'spanish', 'magyars', 'slavs', 'italians', 'portuguese', 'lithuanians', 'burgundians', 'sicilians', 'poles', 'bohemians', 'armenians', 'bulgarians', 'georgians', 'saxons', 'goths', 'varangians']);
-    set('dome', ['byzantines', 'turks', 'persians', 'saracens', 'indians', 'romans']);
+    set('dome', ['byzantines', 'turks', 'persians', 'saracens', 'indians', 'romans', 'carthaginians', 'athenians', 'spartans', 'syracusans']);
     set('pagoda', ['chinese', 'japanese', 'koreans', 'burmese', 'vietnamese', 'khitans', 'jurchens', 'shu', 'wei', 'wu', 'malay']);
     set('pyramid', ['aztecs', 'mayans', 'incas', 'muisca']);
     set('mud', ['malians', 'berbers', 'ethiopians']);

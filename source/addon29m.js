@@ -244,6 +244,7 @@
     const _tT = tileT21;
     tileT21 = function (i, j) { const t = _tT(i, j); return t === 5 ? 0 : t; };
     window.MAP29.carve = carve;
+    window.MAP29.acc = { hill: () => hillG, setHill: v => { hillG = v; }, cliffH: () => cliffH, setCliffH: v => { cliffH = v; }, cur: () => cur, setCur: v => { cur = v; }, rockHeights: () => rockHeights(), smooth: () => smoothHills(), applyPal: n => applyPal(n) };
 
     const _ig = initGame;
     initGame = function () {

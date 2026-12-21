@@ -146,13 +146,31 @@
     const trk = { units: new Tracker(), buildings: new Tracker(), res: new Tracker(), animals: new Tracker(), relics: new Tracker() };
     let seq = 0, lastSnap = 0, lastFac = '', sfx = [], outToasts = [];
 
+    // v47: the hill field is closure-local in the map module; ship it quantised (1 byte per tile, base64) so both players see the same land
+    function packHill47() {
+        try {
+            const A = window.MAP29 && window.MAP29.acc, H = A && A.hill(); if (!H) return null;
+            let mx = 0; for (let i = 0; i < H.length; i++) if (H[i] > mx) mx = H[i]; if (mx <= 0) return null;
+            const sc = 255 / mx, bytes = new Uint8Array(H.length); for (let i = 0; i < H.length; i++) bytes[i] = Math.max(0, Math.min(255, Math.round(H[i] * sc)));
+            let bin = ''; for (let i = 0; i < bytes.length; i += 8192) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+            return { sc, d: btoa(bin) };
+        } catch (e) { return null; }
+    }
+    function unpackHill47(w) {
+        try {
+            const A = window.MAP29 && window.MAP29.acc; if (!A) return;
+            if (w.mapType && window.MAP29.TYPES[w.mapType]) { skirmishConfig.mapType = w.mapType; A.setCur(window.MAP29.TYPES[w.mapType]); A.applyPal(window.MAP29.TYPES[w.mapType].pal); }
+            if (w.hill && w.hill.d) { const bin = atob(w.hill.d), H = new Float32Array(bin.length); for (let i = 0; i < bin.length; i++) H[i] = bin.charCodeAt(i) / w.hill.sc; A.setHill(H); } else A.setHill(new Float32Array(MAP_COLS * MAP_ROWS));
+            A.rockHeights();
+        } catch (e) { console.warn('hill sync', e); }
+    }
     function worldInit() {
         const strip = o => { const c = {}; for (const k in o) { if (k.charCodeAt(0) === 95 || k === 'prev22' || typeof o[k] === 'function') continue; c[k] = o[k]; } return c; };
         const swp = a => a.map(e => { const c = strip(e); if ('owner' in c) c.owner = sw(c.owner); if (c.garrison) c.garrison = cleanVal('garrison', c.garrison); return c; });
         const facs = {}; Object.keys(factions).forEach(k => { facs[sw(k)] = Object.assign({}, factions[k], { id: sw(k), aiTimers: undefined }); });
         let oasis = null; try { oasis = oasis20 || null; } catch (e) { }
         return {
-            cols: MAP_COLS, rows: MAP_ROWS, grid: mapGrid, ford: [...(window.FORD34 || [])], oasis,
+            cols: MAP_COLS, rows: MAP_ROWS, grid: mapGrid, ford: [...(window.FORD34 || [])], oasis, hill: packHill47(), mapType: skirmishConfig.mapType,
             res: resourcesList.map(strip), animals: animals.map(strip), relics: relics.map(strip), units: swp(units), buildings: swp(buildings),
             factions: facs, gameTime, nextId: nextEntityId
         };
@@ -280,6 +298,7 @@
         applyFactions(w.factions);
         reindex(); G.shadowU.clear(); G.shadowB.clear();
         for (const u of units) shadowOf(u, G.shadowU); for (const b of buildings) shadowOf(b, G.shadowB);
+        unpackHill47(w);
         // forget everything that was drawn for the throw-away world
         try { if (typeof tcache21 !== 'undefined') tcache21.clear(); tgrid21 = null; } catch (e) { }
         try { if (typeof buildWater24 === 'function') buildWater24(); } catch (e) { }
