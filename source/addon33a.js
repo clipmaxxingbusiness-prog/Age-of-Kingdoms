@@ -257,7 +257,7 @@
         }
         updatePopCaps(); return list;
     }
-    function sendAttack(list, to) { const p = place(to === 'ptc' || !to ? 'ptc' : to); list.forEach(u => { u.state = 'moving'; u.targetEntityId = null; u.targetPos = { x: p.x + (Math.random() - .5) * 90, y: p.y + (Math.random() - .5) * 90 }; }); }
+    function sendAttack(list, to) { const p = place(to === 'ptc' || !to ? 'ptc' : to); list.forEach(u => { u.wave33 = true; u.state = 'moving'; u.targetEntityId = null; u.targetPos = { x: p.x + (Math.random() - .5) * 90, y: p.y + (Math.random() - .5) * 90 }; }); }
     const mil = u => u.type !== 'villager' && !(UNIT_DEFS[u.type] || {}).isPriest && !(UNIT_DEFS[u.type] || {}).naval && !(UNIT_DEFS[u.type] || {}).canGather;
     function count(c) { // c: {type,n,owner}
         const o = resolveOwner(c.owner); return units.filter(u => u.owner === o && (!c.type || u.type === c.type || (c.type === 'military' && mil(u)))).length;
@@ -358,6 +358,17 @@
         const myMen = units.filter(u => u.owner === 'player' && !u.naval);
         RUN.objs.forEach(o => { if (o.type === 'explore') (o.sites || []).forEach(s => { if (RUN.visited[s.id]) return; const p = place(s); if (myMen.some(u => Math.hypot(u.x - p.x, u.y - p.y) < (s.r || 220))) { RUN.visited[s.id] = true; showToast('Discovered: ' + (s.name || s.id), 'green'); if (s.then) runActions(s.then); } }); });
         units.forEach(u => { if (u.amb33 && !RUN.ambFired[u.amb33.id] && myMen.some(m => Math.hypot(m.x - u.x, m.y - u.y) < u.amb33.r)) { const id = u.amb33.id, g = units.filter(x => x.amb33 && x.amb33.id === id); RUN.ambFired[id] = true; if (u.amb33.msg !== false) showToast(u.amb33.msg || 'Ambush!', 'red'); g.forEach(x => { const t = myMen.reduce((b, y) => (!b || Math.hypot(y.x - x.x, y.y - x.y) < Math.hypot(b.x - x.x, b.y - x.y)) ? y : b, null); if (t) { x.state = 'moving'; x.targetEntityId = null; x.targetPos = { x: t.x, y: t.y }; } }); } });
+        // attack waves fight whatever of yours is nearest (units first), instead of marching past them to the Town Center
+        RUN.rt = (RUN.rt || 0) + 1;
+        if (RUN.rt % 3 === 0) {
+            const mine = units.filter(m => m.owner === 'player' && !m.naval && !m.hidden && m.hp > 0 && !(UNIT_DEFS[m.type] || {}).naval);
+            if (mine.length) units.forEach(u => {
+                if (!u.wave33 || u.hp <= 0 || u.amb33) return;
+                if (u.targetEntityId != null) { const cur = units.find(x => x.id === u.targetEntityId); if (cur && cur.owner === 'player' && cur.hp > 0 && Math.hypot(cur.x - u.x, cur.y - u.y) < 520) return; }
+                let best = null, bd = 760; mine.forEach(m => { const d = Math.hypot(m.x - u.x, m.y - u.y); if (d < bd) { bd = d; best = m; } });
+                if (best) { u.state = 'attacking'; u.targetEntityId = best.id; }
+            });
+        }
         // objectives
         let allDone = true, any = false;
         RUN.doneAt = RUN.doneAt || {};

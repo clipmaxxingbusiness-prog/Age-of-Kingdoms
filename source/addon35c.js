@@ -3,6 +3,12 @@
     if (typeof registerCampaign !== 'function') return;
     const SH = { k: 'ship', flag: '' };
     const crowd = (x, y, n, s) => ({ k: 'army', x, y, w: n, rows: 2, s: s || 1.05, shield: '#c9b27a' });
+    // landing mission: a steady stream of raiders, one wave about every 30 s once the men are ashore
+    const WAVES1 = [];
+    for (let i = 0; i < 24; i++) {
+        const big = i > 0 && i % 6 === 5, mac = Math.min(16, 5 + Math.floor(i * 0.7)) + (big ? 5 : 0), arc = i < 2 ? 0 : Math.min(9, 2 + Math.floor((i - 2) / 3)) + (big ? 2 : 0);
+        WAVES1.push({ id: 'w' + i, when: { after: { obj: 'o0', secs: 20 + i * 30 } }, do: [].concat(i === 0 ? [{ msg: 'Painted warriors watch from the tree line!', tone: 'red' }] : (big ? [{ msg: 'A big war-party comes down the hill!', tone: 'red' }] : (i === 2 ? [{ msg: 'Poison arrows! Kill the archers first — their wounds keep burning.', tone: 'red' }] : []))).concat([{ spawn: { type: 'macana_warrior', owner: 'enemy', n: mac, at: 'etc', attack: 'ptc' } }], arc ? [{ spawn: { type: 'kalinago_archer', owner: 'enemy', n: arc, at: 'etc', attack: 'ptc' } }] : []) });
+    }
     const C = {
         id: 'columbus', civ: 'spanish', title: 'The Admiral and the Island', years: '1492 – 1495', carry: { cap: 5 }, easyUnit: 'crossbowman',
         blurb: ['In the winter of 1492 three small ships reach an island the Admiral believes is the edge of Asia. The people who live there call it Ayiti, and their world is about to change for ever.',
@@ -19,9 +25,9 @@
                 scene: { seed: 101, tone: 'dawn', ground: 'sea', horizon: .5, sunX: .72, items: [{ k: 'ship', x: .26, y: .7, s: 1.5, flag: '' }, { k: 'ship', x: .55, y: .76, s: 1.1, flag: '' }, { k: 'ship', x: .8, y: .68, s: .85, flag: '' }, { k: 'tree', x: .08, y: .52, s: 1.6 }, { k: 'tree', x: .14, y: .55, s: 1.3 }, { k: 'tree', x: .93, y: .5, s: 1.4 }] },
                 start: { age: 2, res: { food: 250, wood: 450, gold: 100, stone: 150 }, pop: 30 },
                 setup: [
-                    { ship: { type: 'transport_ship', name: 'Santa María', at: { fx: .13, fy: .55 }, cargo: [{ type: 'militia', n: 1, hpMul: 3.5, atkMul: 1.3, tag: 'columbus', name: 'Cristóbal Colón' }, { type: 'crossbowman', n: 4 }, { type: 'militia', n: 3 }, { type: 'villager', n: 2 }] } },
-                    { ship: { type: 'transport_ship', name: 'Niña', at: { fx: .12, fy: .62 }, cargo: [{ type: 'arquebusier', n: 4 }, { type: 'spearman', n: 3 }, { type: 'villager', n: 3 }] } },
-                    { ship: { type: 'transport_ship', name: 'Pinta', at: { fx: .13, fy: .69 }, cargo: [{ type: 'crossbowman', n: 2 }, { type: 'spearman', n: 3 }, { type: 'militia', n: 2 }, { type: 'villager', n: 3 }] } },
+                    { ship: { type: 'transport_ship', name: 'Santa María', at: { fx: .075, fy: .55 }, cargo: [{ type: 'militia', n: 1, hpMul: 3.5, atkMul: 1.3, tag: 'columbus', name: 'Cristóbal Colón' }, { type: 'crossbowman', n: 4 }, { type: 'militia', n: 3 }, { type: 'villager', n: 2 }] } },
+                    { ship: { type: 'transport_ship', name: 'Niña', at: { fx: .065, fy: .62 }, cargo: [{ type: 'arquebusier', n: 4 }, { type: 'spearman', n: 3 }, { type: 'villager', n: 3 }] } },
+                    { ship: { type: 'transport_ship', name: 'Pinta', at: { fx: .08, fy: .69 }, cargo: [{ type: 'crossbowman', n: 2 }, { type: 'spearman', n: 3 }, { type: 'militia', n: 2 }, { type: 'villager', n: 3 }] } },
                     { centerOn: { fx: .1, fy: .6 } }],
                 enemies: [{ civ: 'taino', team: 2, diff: 'standard' }],
                 lose: { tcLost: false, tag: 'columbus', tagText: 'The Admiral has fallen — the expedition is lost.', allDead: true },
@@ -33,11 +39,8 @@
                 triggers: [
                     { when: { time: 4 }, do: [{ msg: 'Select a ship, sail close to the shore and press "Unload".' }] },
                     { when: { ashore: 6 }, do: [{ msg: 'Your villagers can now build. Raise a Town Center where the marker shows.' }] },
-                    { id: 'w0', when: { all: [{ ashore: 12 }, { time: 80 }] }, do: [{ msg: 'Painted warriors watch from the tree line!', tone: 'red' }, { spawn: { type: 'macana_warrior', owner: 'enemy', n: 6, at: 'etc', attack: 'ptc' } }] },
                     { when: { obj: 'o1' }, do: [{ msg: 'The camp stands. Build houses for more men, and a Barracks to train soldiers.', tone: 'green' }] },
-                    { id: 'w1', when: { after: { obj: 'o1', secs: 40 } }, do: [{ msg: 'The warriors come in force!', tone: 'red' }, { spawn: { type: 'macana_warrior', owner: 'enemy', n: 8, at: 'etc', attack: 'ptc' } }, { spawn: { type: 'kalinago_archer', owner: 'enemy', n: 3, at: 'etc', attack: 'ptc' } }] },
-                    { id: 'w2', when: { after: { obj: 'o1', secs: 200 } }, do: [{ msg: 'Poison arrows! Kill the archers first — their wounds keep burning.', tone: 'red' }, { spawn: { type: 'macana_warrior', owner: 'enemy', n: 10, at: 'etc', attack: 'ptc' } }, { spawn: { type: 'kalinago_archer', owner: 'enemy', n: 6, at: 'etc', attack: 'ptc' } }] },
-                    { id: 'w3', when: { after: { obj: 'o1', secs: 380 } }, do: [{ msg: 'The last great charge of the war-chief!', tone: 'red' }, { spawn: { type: 'macana_warrior', owner: 'enemy', n: 14, at: 'etc', attack: 'ptc' } }, { spawn: { type: 'kalinago_archer', owner: 'enemy', n: 8, at: 'etc', attack: 'ptc' } }] }],
+                    ...WAVES1],
                 victory: { title: 'A foothold', text: ['The camp holds. The warriors withdraw into the hills, and the Admiral names the island Hispaniola — the Spanish Island.', 'The local cacique Guacanagarí, whose lands lie along the coast, has watched the fighting. He will soon send word.'], scene: { seed: 102, tone: 'day', ground: 'coast', items: [{ k: 'castle', x: .7, y: .58, s: .5, col: '#3a2a1a' }, { k: 'ship', x: .25, y: .52, s: .8, flag: '' }, crowd(.1, .9, 10), { k: 'tree', x: .93, y: .72, s: 1.6 }] } }
             },
             // ------------------------------------------------------------------ 2. ESCORT / NEGOTIATE
@@ -154,9 +157,9 @@
                 scene: { seed: 141, tone: 'storm', ground: 'land', horizon: .5, mountains: 1, items: [{ k: 'army', x: .02, y: .9, w: 12, rows: 3, s: 1.2, shield: '#c9b27a' }, { k: 'horse', x: .3, y: .86, s: 1.6, col: '#2a1a10' }, { k: 'horse', x: .4, y: .88, s: 1.6, col: '#2a1a10' }, { k: 'army', x: .56, y: .62, w: 26, rows: 3, s: .6, shield: '#8a3a1a' }, { k: 'fire', x: .8, y: .6, s: .7 }, { k: 'smoke', x: .84, y: .54, s: .8 }] },
                 start: { age: 3, res: { food: 300, wood: 300, gold: 200, stone: 100 }, pop: 60 },
                 setup: [
-                    { ship: { type: 'transport_ship', name: 'Santa Clara', at: { fx: .31, fy: .06 }, cargo: [{ type: 'militia', n: 1, hpMul: 3.5, atkMul: 1.3, tag: 'columbus', name: 'Cristóbal Colón' }, { type: 'militia', n: 1, hpMul: 2.8, atkMul: 1.4, tag: 'bartolome', name: 'Bartolomé Colón' }, { type: 'crossbowman', n: 4 }, { type: 'arquebusier', n: 4 }] } },
-                    { ship: { type: 'transport_ship', name: 'San Juan', at: { fx: .37, fy: .05 }, cargo: [{ type: 'knight', n: 5 }, { type: 'arquebusier', n: 5 }] } },
-                    { ship: { type: 'transport_ship', name: 'Marigalante', at: { fx: .43, fy: .06 }, cargo: [{ type: 'spearman', n: 6 }, { type: 'crossbowman', n: 4 }] } },
+                    { ship: { type: 'transport_ship', name: 'Santa Clara', at: { fx: .31, fy: .02 }, cargo: [{ type: 'militia', n: 1, hpMul: 3.5, atkMul: 1.3, tag: 'columbus', name: 'Cristóbal Colón' }, { type: 'militia', n: 1, hpMul: 2.8, atkMul: 1.4, tag: 'bartolome', name: 'Bartolomé Colón' }, { type: 'crossbowman', n: 4 }, { type: 'arquebusier', n: 4 }] } },
+                    { ship: { type: 'transport_ship', name: 'San Juan', at: { fx: .37, fy: .02 }, cargo: [{ type: 'knight', n: 5 }, { type: 'arquebusier', n: 5 }] } },
+                    { ship: { type: 'transport_ship', name: 'Marigalante', at: { fx: .43, fy: .02 }, cargo: [{ type: 'spearman', n: 6 }, { type: 'crossbowman', n: 4 }] } },
                     { centerOn: { fx: .37, fy: .08 } }],
                 enemies: [{ civ: 'taino', team: 2, diff: 'moderate' }, { civ: 'taino', team: 1, diff: 'easiest' }],
                 lose: { tcLost: false, tag: 'columbus', tagText: 'The Admiral has fallen on the Vega Real.', allDead: true },

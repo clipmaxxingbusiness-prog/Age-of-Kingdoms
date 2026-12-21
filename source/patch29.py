@@ -74,3 +74,7 @@ rep("if (c >= 0 && c < MAP_COLS) mapGrid[r][c] = isFord ? TERRAIN.DIRT : TERRAIN
 
 # ---- v41: named heroes in the selection panel
 rep("document.getElementById('sel-name').textContent = def.name;", "document.getElementById('sel-name').textContent = (ent.name33 || def.name);", 2)
+
+# ---- v42: ships can only unload within about 2-3 tiles of land
+rep("for (let rad = 40; rad <= 230 && !spot; rad += 22) for (let a = Math.random() * 6.28, k = 0; k < 14 && !spot; k++) {", "for (let rad = 40; rad <= 112 && !spot; rad += 18) for (let a = Math.random() * 6.28, k = 0; k < 24 && !spot; k++) {")
+rep("'Sail closer to a shore to unload.'", "'Sail right up to the shore (within 2 tiles) to unload.'")

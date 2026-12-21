@@ -183,7 +183,7 @@
             const wpn = pick(mil, h, 3);
             if (tier === 0) { // raw levy: leather cap, no shield, whatever tool is to hand
                 const levy = c === 'north' || c === 'celt' || c === 'steppe' || c === 'american' || c === 'seasia' || c === 'africa';
-                const w0 = (levy ? wpn : pick(W(wpn, 'sword', 'pitchfork', 'hatchet'), h, 5));
+                const w0 = (levy ? wpn : pick(W(wpn, 'sword', 'hatchet'), h, 5));
                 return { body: body ? shadeHexColor(body, -22) : null, cloth: cloth === 'tabard' ? 'half' : cloth, helm: (body === null || c === 'steppe' || c === 'japan') ? pick(helms, h, 1) : 'leather', shield: (c === 'celt' || c === 'american' || c === 'africa' || c === 'seasia') ? shield : null, wpn: w0 };
             }
             if (tier === 1) return { body, cloth, helm: pick(helms, h, 1), shield, wpn: c === 'west' || c === 'iberia' || c === 'italy' || c === 'roman' ? 'sword' : wpn };
