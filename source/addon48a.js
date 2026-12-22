@@ -186,5 +186,6 @@
             return cv;
         };
     } catch (e) { console.warn('patches48', e); }
+    try { const m = document.getElementById('m29'); if (m) { m.classList.add('rdy48'); } document.documentElement.classList.add('rdy48h'); } catch (e) { }
     console.log('v48a ok');
 })();

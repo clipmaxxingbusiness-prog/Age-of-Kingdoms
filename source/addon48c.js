@@ -117,14 +117,72 @@
         ctx.strokeStyle = k.trim; ctx.lineWidth = 1; ctx.beginPath(); for (let x = -h + 3, i = 0; x < h - 3; x += 4, i++) { const y = yt + 6.5 + (i % 2 ? 2.4 : 0); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke();
     }
 
+
+    // ---- the Castle and Town Center get their own classical bodies (no more medieval roofs and cone turrets)
+    const merlons = (x0, x1, y, n, S, hgt) => { const w = (x1 - x0) / (n * 2 - 1); for (let i = 0; i < n; i++) rect(x0 + i * 2 * w, y - (hgt || 5), w, hgt || 5, S.marble, true); };
+    const courses = (x0, y0, w, h, S, step) => { ctx.strokeStyle = 'rgba(60,48,30,.28)'; ctx.lineWidth = 0.5; for (let y = y0 + step; y < y0 + h; y += step) { ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x0 + w, y); ctx.stroke(); } let r = 0; for (let y = y0; y < y0 + h; y += step, r++) for (let x = x0 + (r % 2 ? step * 1.1 : 0); x < x0 + w; x += step * 2.2) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, Math.min(y + step, y0 + h)); ctx.stroke(); } };
+    function tower(x, yb, w, hgt, S, team) {
+        rect(x - w / 2, yb - hgt, w, hgt, S.shade, true); rect(x - w / 2, yb - hgt, w * 0.3, hgt, 'rgba(255,255,255,.22)'); courses(x - w / 2, yb - hgt, w, hgt, S, 5);
+        rect(x - w / 2 - 1.5, yb - hgt - 4, w + 3, 5, S.marble, true); merlons(x - w / 2 - 1.5, x + w / 2 + 1.5, yb - hgt - 4, 3, S, 4);
+        rect(x - 1.3, yb - hgt * 0.62, 2.6, 7, '#1d140c', true);
+    }
+    function fortress(b, S) {
+        const h = b.size / 2, sz = b.size, yb = h - 1, wh = sz * 0.42, yt = yb - wh, deep = sz * 0.36;
+        const roman = S.kind === 'roman', stoneBase = S.kind === 'greek' ? S.shade : S.marble;
+        // back wall + walkway
+        rect(-h, yt - deep, sz, deep, S.dark, true); rect(-h, yt - deep, sz, 6, S.shade, true);
+        rect(-h + 2, yt - deep - 5, sz - 4, 6, S.marble, true); merlons(-h + 2, h - 2, yt - deep, 8, S, 4);
+        // central keep with a temple front
+        const kw = sz * 0.52, ky = yt - deep - sz * 0.02, kh = sz * 0.34;
+        rect(-kw / 2, ky - kh, kw, kh, S.marble, true); courses(-kw / 2, ky - kh, kw, kh, S, 6);
+        for (let i = 0; i < 4; i++) column(-kw / 2 + 6 + i * (kw - 12) / 3, ky - kh + 6, ky - 1, 4, S, false);
+        rect(-kw / 2 - 2, ky - kh - 3, kw + 4, 5, S.marble, true); rect(-kw / 2 - 2, ky - kh + 1, kw + 4, 1.6, S.trim);
+        tri(-kw / 2 - 4, ky - kh - 3, kw / 2 + 4, ky - kh - 3, 0, ky - kh - 3 - sz * 0.2, S.roof, true, 1.1); tri(-kw / 2 + 4, ky - kh - 5, kw / 2 - 4, ky - kh - 5, 0, ky - kh - 3 - sz * 0.2 + 6, S.trim, false);
+        ctx.fillStyle = S.gold; ctx.beginPath(); ctx.arc(0, ky - kh - 6 - sz * 0.07, 3, 0, 6.3); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 0.8; ctx.stroke();
+        // back towers
+        for (const sx of [-1, 1]) tower(sx * (h - sz * 0.08), yt - deep + 6, sz * 0.17, sz * 0.3, S);
+        // front wall
+        rect(-h, yt, sz, wh, stoneBase, true); courses(-h, yt, sz, wh, S, 6);
+        rect(-h - 1, yt - 4, sz + 2, 6, S.marble, true); rect(-h - 1, yt - 4, sz + 2, 1.8, S.trim); merlons(-h - 1, h + 1, yt - 4, 10, S, 4);
+        // gate
+        const gw = sz * 0.2, gt = yb - wh * 0.62;
+        ctx.beginPath(); ctx.moveTo(-gw / 2, yb); ctx.lineTo(-gw / 2, gt + gw / 2); ctx.arc(0, gt + gw / 2, gw / 2, Math.PI, 0); ctx.lineTo(gw / 2, yb); ctx.closePath(); ctx.fillStyle = '#1b1008'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.1; ctx.stroke();
+        ctx.strokeStyle = '#5a4a38'; ctx.lineWidth = 0.9; for (let x = -gw / 2 + 2.5; x < gw / 2; x += 3.2) { ctx.beginPath(); ctx.moveTo(x, yb - 1); ctx.lineTo(x, gt + 4); ctx.stroke(); }
+        ctx.beginPath(); ctx.arc(0, gt + gw / 2, gw / 2 + 2, Math.PI, 0); ctx.strokeStyle = S.trim; ctx.lineWidth = 2; ctx.stroke();
+        for (const px of [-gw / 2 - 5, gw / 2 + 5]) column(px, gt - 4, yb - 1, 4.4, S, false);
+        if (S.shields) for (const sx of [-0.3, 0.3, -0.38, 0.38]) { ctx.fillStyle = '#b08a3a'; ctx.beginPath(); ctx.arc(sz * sx * 1.1, yt + wh * 0.35, 3.6, 0, 6.3); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 0.8; ctx.stroke(); }
+        // front towers
+        for (const sx of [-1, 1]) tower(sx * (h - sz * 0.075), yb, sz * 0.15, wh + sz * 0.2, S);
+        // banners
+        for (const sx of [-1, 1]) { const x = sx * (h - sz * 0.075), top = yb - wh - sz * 0.2 - 8; ctx.strokeStyle = '#3a2514'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x, top - 14); ctx.stroke(); ctx.fillStyle = S.trim; ctx.beginPath(); ctx.moveTo(x, top - 14); ctx.lineTo(x + sx * 9, top - 11); ctx.lineTo(x, top - 6); ctx.closePath(); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 0.5; ctx.stroke(); }
+        rect(-h - 3, yb - 1, sz + 6, 3.6, S.shade, true);
+    }
+    function agora(b, S) {   // Town Center: a columned hall with a gabled roof and a central pediment
+        const h = b.size / 2, sz = b.size, yb = h - 1, wh = sz * 0.42, yt = yb - wh;
+        const roofTop = yt - sz * 0.5;
+        poly2c([[-h - 3, yt], [h + 3, yt], [h - 4, roofTop], [-h + 4, roofTop]], S.roof);
+        ctx.strokeStyle = 'rgba(30,14,6,.45)'; ctx.lineWidth = 0.7; for (let i = 1; i < 7; i++) { const t = i / 7, y = yt + (roofTop - yt) * t, x = (h + 3) - (7 * t); ctx.beginPath(); ctx.moveTo(-x, y); ctx.lineTo(x, y); ctx.stroke(); }
+        rect(-h + 2, roofTop - 3, sz - 4, 4, S.shade, true);
+        for (const sx of [-0.25, 0.25]) { rect(sx * sz - 4, roofTop - 12, 8, 10, S.shade, true); }
+        // lantern / small dome on top
+        rect(-9, roofTop - 14, 18, 12, S.marble, true); ctx.beginPath(); ctx.arc(0, roofTop - 14, 9, Math.PI, 0); ctx.fillStyle = S.roof; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 0.9; ctx.stroke();
+        ctx.strokeStyle = '#3a2514'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(0, roofTop - 23); ctx.lineTo(0, roofTop - 38); ctx.stroke(); ctx.fillStyle = S.trim; ctx.beginPath(); ctx.moveTo(0, roofTop - 38); ctx.lineTo(12, roofTop - 34); ctx.lineTo(0, roofTop - 29); ctx.fill();
+    }
+    function poly2c(pts, f) { ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.fillStyle = f; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1; ctx.stroke(); }
+
     const _db = drawBuilding;
     drawBuilding = function (b) {
+        let clipped = false;
+        try { if (b.built && b.type === 'castle') { const S0 = STY[(factions[b.owner] || {}).civ]; if (S0 && (S0.kind === 'greek' || S0.kind === 'roman')) { ctx.save(); ctx.beginPath(); ctx.rect(b.x - b.size * 3, b.y - b.size * 4, b.size * 6, b.size * 8); ctx.rect(b.x - b.size * 0.56, b.y - b.size * 2.2, b.size * 1.12, b.size * 2.2 + b.size * 0.53); ctx.clip('evenodd'); clipped = true; } } } catch (e) { }
         _db(b);
+        if (clipped) ctx.restore();
         try {
             if (!b.built || !FRONT.has(b.type)) return;
             const f = factions[b.owner]; if (!f) return;
             const S = STY[f.civ]; if (!S) return;
+            if (b.type === 'castle' && (S.kind === 'greek' || S.kind === 'roman')) { ctx.save(); ctx.translate(b.x, b.y); ctx.lineJoin = 'round'; fortress(b, S); ctx.restore(); return; }
             ctx.save(); ctx.translate(b.x, b.y); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+            if (b.type === 'town_center' && (S.kind === 'greek' || S.kind === 'roman')) agora(b, S);
             if (S.kind === 'greek') greek(b, S, S); else if (S.kind === 'roman') { if (b.type === 'monastery') greek(b, Object.assign({}, S, { cols: 6, ionic: false, gold: '#d4af37' }), Object.assign({}, S, { cols: 6, ionic: false })); else roman(b, S, S); } else if (S.kind === 'punic') punic(b, S, S); else berber(b, S, S);
             ctx.restore();
         } catch (e) { try { ctx.restore(); } catch (e2) { } if (!window.__arch48err) { window.__arch48err = 1; console.warn('arch48', e); } }

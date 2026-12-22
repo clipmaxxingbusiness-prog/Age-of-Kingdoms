@@ -21,7 +21,7 @@ rep("((skirmishConfig.mapType === 'oasis' || skirmishConfig.mapType === 'lake') 
 rep("(t === TERRAIN.DIRT ? '#6fa8c4' : '#2f5223'))", "(t === TERRAIN.DIRT ? '#6fa8c4' : (t === 5 ? '#8b8576' : (window.MAP29 ? window.MAP29.mini() : '#2f5223'))))")
 
 # ---- v29: the old title menu never shows (hidden from the first paint, before any script runs)
-rep("</head>", "<style id=\"pre29\">#menu-title-view{display:none !important}</style></head>")
+rep("</head>", "<style id=\"pre29\">#menu-title-view{display:none !important}html:not(.rdy48h) #main-menu-overlay>*:not(#m29){visibility:hidden !important}html:not(.rdy48h) #main-menu-overlay{background:#0d0a07 !important}</style></head>")
 
 # ---- v30: commanders counter shows the real limit
 rep("</span> / 4)", "</span> / 7)")

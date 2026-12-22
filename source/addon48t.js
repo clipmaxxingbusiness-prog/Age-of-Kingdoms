@@ -12,7 +12,7 @@
     // ---------------------------------------------------------------- Market
     mk('caravan', 'Caravan', '🐫', { food: 200, wood: 120 }, 24, 2, null, 'Market prices swing only half as much with every trade', []);
     mk('coinage', 'Coinage', '🪙', { food: 150, gold: 150 }, 26, 3, null, 'Market fee −7% (buy cheaper, sell dearer)', []);
-    mk('banking', 'Banking', '🏦', { food: 250, gold: 200 }, 30, 4, 'coinage', 'Market fee −6% more; Villagers carry more', []);
+    mk('banking', 'Banking', '🏦', { food: 250, gold: 200 }, 30, 4, 'coinage', 'Market fee −6% more; Villagers carry +2 more', []);
     RESEARCH_DEFS.banking.effects = [{ stat: 'carry', who: 'villager', add: 1 }];
     mk('guilds', 'Guilds', '📜', { food: 300, gold: 250 }, 34, 4, 'banking', 'Market fee −7% more, and all infantry and cavalry cost 5% less', [{ stat: 'cost', who: ['infantry', 'cavalry'], mult: 0.95 }]);
     ['caravan', 'coinage', 'banking', 'guilds'].forEach(k => addR('market', k));
@@ -40,7 +40,7 @@
     // ---------------------------------------------------------------- Town Center: extra villager techs (beyond Loom, Wheelbarrow, Hand Cart)
     mk('hunting_dogs', 'Hunting Dogs', '🐕', { food: 120, wood: 60 }, 20, 2, null, 'Hunters work 20% faster', [{ stat: 'gatherHunt', who: 'villager', mult: 1.2 }]);
     mk('foraging_baskets', 'Foraging Baskets', '🧺', { food: 100, wood: 80 }, 20, 2, null, 'Berry pickers work 20% faster', [{ stat: 'gatherForage', who: 'villager', mult: 1.2 }]);
-    mk('pack_mules', 'Pack Mules', '🫏', { food: 220, gold: 100 }, 24, 3, 'wheelbarrow', 'Villagers carry +2 more and walk 5% faster', [{ stat: 'carry', who: 'villager', add: 1 }, { stat: 'speed', who: 'villager', mult: 1.05 }]);
+    mk('pack_mules', 'Pack Mules', '🫏', { food: 220, gold: 100 }, 24, 3, 'wheelbarrow', 'Villagers carry +4 more and walk 5% faster', [{ stat: 'carry', who: 'villager', add: 1 }, { stat: 'speed', who: 'villager', mult: 1.05 }]);
     mk('sturdy_tools', 'Sturdy Tools', '🔨', { food: 250, gold: 150 }, 26, 3, 'loom', 'Villagers build 20% faster and have +10 HP', [{ stat: 'buildSpeed', who: 'villager', mult: 1.2 }, { stat: 'hp', who: 'villager', add: 5 }]);
     mk('town_militia', 'Town Militia', '🛡️', { food: 300, gold: 200 }, 28, 4, 'sturdy_tools', 'Villagers have +1 armor and +10 HP, and fight better', [{ stat: 'armor', who: 'villager', add: 1 }, { stat: 'hp', who: 'villager', add: 5 }, { stat: 'atk', who: 'villager', add: 1 }]);
     ['hunting_dogs', 'foraging_baskets', 'pack_mules', 'sturdy_tools', 'town_militia'].forEach(k => addR('town_center', k));
@@ -97,6 +97,14 @@
             Object.keys(MKT18).forEach(r => { const [ic, nm] = MKT18[r]; btns.push(createCommandButton(ic, `Sell ${nm}`, `100 for ${Math.round(m[r] * MR.sell)} 🪙`, false, () => mktTrade18(r, false), () => { hc.textContent = `Sell 100 ${nm} for ${Math.round(m[r] * MR.sell)} gold`; })); });
             btns.forEach(add);
         } catch (e) { console.warn('market ui', e); }
+    };
+
+    // ---------------------------------------------------------------- villagers carry more (Pack Mules, Banking)
+    const _usC = updateSimulation; let cT = 0;
+    updateSimulation = function (dt) {
+        _usC(dt);
+        cT += dt; if (cT < 1) return; cT = 0;
+        try { for (const u of units) { if (u.type !== 'villager') continue; const up = upg(u.owner); const want = 10 + (up.pack_mules ? 4 : 0) + (up.banking ? 2 : 0); if (u.maxCarry !== want && u.maxCarry < want + 1) u.maxCarry = want; } } catch (e) { }
     };
     console.log('v48t tech tree ok');
 })();

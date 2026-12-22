@@ -76,6 +76,9 @@
                 const cul = window.CUL29 ? CUL29(civ) : 'west';
                 if (up.arbalester && GUN[civ]) M = { wpn: 'musket', helm: 'morion', cloth: 'tabard', body: L.body };
                 else if (up.crossbowman && cul !== 'steppe' && cul !== 'american') M = { wpn: cul === 'han' ? 'chukonu' : 'crossbow', helm: up.arbalester ? 'sallet' : (L.helm === 'hood' ? 'kettle' : L.helm) };
+            } else if (u.type === 'militia' && !u.tag33) {
+                // militia fight with a club and a shield until they become two-handed swordsmen
+                if (!up.two_handed_swordsman && !up.champion) M = { wpn: up.man_at_arms || up.long_swordsman ? 'mace' : 'club', shield: L.shield || (u.id % 2 ? 'round' : 'kite') };
             } else if (u.type === 'hand_cannoneer' || u.type === 'arquebusier') {
                 if (up.veteran_gunner) M = { helm: 'morion' };
             } else if (u.type === 'skirmisher' && up.elite_skirmisher) M = { helm: L.helm === 'hood' ? 'kettle' : L.helm };

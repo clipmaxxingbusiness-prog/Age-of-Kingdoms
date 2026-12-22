@@ -103,5 +103,6 @@
     window.SLIM47 = { foot: 1, rider: 1, tall: 1 };
     // taller units: health bars and nameplates sit higher
     window.UNITH48 = 1.3;
+/*D*/
     console.log('v48m models ok');
 })();

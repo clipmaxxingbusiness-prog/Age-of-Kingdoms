@@ -155,7 +155,7 @@ kbd{background:#1a1109!important;border:1px solid var(--bz)!important;border-rad
 ::-webkit-scrollbar{width:9px}::-webkit-scrollbar-track{background:#110b06}::-webkit-scrollbar-thumb{background:linear-gradient(90deg,var(--bz-lo),var(--bz));border:1px solid #000}
 </style>
 
-<style id="pre29">#menu-title-view{display:none !important}</style></head>
+<style id="pre29">#menu-title-view{display:none !important}html:not(.rdy48h) #main-menu-overlay>*:not(#m29){visibility:hidden !important}html:not(.rdy48h) #main-menu-overlay{background:#0d0a07 !important}</style></head>
 <body class="h-screen w-screen flex flex-col select-none">
 
     <!-- TOP ROYAL LEDGER BAR -->
@@ -15490,6 +15490,7 @@ const swordOne = r => `<g transform="rotate(${r} 18 18)"><path d="M18 3.6 L20.4 
 #menu-title-view *{visibility:hidden}
 #m29{position:fixed;inset:0;z-index:45;display:none;font-family:'IM Fell English',Georgia,serif;color:#f1e2bd;user-select:none;overflow:hidden}
 #m29.on{display:block}
+#m29:not(.rdy48){visibility:hidden}
 #m29 .shade{position:absolute;inset:0;background:
   radial-gradient(ellipse at 70% 55%,rgba(0,0,0,0) 30%,rgba(8,4,1,.55) 100%),
   linear-gradient(90deg,rgba(14,8,3,.93) 0,rgba(18,10,4,.84) 330px,rgba(18,10,4,.25) 560px,rgba(0,0,0,0) 800px)}
@@ -15561,7 +15562,7 @@ const swordOne = r => `<g transform="rotate(${r} 18 18)"><path d="M18 3.6 L20.4 
         gear: '<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="5" fill="none" stroke="#f3cf7a" stroke-width="2.4"/><g stroke="#f3cf7a" stroke-width="3.6" stroke-linecap="round"><path d="M16 4v4M16 24v4M4 16h4M24 16h4M7.5 7.5l2.8 2.8M21.7 21.7l2.8 2.8M7.5 24.5l2.8-2.8M21.7 10.3l2.8-2.8"/></g></svg>'
     };
     const emblemCivs = Object.keys(CIV_DEFS);
-    const root = document.createElement('div'); root.id = 'm29';
+    const root = document.createElement('div'); root.id = 'm29'; setTimeout(() => { root.classList.add('rdy48'); document.documentElement.classList.add('rdy48h'); }, 6000);   // v48: stays invisible until the last menu style has loaded
     root.innerHTML = `<div class="shade"></div><canvas></canvas>
 <div class="col">
   <div class="logo"><div class="emb"></div><div class="pre">· A MEDIEVAL REALM AT WAR ·</div><div class="age">AGE OF</div><div class="king">Kingdoms</div>
@@ -17384,6 +17385,38 @@ window.CAMPAIGNS_SOON = [
     if (UNIT_DEFS.trebuchet) UNIT_DEFS.trebuchet.splash = 58;
     if (UNIT_DEFS.bombard_cannon) UNIT_DEFS.bombard_cannon.splash = 66;
 
+
+    // ---------------------------------------------------------------- AI armies fall into formation stances on their own
+    // (the trade-offs apply to them exactly as to the player; their men keep fighting where they stand)
+    let aiAcc = 0;
+    function aiFormations(dt) {
+        aiAcc += dt; if (aiAcc < 2.5) return; aiAcc = 0;
+        const owners = {};
+        for (const u of units) { if (u.hp <= 0 || u.garrisoned || u.entityType !== 'unit' || u.owner === 'player' || u.owner === 'player2' || isNaval(u)) continue; (owners[u.owner] = owners[u.owner] || []).push(u); }
+        for (const o of Object.keys(owners)) {
+            const f = factions[o]; if (!f || (f.isHuman && !f.aiTakeover)) continue;
+            const all = owners[o], foes = units.filter(e => e.hp > 0 && !e.garrisoned && !isAllied(e.owner, o) && !isNaval(e));
+            const eng = [];
+            for (const u of all) {
+                if (u.type === 'villager' || u.type === 'trade_cart' || (UNIT_DEFS[u.type] && UNIT_DEFS[u.type].isWorker)) continue;
+                if (GROUPS.some(g => g.ids.includes(u.id))) continue;   // player-style groups handle themselves
+                let near = 1e9; for (const e of foes) { const d = Math.hypot(e.x - u.x, e.y - u.y); if (d < near) near = d; if (near < 120) break; }
+                const dsiege = isSiege(u);
+                if (near < (dsiege ? 520 : 330)) eng.push(u); else if (u._ai48) { u._f48 = null; u._ai48 = 0; }
+            }
+            const foot = eng.filter(u => !isSiege(u)), sg = eng.filter(isSiege);
+            const pole = foot.filter(isPoleman), sh = foot.filter(hasShield), cav = foot.filter(isCav);
+            let pick = null;
+            if (foot.length >= 6 && pole.length >= foot.length * 0.6) pick = 'phalanx';
+            else if (foot.length >= 6 && sh.length >= foot.length * 0.6 && (f.age || 1) >= 2) pick = 'shieldwall';
+            else if (foot.length >= 5 && cav.length >= foot.length * 0.6) pick = 'wedge';
+            else if (foot.length >= 6 && f.age >= 3 && foot.length % 2 === 0 && !pick) pick = 'double';
+            if (f.fm48 !== pick) { f.fm48 = pick; }
+            foot.forEach(u => { if (pick && eligible(pick, u)) { applyMods({ type: pick }, [u]); u._ai48 = 1; } else if (u._ai48) { u._f48 = null; u._ai48 = 0; } });
+            if (sg.length >= 3) sg.forEach(u => { applyMods({ type: 'battery' }, [u]); u._ai48 = 1; }); else sg.forEach(u => { if (u._ai48) { u._f48 = null; u._ai48 = 0; } });
+        }
+    }
+
     const _us = updateSimulation;
     let acc = 0;
     updateSimulation = function (dt) {
@@ -17394,6 +17427,7 @@ window.CAMPAIGNS_SOON = [
                 for (let i = GROUPS.length - 1; i >= 0; i--) { try { tickGroup(GROUPS[i]); } catch (e) { console.warn('formation', e); GROUPS[i].dead = true; } if (GROUPS[i].dead) GROUPS.splice(i, 1); }
                 tickEscort(0.25);
             }
+            aiFormations(dt);
         } catch (e) { console.warn('addon48f', e); }
     };
 
@@ -21928,11 +21962,24 @@ kbd{border-radius:5px!important;border:1px solid var(--g47-lo)!important;backgro
             }
         } catch (e) { }
     };
-    function scoreOf(f) {
-        let b = 0; if (typeof buildings !== 'undefined') for (const x of buildings) if (x.owner === f.id && x.built) b++;
-        let techs = 0; try { techs = Object.keys(f.upgrades || {}).length; } catch (e) { }
-        return Math.round((f.gathered48 || 0) / 10 + (f.killVal48 || 0) / 5 + b * 12 + techs * 25 + ((f.age || 1) - 1) * 200);
+    // AoE3-style score: Economy + Military + Exploration + Society (click the panel for the breakdown)
+    const SEEN = {};   // faction id -> Set of coarse map cells its units have walked through
+    function trackSeen() {
+        try { for (const u of units) { if (!u.owner || u.hp <= 0) continue; const k = Math.floor(u.x / 200) + ',' + Math.floor(u.y / 200); (SEEN[u.owner] = SEEN[u.owner] || new Set()).add(k); } } catch (e) { }
     }
+    setInterval(() => { if (typeof gameStarted !== 'undefined' && gameStarted) trackSeen(); }, 1500);
+    function cats(f) {
+        let b = 0; if (typeof buildings !== 'undefined') for (const x of buildings) if (x.owner === f.id && x.built) b++;
+        let techs = 0; try { techs = Object.keys(f.upgrades || {}).filter(k => f.upgrades[k]).length; } catch (e) { }
+        const eco = Math.round((f.gathered48 || 0) / 10 + (f.traded48 || 0) / 20);
+        const mil = Math.round((f.killVal48 || 0) / 8);
+        const area = (typeof MAP_WIDTH !== 'undefined') ? (MAP_WIDTH / 200) * (MAP_HEIGHT / 200) : 1000;
+        const expl = Math.round(((SEEN[f.id] ? SEEN[f.id].size : 0) / area) * 400);
+        const soc = Math.round(b * 8 + techs * 20 + ((f.age || 1) - 1) * 150 + (f.relics48 || 0) * 40);
+        return { eco, mil, expl, soc };
+    }
+    function scoreOf(f) { const c = cats(f); return c.eco + c.mil + c.expl + c.soc; }
+    window.SCORECATS48 = cats;
     window.SCORE48 = scoreOf;
     const css = document.createElement('style'); css.id = 'score48css';
     css.textContent = `#score48{position:absolute;top:44px;right:10px;z-index:12;min-width:190px;max-width:260px;background:linear-gradient(180deg,rgba(32,22,12,.82),rgba(18,12,7,.82));border:1px solid #8a6528;border-radius:6px;padding:4px 8px 6px;font:600 12px/1.25 'Inter',system-ui,sans-serif;color:#f1e2bb;pointer-events:none;box-shadow:0 2px 10px rgba(0,0,0,.55)}
@@ -21943,6 +21990,8 @@ kbd{border-radius:5px!important;border:1px solid var(--g47-lo)!important;backgro
 #score48 .ag{color:#c9b27a;font-size:10px;min-width:20px;text-align:right}
 #score48 .sc{min-width:48px;text-align:right;color:#ffe9a8;font-variant-numeric:tabular-nums}
 #score48 .me .nm{color:#fff}
+#score48{cursor:pointer;pointer-events:auto}
+#score48 .d{display:flex;justify-content:space-between;gap:4px;font-size:9.5px;color:#c9b27a;padding:0 0 2px 15px}
 #score48 .dead{opacity:.45;text-decoration:line-through}`;
     document.head.appendChild(css);
     const box = document.createElement('div'); box.id = 'score48'; box.style.display = 'none';
@@ -21955,9 +22004,11 @@ kbd{border-radius:5px!important;border:1px solid var(--g47-lo)!important;backgro
             const ov = document.getElementById('main-menu-overlay'); if (ov && !ov.classList.contains('hidden') && getComputedStyle(ov).display !== 'none') { box.style.display = 'none'; return; }
             const rows = Object.values(factions).map(f => ({ f, s: scoreOf(f) })).sort((a, b) => b.s - a.s);
             box.style.display = '';
-            box.innerHTML = '<h4>Score</h4>' + rows.map(({ f, s }) => `<div class="r ${f.id === 'player' ? 'me' : ''} ${f.eliminated ? 'dead' : ''}"><span class="sw" style="background:${f.color}"></span><span class="nm">${(f.name || f.id).replace(/</g, '')}</span><span class="ag">${ROM[Math.min(4, f.age || 1)]}</span><span class="sc">${s}</span></div>`).join('');
+            const det = box.dataset.det === '1';
+            box.innerHTML = '<h4>Score <span style="float:right;opacity:.6;font-size:9px">' + (det ? '▲' : '▼ details') + '</span></h4>' + rows.map(({ f, s }) => `<div class="r ${f.id === 'player' ? 'me' : ''} ${f.eliminated ? 'dead' : ''}"><span class="sw" style="background:${f.color}"></span><span class="nm">${(f.name || f.id).replace(/</g, '')}</span><span class="ag">${ROM[Math.min(4, f.age || 1)]}</span><span class="sc">${s}</span></div>` + (det ? (c => `<div class="d"><span>⚒${c.eco}</span><span>⚔${c.mil}</span><span>🧭${c.expl}</span><span>🏛${c.soc}</span></div>`)(cats(f)) : '')).join('');
         } catch (e) { }
     }
+    box.addEventListener('click', () => { box.dataset.det = box.dataset.det === '1' ? '0' : '1'; updScore(); });
     setInterval(updScore, 1000);
 
     // ------------------------------------------------------------------ 4. green outline around a construction site while builders are assigned (or just after placing)
@@ -22067,6 +22118,7 @@ kbd{border-radius:5px!important;border:1px solid var(--g47-lo)!important;backgro
             return cv;
         };
     } catch (e) { console.warn('patches48', e); }
+    try { const m = document.getElementById('m29'); if (m) { m.classList.add('rdy48'); } document.documentElement.classList.add('rdy48h'); } catch (e) { }
     console.log('v48a ok');
 })();
 
@@ -22550,6 +22602,188 @@ const rnd=rng(7);
     window.SLIM47 = { foot: 1, rider: 1, tall: 1 };
     // taller units: health bars and nameplates sit higher
     window.UNITH48 = 1.3;
+
+    // ------------------------------------------------------------------ siege engines and war elephants in the same sketch style
+    const DS = { W: 320, H: 280, PX: 3.0, OX: 160, OY: 204 };           // siege
+    const DE = { W: 360, H: 340, PX: 2.8, OX: 180, OY: 262 };           // elephants
+    const WOOD = '#9a7040', WOOD_D = '#5a3d20', WOOD_L = '#c09860', IRON = '#6c7680', IRON_L = '#a8b2bc', ROPE = '#c8b27a';
+    const rr = (g, x, y, w, h, f, grain) => {
+        g.fillStyle = f; g.fillRect(x, y, w, h);
+        if (grain) { g.strokeStyle = 'rgba(40,24,10,.32)'; g.lineWidth = 0.35; for (let i = 1; i < (grain === true ? 3 : grain); i++) { g.beginPath(); g.moveTo(x + 0.4, y + h * i / (grain === true ? 3 : grain)); g.lineTo(x + w - 0.4, y + h * i / (grain === true ? 3 : grain)); g.stroke(); } }
+        g.fillStyle = 'rgba(255,240,200,.16)'; g.fillRect(x, y, w, Math.min(1, h / 3)); g.strokeStyle = 'rgba(20,12,6,.65)'; g.lineWidth = 0.5; g.strokeRect(x, y, w, h);
+    };
+    const beam = (g, x1, y1, x2, y2, w, f) => { g.lineCap = 'round'; g.strokeStyle = '#1c120a'; g.lineWidth = w + 1; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); g.strokeStyle = f || WOOD; g.lineWidth = w; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); g.strokeStyle = 'rgba(255,240,200,.25)'; g.lineWidth = w * 0.28; g.beginPath(); g.moveTo(x1 - 0.3, y1 - 0.3); g.lineTo(x2 - 0.3, y2 - 0.3); g.stroke(); };
+    const disc = (g, x, y, r, f, s) => { g.beginPath(); g.arc(x, y, r, 0, 6.2832); g.fillStyle = f; g.fill(); if (s) { g.strokeStyle = s; g.lineWidth = 0.55; g.stroke(); } };
+    const poly2 = (g, pts, f, s, lw) => { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.fillStyle = f; g.fill(); if (s) { g.strokeStyle = s; g.lineWidth = lw || 0.6; g.stroke(); } };
+    const wheel = (g, x, y, r, rot) => {
+        disc(g, x, y, r, '#2c1c0e', '#120a04'); disc(g, x, y, r - 1.2, WOOD, 'rgba(0,0,0,.4)');
+        g.strokeStyle = WOOD_D; g.lineWidth = 0.9; for (let k = 0; k < 4; k++) { const a = rot + k * Math.PI / 4; g.beginPath(); g.moveTo(x - Math.cos(a) * (r - 1.2), y - Math.sin(a) * (r - 1.2)); g.lineTo(x + Math.cos(a) * (r - 1.2), y + Math.sin(a) * (r - 1.2)); g.stroke(); }
+        g.strokeStyle = IRON; g.lineWidth = 0.6; g.beginPath(); g.arc(x, y, r - 0.5, 0, 6.2832); g.stroke(); disc(g, x, y, 1.5, IRON, '#101418'); disc(g, x - 0.4, y - 0.4, 0.5, IRON_L);
+    };
+    const rock = (g, x, y, r) => { disc(g, x, y, r, '#8f8a80', '#2a2622'); disc(g, x - r * 0.3, y - r * 0.3, r * 0.4, '#b9b3a6'); };
+    const banner = (g, x, y, w, h, col, wave) => { g.fillStyle = col; g.beginPath(); g.moveTo(x, y); g.lineTo(x + w, y + wave); g.lineTo(x + w * 0.85, y + h * 0.5 + wave); g.lineTo(x + w, y + h + wave); g.lineTo(x, y + h); g.closePath(); g.fill(); g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = 0.4; g.stroke(); };
+
+    function crewFigure(g, u, civ, team, x, y, s, pose, hold) {
+        const fk = { id: u.id + 11, type: 'militia', owner: u.owner };
+        let spec; try { spec = specSoldier(fk, UNIT_DEFS.militia, civ, team); } catch (e) { return; }
+        spec.shield = null; spec.wpn = hold || null; spec.quiver = false; spec.helm = spec.helm === 'greathelm' ? 'kettle' : spec.helm;
+        const saved = c; c = wrapCtx(g);
+        try { c.save(); c.translate(x, y + 10.6 * s / 0.074); c.scale(s, s); figure48(spec, pose || { mv: false, ph: 0, bob: 0, atk: -1 }, false); c.restore(); } finally { c = saved; }
+    }
+
+    function drawSiege48(g, type, team, civ, u, P) {
+        const roll = P.roll, a = P.atk, att = a >= 0, th = att ? Math.sin(a * 6.2832) : 0;
+        g.lineJoin = 'round';
+        if (type === 'battering_ram') {
+            const thrust = att ? Math.max(0, th) * 8 : 0, sw = att ? Math.sin(a * 6.2832) * 0.0 : 0;
+            wheel(g, -16, 9, 5.4, roll); wheel(g, 15, 9, 5.4, roll);
+            rr(g, -23, 4, 46, 5, WOOD_D, 2);
+            // the log on chains
+            beam(g, -19 + thrust, 1, 24 + thrust, 1.2, 6.4, '#7a5530'); disc(g, 25 + thrust, 1.2, 3.8, IRON, '#10141a'); poly2(g, [[27 + thrust, -2], [33 + thrust, 1.2], [27 + thrust, 4.4]], IRON_L, '#10141a');
+            g.strokeStyle = IRON; g.lineWidth = 0.9; for (const x of [-9, 8]) { g.beginPath(); g.moveTo(x, -13); g.lineTo(x + thrust * 0.2, -1); g.stroke(); }
+            // posts and the pitched roof
+            beam(g, -20, 5, -16, -14, 2.6, WOOD_D); beam(g, 20, 5, 16, -14, 2.6, WOOD_D);
+            poly2(g, [[-25, -11], [0, -25], [25, -11], [21, -8], [0, -19], [-21, -8]], '#8d6a3d', 'rgba(20,10,4,.8)', 0.7);
+            for (let k = -20; k <= 20; k += 5) { g.strokeStyle = 'rgba(40,24,10,.4)'; g.lineWidth = 0.4; g.beginPath(); g.moveTo(k, -8 - Math.abs(k) * 0.12); g.lineTo(k * 0.9, -21 + Math.abs(k) * 0.2); g.stroke(); }
+            g.fillStyle = team; g.fillRect(-14, -17, 28, 2.4); g.strokeStyle = 'rgba(0,0,0,.5)'; g.lineWidth = 0.3; g.strokeRect(-14, -17, 28, 2.4);
+            crewFigure(g, u, civ, team, -17, 5, 0.052, { mv: false, ph: 0, bob: 0, atk: att ? a : -1 }); crewFigure(g, u, civ, team, 15, 5, 0.052, { mv: false, ph: 0, bob: 0, atk: att ? (a + 0.5) % 1 : -1 });
+        } else if (type === 'mangonel') {
+            wheel(g, -15, 10, 5.2, roll); wheel(g, 14, 10, 5.2, roll);
+            rr(g, -22, 3, 44, 6, '#7a5530', 3);
+            beam(g, -10, 4, -3, -16, 3.2, WOOD_D); beam(g, 12, 4, 5, -16, 3.2, WOOD_D); beam(g, -6, -8, 9, -8, 1.8, WOOD_D);
+            const ang = att ? -2.2 + Math.max(0, th) * 2.7 : -0.9;   // arm
+            g.save(); g.translate(1, -15); g.rotate(ang);
+            beam(g, -18, 0, 14, 0, 3, '#7a5530'); rr(g, -22, -3, 7, 6.5, '#5a3d20', 2);
+            g.fillStyle = '#6a4a28'; g.beginPath(); g.moveTo(12, -2); g.lineTo(21, -4.5); g.lineTo(21, 4.5); g.lineTo(12, 2); g.closePath(); g.fill(); g.strokeStyle = '#120a04'; g.lineWidth = 0.55; g.stroke();
+            if (!att || th < 0.2) rock(g, 17, 0, 3.4);
+            g.restore();
+            g.strokeStyle = ROPE; g.lineWidth = 0.7; g.beginPath(); g.moveTo(-18, 2); g.lineTo(-4, -12); g.stroke(); disc(g, -19, 3, 2, WOOD_D, '#120a04');
+            crewFigure(g, u, civ, team, -20, 4, 0.052, { mv: false, ph: 0, bob: 0, atk: att ? a : -1 });
+        } else if (type === 'scorpion' || type === 'polybolos') {
+            wheel(g, -9, 9, 4.6, roll); wheel(g, 11, 9, 4.6, roll);
+            rr(g, -17, 3, 34, 5, '#7a5530', 2);
+            beam(g, -14, 3, -4, -3, 2.6, WOOD_D); beam(g, 12, 3, 3, -3, 2.6, WOOD_D);
+            const pull = att ? (1 - Math.abs(th)) * 5 : 0;
+            g.strokeStyle = '#1c120a'; g.lineWidth = 4.2; g.beginPath(); g.moveTo(10, -14); g.quadraticCurveTo(19, -3, 10, 8); g.stroke(); g.strokeStyle = '#8a5f30'; g.lineWidth = 2.8; g.stroke();
+            g.strokeStyle = '#efe6cc'; g.lineWidth = 0.7; g.beginPath(); g.moveTo(10, -14); g.lineTo(1 - pull, -3); g.lineTo(10, 8); g.stroke();
+            beam(g, -13, -3, 24, -3, 2.4, '#6a4a28'); poly2(g, [[24, -4.4], [31, -3], [24, -1.6]], IRON_L, '#10141a'); beam(g, 1 - pull, -3, 25, -3, 0.9, '#d8dde2');
+            if (type === 'polybolos') rr(g, -8, -11, 12, 7, '#6a4a28', 2);
+            crewFigure(g, u, civ, team, -11, 4, 0.05, { mv: false, ph: 0, bob: 0, atk: att ? a : -1 });
+        } else if (type === 'trebuchet') {
+            g.save(); g.scale(1.22, 1.22);
+            wheel(g, -17, 9.5, 4.8, roll); wheel(g, 17, 9.5, 4.8, roll);
+            rr(g, -27, 3, 54, 6, '#7a5530', 3);
+            beam(g, -14, 4, 0, -27, 3.4, WOOD_D); beam(g, 14, 4, 0, -27, 3.4, WOOD_D); beam(g, -8, -10, 8, -10, 2, WOOD_D); beam(g, -11, -3, 11, -3, 1.8, WOOD_D);
+            const ang = att ? -0.35 + Math.max(0, th) * 2.2 : -0.45;
+            g.save(); g.translate(0, -26); g.rotate(ang);
+            beam(g, -29, 0, 17, 0, 3.4, '#7a5530');
+            rr(g, -37, -3, 12, 13, '#4a4540', 3); g.fillStyle = IRON; g.fillRect(-37, 0, 12, 1.2);
+            g.strokeStyle = ROPE; g.lineWidth = 0.7; g.beginPath(); g.moveTo(17, 0); g.quadraticCurveTo(22, 8, 21, 14); g.stroke(); if (!att || th < 0.25) rock(g, 21, 15.5, 3.4);
+            g.restore();
+            g.restore();
+            crewFigure(g, u, civ, team, -26, 4, 0.054, { mv: false, ph: 0, bob: 0, atk: att ? a : -1 }); crewFigure(g, u, civ, team, 24, 4, 0.054, { mv: false, ph: 0, bob: 0, atk: att ? (a + .5) % 1 : -1 });
+        } else if (type === 'bombard_cannon') {
+            const rec = att && th > 0.6 ? 4 : 0;
+            wheel(g, -10, 10, 6, roll); wheel(g, 11, 10, 6, roll);
+            rr(g, -21, 2, 42, 6, '#6a4a28', 3);
+            g.save(); g.translate(-rec, 0);
+            beam(g, -17, -1, 21, -4, 8, '#7a5a2a'); g.strokeStyle = '#d0a548'; g.lineWidth = 0.6; for (const x of [-9, 0, 9]) { g.beginPath(); g.moveTo(x, -9); g.lineTo(x + 0.8, 3); g.stroke(); }
+            poly2(g, [[19, -9], [27, -10], [27, 3], [19, 4]], '#6a4a1c', '#1c120a', 0.7); g.fillStyle = '#10100f'; g.beginPath(); g.ellipse(27, -3.4, 1.8, 5, 0, 0, 6.28); g.fill();
+            g.restore();
+            if (att && th > 0.5) { disc(g, 33, -4, 4.8 + th * 2, 'rgba(255,214,110,.95)'); disc(g, 31, -4, 3, '#fff7d0'); disc(g, 38, -6, 5, 'rgba(210,210,210,.5)'); }
+            crewFigure(g, u, civ, team, -17, 5, 0.052, { mv: false, ph: 0, bob: 0, atk: att ? a : -1 });
+        } else if (type === 'hwacha') {
+            wheel(g, -11, 10, 5.4, roll); wheel(g, 12, 10, 5.4, roll);
+            rr(g, -21, 3, 42, 5, '#7a5530', 2);
+            g.save(); g.translate(0, -8); g.rotate(-0.42);
+            rr(g, -15, -11, 30, 19, '#a0794a', 3); g.fillStyle = team; g.fillRect(-15, -11, 30, 2.4);
+            for (let r = 0; r < 4; r++) for (let q = 0; q < 7; q++) { disc(g, -12 + q * 4, -5.5 + r * 4, 1.45, '#1c120a'); if (att && th > 0.55 && (r + q) % 2 === 0) disc(g, -12 + q * 4 + 1.2, -5.5 + r * 4, 1.1, '#ffd36a'); }
+            g.restore();
+            if (att && th > 0.6) { disc(g, 16, -18, 5, 'rgba(215,215,215,.55)'); disc(g, 22, -23, 4, 'rgba(215,215,215,.4)'); }
+            crewFigure(g, u, civ, team, -17, 5, 0.052, { mv: false, ph: 0, bob: 0, atk: att ? a : -1 });
+        }
+    }
+
+    function drawElephant48(g, u, H, team, civ, P) {
+        const t = u.type, ph = P.ph, mv = P.mv, att = P.atk >= 0, ath = att ? Math.sin(P.atk * 6.2832) : 0;
+        const body = '#8e8e98', bodyD = '#6c6c78', bodyL = '#aeaeb8';
+        const swing = k => mv ? Math.sin(ph + k) : 0;
+        g.lineJoin = 'round'; g.lineCap = 'round';
+        // far legs, body, near legs
+        const leg = (x, k, far) => { const s = swing(k), lift = mv ? Math.max(0, s) * 3 : 0; rr(g, x + s * 3 - 4, -9 - lift, 8.5, 21, far ? bodyD : body, false); rr(g, x + s * 3 - 4.4, 9.5 - lift, 9.3, 3, '#cfc6b4', false); };
+        leg(-19, 0, true); leg(12, Math.PI, true);
+        g.beginPath(); g.ellipse(0, -17 + (mv ? Math.sin(ph * 2) * -0.8 : 0), 27, 17.5, 0, 0, 6.2832); const gr = g.createLinearGradient(0, -34, 0, 2); gr.addColorStop(0, bodyL); gr.addColorStop(1, bodyD); g.fillStyle = gr; g.fill(); g.strokeStyle = '#1c1c22'; g.lineWidth = 0.7; g.stroke();
+        leg(-12, Math.PI, false); leg(19, 0, false);
+        // tail
+        g.strokeStyle = bodyD; g.lineWidth = 1.5; g.beginPath(); g.moveTo(-26, -20); g.quadraticCurveTo(-31, -12 + Math.sin(P.t * 3) * 1.5, -29, -6); g.stroke();
+        // head, ear, trunk, tusks
+        const hx = 29, hy = -24 + (att ? ath * -1.5 : 0);
+        g.beginPath(); g.ellipse(hx, hy, 12.5, 12, 0, 0, 6.2832); const g2 = g.createLinearGradient(hx - 10, hy - 12, hx + 10, hy + 12); g2.addColorStop(0, bodyL); g2.addColorStop(1, bodyD); g.fillStyle = g2; g.fill(); g.strokeStyle = '#1c1c22'; g.lineWidth = 0.7; g.stroke();
+        const tr = att ? ath * 7 : (mv ? Math.sin(ph) * 1.5 : Math.sin(P.t * 1.6) * 1.2);
+        g.strokeStyle = '#1c1c22'; g.lineWidth = 7.2; g.beginPath(); g.moveTo(hx + 7, hy + 2); g.quadraticCurveTo(hx + 17 + tr, hy + 8, hx + 14 + tr * 1.4, hy + 21 - (att ? ath * 6 : 0)); g.stroke();
+        g.strokeStyle = body; g.lineWidth = 5.8; g.stroke(); g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(hx + 7, hy + 0.5); g.quadraticCurveTo(hx + 16 + tr, hy + 6, hx + 13 + tr * 1.4, hy + 19 - (att ? ath * 6 : 0)); g.stroke();
+        for (const dy of [0, 4]) { g.strokeStyle = '#1c1812'; g.lineWidth = 3.1; g.beginPath(); g.moveTo(hx + 8, hy + 5 + dy * 0.4); g.quadraticCurveTo(hx + 20, hy + 10 + dy, hx + 24, hy + 3 + dy); g.stroke(); g.strokeStyle = '#f2e9cf'; g.lineWidth = 2; g.stroke(); }
+        g.beginPath(); g.ellipse(hx - 8, hy - 3, 6.5, 9.5, 0.2, 0, 6.2832); g.fillStyle = bodyD; g.fill(); g.strokeStyle = '#1c1c22'; g.lineWidth = 0.7; g.stroke(); g.fillStyle = 'rgba(214,150,150,.35)'; g.beginPath(); g.ellipse(hx - 7.4, hy - 2, 3.4, 6, 0.2, 0, 6.2832); g.fill();
+        disc(g, hx + 5, hy - 3.5, 1.3, '#0c0c0e'); disc(g, hx + 5.4, hy - 3.9, 0.4, '#fff');
+        // war blanket
+        poly2(g, [[-18, -31], [10, -33], [12, -14], [8, -6], [-14, -6], [-22, -14]], team, 'rgba(0,0,0,.7)', 0.6); g.fillStyle = '#d9b84a'; for (let k = -16; k <= 8; k += 4.5) { g.beginPath(); g.moveTo(k, -6); g.lineTo(k + 2.2, -2.5); g.lineTo(k + 4.4, -6); g.fill(); }
+        g.strokeStyle = '#d9b84a'; g.lineWidth = 1; g.beginPath(); g.moveTo(-20, -14); g.lineTo(11, -14); g.stroke();
+        // armour plate on the head for the big ones
+        if (t !== 'carthaginian_elephant') { poly2(g, [[hx - 2, hy - 12], [hx + 9, hy - 8], [hx + 6, hy + 4], [hx - 3, hy - 1]], '#b9962e', '#241a08', 0.6); }
+        // the platform
+        const bx = -2, by = -34;
+        if (t === 'carthaginian_elephant') {
+            rr(g, bx - 8, by - 1.5, 16, 3.4, '#7a5530', false);
+            crewFigure(g, u, civ, team, bx, by + 1.5, 0.062, { mv: false, ph: 0, bob: 0, atk: att ? P.atk : -1 }, 'javelin');
+        } else {
+            rr(g, bx - 14, by - 2, 28, 4, '#7a5530', 2); for (const x of [-13, -4.5, 4.5, 13]) beam(g, bx + x, by - 2, bx + x, by - 26, 1.4, WOOD_D);
+            g.fillStyle = 'rgba(40,24,10,.9)'; g.fillRect(bx - 14, by - 7, 28, 0.9);
+            rr(g, bx - 14, by - 8, 28, 6, '#8d6a3d', 2); g.fillStyle = team; g.fillRect(bx - 14, by - 8, 28, 1.6);
+            if (t === 'ballista_elephant') {
+                beam(g, bx - 8, by - 12, bx + 18, by - 15, 2.4, '#6a4a28'); g.strokeStyle = '#1c120a'; g.lineWidth = 2.6; g.beginPath(); g.moveTo(bx + 11, by - 21); g.quadraticCurveTo(bx + 17, by - 14, bx + 11, by - 6); g.stroke(); g.strokeStyle = '#8a5f30'; g.lineWidth = 1.6; g.stroke();
+                poly2(g, [[bx + 18, by - 16.4], [bx + 25, by - 15], [bx + 18, by - 13.6]], IRON_L, '#10141a');
+                crewFigure(g, u, civ, team, bx - 5, by - 2, 0.06, { mv: false, ph: 0, bob: 0, atk: att ? P.atk : -1 });
+            } else {
+                banner(g, bx + 13, by - 40, 7, 9, team, Math.sin(P.t * 4) * 1.2); beam(g, bx + 13, by - 26, bx + 13, by - 42, 1, '#3a2514');
+                crewFigure(g, u, civ, team, bx - 8, by - 2, 0.06, { mv: false, ph: 0, bob: 0, atk: att ? P.atk : -1 }, t === 'war_elephant' ? 'spear' : 'spear');
+                crewFigure(g, u, civ, team, bx + 7, by - 2, 0.06, { mv: false, ph: 0, bob: 0, atk: att ? (P.atk + 0.4) % 1 : -1 }, 'spear');
+            }
+            poly2(g, [[bx - 16, by - 26], [bx + 16, by - 26], [bx + 11, by - 32], [bx - 11, by - 32]], team, 'rgba(0,0,0,.7)', 0.6);
+        }
+        // mahout on the neck
+        crewFigure(g, u, civ, team, hx - 3, hy - 11, 0.052, { mv: false, ph: 0, bob: 0, atk: -1 }, 'walkstick');
+    }
+
+    // ---- wrappers: foot-class siege and mounted elephants use the new art
+    const SIEGE48 = new Set(['battering_ram', 'mangonel', 'scorpion', 'polybolos', 'trebuchet', 'bombard_cannon', 'hwacha']);
+    const _foot2 = drawFoot9;
+    drawFoot9 = function (u, def, fac, col, civ, moving, ph, bob, swing, attacking, t) {
+        if (!SIEGE48.has(u.type)) return _foot2.apply(this, arguments);
+        const team = fixHex(col), at = attacking || (u.state === 'attacking' && u.attackCooldown > 0);
+        const wr = moving ? Math.round(((ph % 6.2832) + 6.2832) % 6.2832 / 6.2832 * 8) % 8 : 0, ak = at ? Math.floor(t * 7 + (u.id % 5)) % 8 : -1;
+        const key = 'S|' + u.type + '|' + team + '|' + civ + '|' + wr + '|' + ak + '|' + (u.id % 3);
+        const spr = cacheGet(key, () => {
+            const cv = document.createElement('canvas'); cv.width = DS.W; cv.height = DS.H; const g = cv.getContext('2d'); g.setTransform(DS.PX * 1.3, 0, 0, DS.PX * 1.3, DS.OX, DS.OY - 2);
+            drawSiege48(g, u.type, team, civ, u, { roll: wr * 0.785, atk: ak < 0 ? -1 : ak / 8, t: 0 });
+            return finish(cv, DS, u.type + civ);
+        });
+        putSprite(spr, DS);
+    };
+    const _rider2 = drawRider9;
+    drawRider9 = function (u, def, fac, col, civ, moving, ph, bob, swing, attacking, t) {
+        const H = HORSE[u.type];
+        if (!H || H.mount !== 'elephant') return _rider2.apply(this, arguments);
+        const team = fixHex(col), at = attacking || (u.state === 'attacking' && u.attackCooldown > 0);
+        const gp = moving ? Math.round(((ph % 6.2832) + 6.2832) % 6.2832 / 6.2832 * 8) % 8 : 0, ak = at ? Math.floor(t * 7 + (u.id % 5)) % 8 : -1, ik = (!moving && !at) ? Math.floor(t * 1.2 + u.id) % 2 : 0;
+        const key = 'E|' + u.type + '|' + team + '|' + civ + '|' + gp + '|' + ak + '|' + ik;
+        const spr = cacheGet(key, () => {
+            const cv = document.createElement('canvas'); cv.width = DE.W; cv.height = DE.H; const g = cv.getContext('2d'); g.setTransform(DE.PX * (H.size || 1) * 1.12, 0, 0, DE.PX * (H.size || 1) * 1.12, DE.OX, DE.OY);
+            drawElephant48(g, u, H, team, civ, { mv: moving, ph: gp * 0.785, atk: ak < 0 ? -1 : ak / 8, t: ik * 1.5 });
+            return finish(cv, DE, u.type + civ);
+        });
+        putSprite(spr, DE);
+    };
+
     console.log('v48m models ok');
 })();
 
@@ -22633,6 +22867,9 @@ const rnd=rng(7);
                 const cul = window.CUL29 ? CUL29(civ) : 'west';
                 if (up.arbalester && GUN[civ]) M = { wpn: 'musket', helm: 'morion', cloth: 'tabard', body: L.body };
                 else if (up.crossbowman && cul !== 'steppe' && cul !== 'american') M = { wpn: cul === 'han' ? 'chukonu' : 'crossbow', helm: up.arbalester ? 'sallet' : (L.helm === 'hood' ? 'kettle' : L.helm) };
+            } else if (u.type === 'militia' && !u.tag33) {
+                // militia fight with a club and a shield until they become two-handed swordsmen
+                if (!up.two_handed_swordsman && !up.champion) M = { wpn: up.man_at_arms || up.long_swordsman ? 'mace' : 'club', shield: L.shield || (u.id % 2 ? 'round' : 'kite') };
             } else if (u.type === 'hand_cannoneer' || u.type === 'arquebusier') {
                 if (up.veteran_gunner) M = { helm: 'morion' };
             } else if (u.type === 'skirmisher' && up.elite_skirmisher) M = { helm: L.helm === 'hood' ? 'kettle' : L.helm };
@@ -22708,6 +22945,119 @@ const rnd=rng(7);
         try { SoundEngine.playSFX('tree_fall', p.tx, p.ty); } catch (e) { }
     };
     console.log('v48u upgrades + hwacha ok');
+})();
+
+</script>
+<script>
+// ======================================================================
+// v48t — the rest of the AoE2 tech tree: Market (Caravan, Coinage, Banking, Guilds), Castle (Hoardings, Sappers, Conscription),
+//        Barracks (Supplies, Gambesons), Monastery (Atonement, Redemption, Faith, Heresy, Herbal Medicine, Theocracy),
+//        extra Town Center villager techs, and real priest-conversion rules.
+// ======================================================================
+(function () {
+    'use strict';
+    const mk = (id, name, icon, cost, time, age, req, desc, effects) => { RESEARCH_DEFS[id] = { name, icon, cost, time, age, req: req || null, desc, effects: effects || [], std: true }; };
+    const addR = (b, k) => { const B = BUILDING_DEFS[b]; if (!B) return; if (!B.researches) B.researches = []; if (!B.researches.includes(k)) B.researches.push(k); };
+    const MIL = ['barracks', 'archery_range', 'stable', 'siege_workshop'];
+
+    // ---------------------------------------------------------------- Market
+    mk('caravan', 'Caravan', '🐫', { food: 200, wood: 120 }, 24, 2, null, 'Market prices swing only half as much with every trade', []);
+    mk('coinage', 'Coinage', '🪙', { food: 150, gold: 150 }, 26, 3, null, 'Market fee −7% (buy cheaper, sell dearer)', []);
+    mk('banking', 'Banking', '🏦', { food: 250, gold: 200 }, 30, 4, 'coinage', 'Market fee −6% more; Villagers carry +2 more', []);
+    RESEARCH_DEFS.banking.effects = [{ stat: 'carry', who: 'villager', add: 1 }];
+    mk('guilds', 'Guilds', '📜', { food: 300, gold: 250 }, 34, 4, 'banking', 'Market fee −7% more, and all infantry and cavalry cost 5% less', [{ stat: 'cost', who: ['infantry', 'cavalry'], mult: 0.95 }]);
+    ['caravan', 'coinage', 'banking', 'guilds'].forEach(k => addR('market', k));
+
+    // ---------------------------------------------------------------- Castle
+    mk('hoardings', 'Hoardings', '🛡️', { food: 200, wood: 150 }, 26, 3, null, 'Castles have +20% HP and fire +1 arrow', [{ stat: 'hp', who: 'castle', mult: 1.2 }, { stat: 'arrows', who: 'castle', add: 1 }]);
+    mk('sappers', 'Sappers', '⛏️', { food: 300, gold: 150 }, 28, 3, null, 'Infantry and Villagers deal +6 attack against buildings', [{ stat: 'bonusVs', who: ['infantry', 'villager'], vs: 'building', add: 3 }]);
+    mk('conscription', 'Conscription', '📯', { food: 300, gold: 250 }, 32, 4, null, 'Barracks, Archery Ranges, Stables and Siege Workshops train 33% faster', [{ stat: 'trainSpeed', who: MIL.concat('castle'), mult: 1.33 }]);
+    ['hoardings', 'sappers', 'conscription'].forEach(k => addR('castle', k));
+
+    // ---------------------------------------------------------------- Barracks
+    mk('supplies', 'Supplies', '🍖', { food: 150, gold: 80 }, 22, 2, null, 'Infantry cost 15% less food', [{ stat: 'cost', who: 'infantry', res: 'food', mult: 0.85 }]);
+    mk('gambesons', 'Gambesons', '🧥', { food: 250, gold: 120 }, 26, 3, 'supplies', 'Infantry have +1 armor', [{ stat: 'armor', who: 'infantry', add: 1 }]);
+    ['supplies', 'gambesons'].forEach(k => addR('barracks', k));
+
+    // ---------------------------------------------------------------- Monastery
+    mk('redemption', 'Redemption', '🙏', { gold: 475 }, 30, 3, null, 'Priests can convert siege weapons', []);
+    mk('atonement', 'Atonement', '✝️', { gold: 325 }, 28, 3, null, 'Priests can convert enemy priests', []);
+    mk('herbal_medicine', 'Herbal Medicine', '🌿', { gold: 250 }, 26, 3, null, 'Priests have +20 HP and your units regain health slowly (+0.4/s)', [{ stat: 'hp', who: 'priest', add: 10 }, { stat: 'regen', who: ['infantry', 'cavalry', 'ranged'], add: 0.2 }]);
+    mk('faith', 'Faith', '🕊️', { food: 750, gold: 1000 }, 34, 4, null, 'Your units take 50% longer to convert and priests have +1 armor', [{ stat: 'armor', who: 'priest', add: 1 }]);
+    mk('heresy', 'Heresy', '🔥', { gold: 1000 }, 34, 4, null, 'Units that are converted away from you are destroyed instead', []);
+    mk('theocracy', 'Theocracy', '👑', { gold: 500 }, 32, 4, null, 'Priests convert 30% faster and cost 20% less', [{ stat: 'rof', who: 'priest', mult: 1.3 }, { stat: 'cost', who: 'priest', mult: 0.8 }]);
+    ['redemption', 'atonement', 'herbal_medicine', 'faith', 'heresy', 'theocracy'].forEach(k => addR('monastery', k));
+
+    // ---------------------------------------------------------------- Town Center: extra villager techs (beyond Loom, Wheelbarrow, Hand Cart)
+    mk('hunting_dogs', 'Hunting Dogs', '🐕', { food: 120, wood: 60 }, 20, 2, null, 'Hunters work 20% faster', [{ stat: 'gatherHunt', who: 'villager', mult: 1.2 }]);
+    mk('foraging_baskets', 'Foraging Baskets', '🧺', { food: 100, wood: 80 }, 20, 2, null, 'Berry pickers work 20% faster', [{ stat: 'gatherForage', who: 'villager', mult: 1.2 }]);
+    mk('pack_mules', 'Pack Mules', '🫏', { food: 220, gold: 100 }, 24, 3, 'wheelbarrow', 'Villagers carry +4 more and walk 5% faster', [{ stat: 'carry', who: 'villager', add: 1 }, { stat: 'speed', who: 'villager', mult: 1.05 }]);
+    mk('sturdy_tools', 'Sturdy Tools', '🔨', { food: 250, gold: 150 }, 26, 3, 'loom', 'Villagers build 20% faster and have +10 HP', [{ stat: 'buildSpeed', who: 'villager', mult: 1.2 }, { stat: 'hp', who: 'villager', add: 5 }]);
+    mk('town_militia', 'Town Militia', '🛡️', { food: 300, gold: 200 }, 28, 4, 'sturdy_tools', 'Villagers have +1 armor and +10 HP, and fight better', [{ stat: 'armor', who: 'villager', add: 1 }, { stat: 'hp', who: 'villager', add: 5 }, { stat: 'atk', who: 'villager', add: 1 }]);
+    ['hunting_dogs', 'foraging_baskets', 'pack_mules', 'sturdy_tools', 'town_militia'].forEach(k => addR('town_center', k));
+
+    // ---------------------------------------------------------------- the same techs for the computer players
+    try { if (window.__hook28) ['caravan', 'coinage', 'banking', 'guilds', 'hoardings', 'sappers', 'conscription', 'supplies', 'gambesons', 'redemption', 'atonement', 'herbal_medicine', 'faith', 'heresy', 'theocracy', 'hunting_dogs', 'foraging_baskets', 'pack_mules', 'sturdy_tools', 'town_militia'].forEach(k => window.__hook28(RESEARCH_DEFS[k], 'tech', k)); } catch (e) { }
+
+    // ---------------------------------------------------------------- priest conversion rules
+    const upg = o => (factions[o] && factions[o].upgrades) || {};
+    const _hp = handlePriestConversion;
+    handlePriestConversion = function (u, dt) {
+        const target = units.find(t => t.id === u.targetEntityId && !isAllied(t.owner, u.owner));
+        if (target) {
+            const td = UNIT_DEFS[target.type] || {}, mine = upg(u.owner);
+            if (td.isSiege && !mine.redemption) { u.state = 'idle'; u.targetEntityId = null; if (u.owner === 'player') showToast('Priests need Redemption to convert siege weapons.', 'amber'); return; }
+            if (td.isPriest && !mine.atonement) { u.state = 'idle'; u.targetEntityId = null; if (u.owner === 'player') showToast('Priests need Atonement to convert enemy priests.', 'amber'); return; }
+            if (td.naval) { u.state = 'idle'; u.targetEntityId = null; return; }
+            const prev = target.owner, faith = upg(prev).faith, timer0 = u.actionTimer;
+            if (faith) u.actionTimer = Math.max(0, u.actionTimer - dt * 0.33);   // converting is 50% slower
+            _hp(u, dt);
+            if (target.owner !== prev && upg(prev).heresy) { target.owner = prev; target.hp = 0; try { applyDamage(target, 999999, null); } catch (e) { } try { showToast('Heresy! The converted unit was destroyed.', 'amber'); } catch (e) { } }
+            return;
+        }
+        return _hp(u, dt);
+    };
+
+    // ---------------------------------------------------------------- market rates follow the techs
+    window.mktRates18 = function (fac) { const u = (fac && fac.upgrades) || {}; return { buy: 1.25 - (u.coinage ? 0.07 : 0) - (u.banking ? 0.06 : 0) - (u.guilds ? 0.07 : 0), sell: 0.75 + (u.coinage ? 0.05 : 0) + (u.banking ? 0.05 : 0) + (u.guilds ? 0.05 : 0), swing: u.caravan ? 2 : 4 }; };
+    mktTrade18 = function (res, buy) {
+        const fac = factions.player, m = mktState18(fac), p = m[res], MR = window.mktRates18(fac);
+        if (buy) {
+            const cost = Math.round(p * MR.buy);
+            if (fac.resources.gold < cost) { showToast("You don't have enough gold to buy that.", 'red'); return; }
+            fac.resources.gold -= cost; fac.resources[res] += 100; m[res] = Math.min(300, p + MR.swing); fac.traded48 = (fac.traded48 || 0) + 100;
+        } else {
+            if (fac.resources[res] < 100) { showToast(`You don't have 100 ${MKT18[res][1].toLowerCase()} to sell.`, 'red'); return; }
+            fac.resources[res] -= 100; fac.resources.gold += Math.round(p * MR.sell); m[res] = Math.max(30, p - MR.swing); fac.traded48 = (fac.traded48 || 0) + 100;
+        }
+        try { SoundEngine.playSFX('ui'); } catch (e) { }
+        refreshCommandPanel();
+    };
+    const _rcp = refreshCommandPanel;
+    refreshCommandPanel = function () {
+        _rcp();
+        try {
+            const b = selectedEntities[0];
+            if (!b || selectedEntities.length !== 1 || b.entityType !== 'building' || b.type !== 'market' || !b.built || b.owner !== 'player') return;
+            const grid = document.getElementById('command-grid'), hc = document.getElementById('hover-cost'), m = mktState18(factions.player), MR = window.mktRates18(factions.player);
+            [...grid.children].forEach(c => { const t = (c.textContent || '').trim(); if (/^.{0,3}\s*(Buy|Sell) /.test(t) || /(Buy|Sell) (Food|Wood|Stone)/.test(t)) c.remove(); });
+            const first = grid.firstChild;
+            const add = btn => grid.insertBefore(btn, first);
+            const btns = [];
+            Object.keys(MKT18).forEach(r => { const [ic, nm] = MKT18[r]; btns.push(createCommandButton(ic, `Buy ${nm}`, `100 for ${Math.round(m[r] * MR.buy)} 🪙`, false, () => mktTrade18(r, true), () => { hc.textContent = `Buy 100 ${nm} for ${Math.round(m[r] * MR.buy)} gold`; })); });
+            Object.keys(MKT18).forEach(r => { const [ic, nm] = MKT18[r]; btns.push(createCommandButton(ic, `Sell ${nm}`, `100 for ${Math.round(m[r] * MR.sell)} 🪙`, false, () => mktTrade18(r, false), () => { hc.textContent = `Sell 100 ${nm} for ${Math.round(m[r] * MR.sell)} gold`; })); });
+            btns.forEach(add);
+        } catch (e) { console.warn('market ui', e); }
+    };
+
+    // ---------------------------------------------------------------- villagers carry more (Pack Mules, Banking)
+    const _usC = updateSimulation; let cT = 0;
+    updateSimulation = function (dt) {
+        _usC(dt);
+        cT += dt; if (cT < 1) return; cT = 0;
+        try { for (const u of units) { if (u.type !== 'villager') continue; const up = upg(u.owner); const want = 10 + (up.pack_mules ? 4 : 0) + (up.banking ? 2 : 0); if (u.maxCarry !== want && u.maxCarry < want + 1) u.maxCarry = want; } } catch (e) { }
+    };
+    console.log('v48t tech tree ok');
 })();
 
 </script>
@@ -22831,14 +23181,72 @@ const rnd=rng(7);
         ctx.strokeStyle = k.trim; ctx.lineWidth = 1; ctx.beginPath(); for (let x = -h + 3, i = 0; x < h - 3; x += 4, i++) { const y = yt + 6.5 + (i % 2 ? 2.4 : 0); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke();
     }
 
+
+    // ---- the Castle and Town Center get their own classical bodies (no more medieval roofs and cone turrets)
+    const merlons = (x0, x1, y, n, S, hgt) => { const w = (x1 - x0) / (n * 2 - 1); for (let i = 0; i < n; i++) rect(x0 + i * 2 * w, y - (hgt || 5), w, hgt || 5, S.marble, true); };
+    const courses = (x0, y0, w, h, S, step) => { ctx.strokeStyle = 'rgba(60,48,30,.28)'; ctx.lineWidth = 0.5; for (let y = y0 + step; y < y0 + h; y += step) { ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x0 + w, y); ctx.stroke(); } let r = 0; for (let y = y0; y < y0 + h; y += step, r++) for (let x = x0 + (r % 2 ? step * 1.1 : 0); x < x0 + w; x += step * 2.2) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, Math.min(y + step, y0 + h)); ctx.stroke(); } };
+    function tower(x, yb, w, hgt, S, team) {
+        rect(x - w / 2, yb - hgt, w, hgt, S.shade, true); rect(x - w / 2, yb - hgt, w * 0.3, hgt, 'rgba(255,255,255,.22)'); courses(x - w / 2, yb - hgt, w, hgt, S, 5);
+        rect(x - w / 2 - 1.5, yb - hgt - 4, w + 3, 5, S.marble, true); merlons(x - w / 2 - 1.5, x + w / 2 + 1.5, yb - hgt - 4, 3, S, 4);
+        rect(x - 1.3, yb - hgt * 0.62, 2.6, 7, '#1d140c', true);
+    }
+    function fortress(b, S) {
+        const h = b.size / 2, sz = b.size, yb = h - 1, wh = sz * 0.42, yt = yb - wh, deep = sz * 0.36;
+        const roman = S.kind === 'roman', stoneBase = S.kind === 'greek' ? S.shade : S.marble;
+        // back wall + walkway
+        rect(-h, yt - deep, sz, deep, S.dark, true); rect(-h, yt - deep, sz, 6, S.shade, true);
+        rect(-h + 2, yt - deep - 5, sz - 4, 6, S.marble, true); merlons(-h + 2, h - 2, yt - deep, 8, S, 4);
+        // central keep with a temple front
+        const kw = sz * 0.52, ky = yt - deep - sz * 0.02, kh = sz * 0.34;
+        rect(-kw / 2, ky - kh, kw, kh, S.marble, true); courses(-kw / 2, ky - kh, kw, kh, S, 6);
+        for (let i = 0; i < 4; i++) column(-kw / 2 + 6 + i * (kw - 12) / 3, ky - kh + 6, ky - 1, 4, S, false);
+        rect(-kw / 2 - 2, ky - kh - 3, kw + 4, 5, S.marble, true); rect(-kw / 2 - 2, ky - kh + 1, kw + 4, 1.6, S.trim);
+        tri(-kw / 2 - 4, ky - kh - 3, kw / 2 + 4, ky - kh - 3, 0, ky - kh - 3 - sz * 0.2, S.roof, true, 1.1); tri(-kw / 2 + 4, ky - kh - 5, kw / 2 - 4, ky - kh - 5, 0, ky - kh - 3 - sz * 0.2 + 6, S.trim, false);
+        ctx.fillStyle = S.gold; ctx.beginPath(); ctx.arc(0, ky - kh - 6 - sz * 0.07, 3, 0, 6.3); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 0.8; ctx.stroke();
+        // back towers
+        for (const sx of [-1, 1]) tower(sx * (h - sz * 0.08), yt - deep + 6, sz * 0.17, sz * 0.3, S);
+        // front wall
+        rect(-h, yt, sz, wh, stoneBase, true); courses(-h, yt, sz, wh, S, 6);
+        rect(-h - 1, yt - 4, sz + 2, 6, S.marble, true); rect(-h - 1, yt - 4, sz + 2, 1.8, S.trim); merlons(-h - 1, h + 1, yt - 4, 10, S, 4);
+        // gate
+        const gw = sz * 0.2, gt = yb - wh * 0.62;
+        ctx.beginPath(); ctx.moveTo(-gw / 2, yb); ctx.lineTo(-gw / 2, gt + gw / 2); ctx.arc(0, gt + gw / 2, gw / 2, Math.PI, 0); ctx.lineTo(gw / 2, yb); ctx.closePath(); ctx.fillStyle = '#1b1008'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.1; ctx.stroke();
+        ctx.strokeStyle = '#5a4a38'; ctx.lineWidth = 0.9; for (let x = -gw / 2 + 2.5; x < gw / 2; x += 3.2) { ctx.beginPath(); ctx.moveTo(x, yb - 1); ctx.lineTo(x, gt + 4); ctx.stroke(); }
+        ctx.beginPath(); ctx.arc(0, gt + gw / 2, gw / 2 + 2, Math.PI, 0); ctx.strokeStyle = S.trim; ctx.lineWidth = 2; ctx.stroke();
+        for (const px of [-gw / 2 - 5, gw / 2 + 5]) column(px, gt - 4, yb - 1, 4.4, S, false);
+        if (S.shields) for (const sx of [-0.3, 0.3, -0.38, 0.38]) { ctx.fillStyle = '#b08a3a'; ctx.beginPath(); ctx.arc(sz * sx * 1.1, yt + wh * 0.35, 3.6, 0, 6.3); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 0.8; ctx.stroke(); }
+        // front towers
+        for (const sx of [-1, 1]) tower(sx * (h - sz * 0.075), yb, sz * 0.15, wh + sz * 0.2, S);
+        // banners
+        for (const sx of [-1, 1]) { const x = sx * (h - sz * 0.075), top = yb - wh - sz * 0.2 - 8; ctx.strokeStyle = '#3a2514'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x, top - 14); ctx.stroke(); ctx.fillStyle = S.trim; ctx.beginPath(); ctx.moveTo(x, top - 14); ctx.lineTo(x + sx * 9, top - 11); ctx.lineTo(x, top - 6); ctx.closePath(); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 0.5; ctx.stroke(); }
+        rect(-h - 3, yb - 1, sz + 6, 3.6, S.shade, true);
+    }
+    function agora(b, S) {   // Town Center: a columned hall with a gabled roof and a central pediment
+        const h = b.size / 2, sz = b.size, yb = h - 1, wh = sz * 0.42, yt = yb - wh;
+        const roofTop = yt - sz * 0.5;
+        poly2c([[-h - 3, yt], [h + 3, yt], [h - 4, roofTop], [-h + 4, roofTop]], S.roof);
+        ctx.strokeStyle = 'rgba(30,14,6,.45)'; ctx.lineWidth = 0.7; for (let i = 1; i < 7; i++) { const t = i / 7, y = yt + (roofTop - yt) * t, x = (h + 3) - (7 * t); ctx.beginPath(); ctx.moveTo(-x, y); ctx.lineTo(x, y); ctx.stroke(); }
+        rect(-h + 2, roofTop - 3, sz - 4, 4, S.shade, true);
+        for (const sx of [-0.25, 0.25]) { rect(sx * sz - 4, roofTop - 12, 8, 10, S.shade, true); }
+        // lantern / small dome on top
+        rect(-9, roofTop - 14, 18, 12, S.marble, true); ctx.beginPath(); ctx.arc(0, roofTop - 14, 9, Math.PI, 0); ctx.fillStyle = S.roof; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 0.9; ctx.stroke();
+        ctx.strokeStyle = '#3a2514'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(0, roofTop - 23); ctx.lineTo(0, roofTop - 38); ctx.stroke(); ctx.fillStyle = S.trim; ctx.beginPath(); ctx.moveTo(0, roofTop - 38); ctx.lineTo(12, roofTop - 34); ctx.lineTo(0, roofTop - 29); ctx.fill();
+    }
+    function poly2c(pts, f) { ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.fillStyle = f; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1; ctx.stroke(); }
+
     const _db = drawBuilding;
     drawBuilding = function (b) {
+        let clipped = false;
+        try { if (b.built && b.type === 'castle') { const S0 = STY[(factions[b.owner] || {}).civ]; if (S0 && (S0.kind === 'greek' || S0.kind === 'roman')) { ctx.save(); ctx.beginPath(); ctx.rect(b.x - b.size * 3, b.y - b.size * 4, b.size * 6, b.size * 8); ctx.rect(b.x - b.size * 0.56, b.y - b.size * 2.2, b.size * 1.12, b.size * 2.2 + b.size * 0.53); ctx.clip('evenodd'); clipped = true; } } } catch (e) { }
         _db(b);
+        if (clipped) ctx.restore();
         try {
             if (!b.built || !FRONT.has(b.type)) return;
             const f = factions[b.owner]; if (!f) return;
             const S = STY[f.civ]; if (!S) return;
+            if (b.type === 'castle' && (S.kind === 'greek' || S.kind === 'roman')) { ctx.save(); ctx.translate(b.x, b.y); ctx.lineJoin = 'round'; fortress(b, S); ctx.restore(); return; }
             ctx.save(); ctx.translate(b.x, b.y); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+            if (b.type === 'town_center' && (S.kind === 'greek' || S.kind === 'roman')) agora(b, S);
             if (S.kind === 'greek') greek(b, S, S); else if (S.kind === 'roman') { if (b.type === 'monastery') greek(b, Object.assign({}, S, { cols: 6, ionic: false, gold: '#d4af37' }), Object.assign({}, S, { cols: 6, ionic: false })); else roman(b, S, S); } else if (S.kind === 'punic') punic(b, S, S); else berber(b, S, S);
             ctx.restore();
         } catch (e) { try { ctx.restore(); } catch (e2) { } if (!window.__arch48err) { window.__arch48err = 1; console.warn('arch48', e); } }
@@ -22850,59 +23258,19 @@ const rnd=rng(7);
 
 </script>
 <script>
-// ======================================================================
-// v48h — AoE3-style HUD: the map fills the whole screen; a compact resource strip floats top-left, menu buttons top-right,
-//        the selection + command panels sit bottom-left, and a round minimap sits bottom-right.
-// ======================================================================
+// v48i — the classic bottom bar is back; only the minimap got bigger (and the footer a little taller to fit it)
 (function () {
     'use strict';
-    const css = `
-html,body{overflow:hidden}
-body{position:relative}
-main.relative{position:fixed!important;inset:0!important;z-index:0}
-header.medieval-panel{position:fixed!important;top:0;left:0;right:0;z-index:30;background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;padding:6px 8px!important;pointer-events:none;align-items:flex-start!important;flex-wrap:nowrap!important}
-header.medieval-panel>*{pointer-events:auto}
-header.medieval-panel>div:first-child{background:linear-gradient(180deg,rgba(32,24,16,.88),rgba(16,12,8,.86));border:1px solid #8a6a30;border-radius:8px;padding:3px 5px;box-shadow:0 2px 10px rgba(0,0,0,.55);gap:2px!important;flex-wrap:wrap}
-header.medieval-panel .res-pill{padding:2px 6px!important;background:rgba(0,0,0,.28)!important;border:1px solid rgba(138,106,48,.55)!important;border-radius:6px!important;font-size:12px!important;margin:1px 2px!important}
-header.medieval-panel>div:nth-child(2){position:fixed;top:50px;left:8px;z-index:30;background:linear-gradient(180deg,rgba(32,24,16,.9),rgba(16,12,8,.88));border:1px solid #8a6a30;border-radius:8px;padding:2px 8px;box-shadow:0 2px 10px rgba(0,0,0,.55);gap:8px!important}
-header.medieval-panel>div:nth-child(2) *{font-size:11px!important}
-header.medieval-panel>div:last-child{background:linear-gradient(180deg,rgba(32,24,16,.88),rgba(16,12,8,.86));border:1px solid #8a6a30;border-radius:8px;padding:3px 4px;box-shadow:0 2px 10px rgba(0,0,0,.55);flex-wrap:wrap;justify-content:flex-end;max-width:min(52vw,520px);gap:3px}
-header.medieval-panel>div:last-child .medieval-btn{padding:2px 7px!important;font-size:11px!important;margin:1px!important;line-height:1.25}
-#score48{top:52px!important}
-footer.medieval-panel{position:fixed!important;left:0;right:0;bottom:0;z-index:30;height:auto!important;background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;padding:0 8px 8px 8px!important;display:flex!important;align-items:flex-end;gap:6px!important;pointer-events:none}
-footer.medieval-panel>*{pointer-events:auto;grid-column:auto!important}
-footer.medieval-panel>div:nth-child(1){flex:0 0 auto;width:min(210px,30vw);height:190px;background:linear-gradient(180deg,rgba(34,26,17,.93),rgba(18,13,9,.93))!important;border:1px solid #8a6a30!important;border-radius:8px 0 0 8px;box-shadow:0 3px 14px rgba(0,0,0,.6)}
-footer.medieval-panel>div:nth-child(2){flex:0 1 auto;width:min(440px,calc(100vw - 480px));min-width:280px;height:190px;background:linear-gradient(180deg,rgba(34,26,17,.93),rgba(18,13,9,.93))!important;border:1px solid #8a6a30!important;border-left:0!important;border-radius:0 8px 8px 0;box-shadow:0 3px 14px rgba(0,0,0,.6);margin-left:-6px}
-footer.medieval-panel>div:nth-child(3){display:flex!important;flex:0 0 auto;margin-left:auto;width:206px;height:206px;border-radius:50%!important;padding:0!important;align-items:center;justify-content:center;background:radial-gradient(circle,#1b2a3a 0,#0d141c 70%)!important;border:3px solid #b98a3e!important;box-shadow:0 0 0 2px #000,0 3px 16px rgba(0,0,0,.7),inset 0 0 18px #000;overflow:hidden}
-footer.medieval-panel>div:nth-child(3)>div{width:146px!important;height:146px!important;flex:none}
-#minimapCanvas{border-radius:6px!important;border:1px solid #6a5226!important}
-#res-strip22{display:none!important}
-#empty-selection p.italic,#empty-selection .text-2xl{display:none}
-footer.medieval-panel:has(#empty-selection:not(.hidden))>div:nth-child(1),footer.medieval-panel:has(#empty-selection:not(.hidden))>div:nth-child(2){display:none!important}
-#command-grid{grid-template-columns:repeat(5,minmax(0,1fr))!important}
-@media (max-width:820px){
- footer.medieval-panel>div:nth-child(1){width:128px;height:128px}
- footer.medieval-panel>div:nth-child(2){width:calc(100vw - 340px);min-width:210px;height:128px}
- footer.medieval-panel>div:nth-child(3){width:140px;height:140px}
- footer.medieval-panel>div:nth-child(3)>div{width:98px!important;height:98px!important}
- header.medieval-panel>div:last-child{max-width:46vw}
-}
-@media (max-height:520px){
- footer.medieval-panel>div:nth-child(1),footer.medieval-panel>div:nth-child(2){height:132px;padding:5px!important}
- #command-grid{gap:3px!important}
- #command-grid>button{padding:1px 2px!important}
- #command-grid>button>span:first-child{font-size:13px!important;margin:0!important}
- #command-grid>button>span:nth-child(2){font-size:9px!important}
- #command-grid>button>span:nth-child(3){font-size:8px!important}
- #command-title{font-size:10px!important}
-}
+    const st = document.createElement('style'); st.id = 'ui48i';
+    st.textContent = `
+footer.medieval-panel{--mm:clamp(196px,30vh,272px);height:var(--mm)!important;grid-template-columns:27% 1fr var(--mm)!important}
+footer.medieval-panel>*{grid-column:auto!important}
+footer.medieval-panel>div:nth-child(3){display:flex!important}
+@media (max-width:640px){footer.medieval-panel{grid-template-columns:40% 60%!important}}
 `;
-    const st = document.createElement('style'); st.id = 'ui48'; st.textContent = css; document.head.appendChild(st);
+    document.head.appendChild(st);
     function fit() { try { if (typeof resizeCanvas === 'function') resizeCanvas(); } catch (e) { } }
-    window.addEventListener('load', () => { setTimeout(fit, 50); setTimeout(fit, 600); });
-    setTimeout(fit, 100);
-    // the main viewport now spans the whole window: keep world-edge scrolling away from the floating panels
-    console.log('v48h hud ok');
+    window.addEventListener('load', () => { setTimeout(fit, 50); setTimeout(fit, 600); }); setTimeout(fit, 100);
 })();
 
 </script>

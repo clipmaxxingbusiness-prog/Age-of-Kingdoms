@@ -31,6 +31,7 @@
 #menu-title-view *{visibility:hidden}
 #m29{position:fixed;inset:0;z-index:45;display:none;font-family:'IM Fell English',Georgia,serif;color:#f1e2bd;user-select:none;overflow:hidden}
 #m29.on{display:block}
+#m29:not(.rdy48){visibility:hidden}
 #m29 .shade{position:absolute;inset:0;background:
   radial-gradient(ellipse at 70% 55%,rgba(0,0,0,0) 30%,rgba(8,4,1,.55) 100%),
   linear-gradient(90deg,rgba(14,8,3,.93) 0,rgba(18,10,4,.84) 330px,rgba(18,10,4,.25) 560px,rgba(0,0,0,0) 800px)}
@@ -102,7 +103,7 @@
         gear: '<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="5" fill="none" stroke="#f3cf7a" stroke-width="2.4"/><g stroke="#f3cf7a" stroke-width="3.6" stroke-linecap="round"><path d="M16 4v4M16 24v4M4 16h4M24 16h4M7.5 7.5l2.8 2.8M21.7 21.7l2.8 2.8M7.5 24.5l2.8-2.8M21.7 10.3l2.8-2.8"/></g></svg>'
     };
     const emblemCivs = Object.keys(CIV_DEFS);
-    const root = document.createElement('div'); root.id = 'm29';
+    const root = document.createElement('div'); root.id = 'm29'; setTimeout(() => { root.classList.add('rdy48'); document.documentElement.classList.add('rdy48h'); }, 6000);   // v48: stays invisible until the last menu style has loaded
     root.innerHTML = `<div class="shade"></div><canvas></canvas>
 <div class="col">
   <div class="logo"><div class="emb"></div><div class="pre">· A MEDIEVAL REALM AT WAR ·</div><div class="age">AGE OF</div><div class="king">Kingdoms</div>

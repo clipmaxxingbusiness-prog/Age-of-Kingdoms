@@ -236,6 +236,38 @@
     if (UNIT_DEFS.trebuchet) UNIT_DEFS.trebuchet.splash = 58;
     if (UNIT_DEFS.bombard_cannon) UNIT_DEFS.bombard_cannon.splash = 66;
 
+
+    // ---------------------------------------------------------------- AI armies fall into formation stances on their own
+    // (the trade-offs apply to them exactly as to the player; their men keep fighting where they stand)
+    let aiAcc = 0;
+    function aiFormations(dt) {
+        aiAcc += dt; if (aiAcc < 2.5) return; aiAcc = 0;
+        const owners = {};
+        for (const u of units) { if (u.hp <= 0 || u.garrisoned || u.entityType !== 'unit' || u.owner === 'player' || u.owner === 'player2' || isNaval(u)) continue; (owners[u.owner] = owners[u.owner] || []).push(u); }
+        for (const o of Object.keys(owners)) {
+            const f = factions[o]; if (!f || (f.isHuman && !f.aiTakeover)) continue;
+            const all = owners[o], foes = units.filter(e => e.hp > 0 && !e.garrisoned && !isAllied(e.owner, o) && !isNaval(e));
+            const eng = [];
+            for (const u of all) {
+                if (u.type === 'villager' || u.type === 'trade_cart' || (UNIT_DEFS[u.type] && UNIT_DEFS[u.type].isWorker)) continue;
+                if (GROUPS.some(g => g.ids.includes(u.id))) continue;   // player-style groups handle themselves
+                let near = 1e9; for (const e of foes) { const d = Math.hypot(e.x - u.x, e.y - u.y); if (d < near) near = d; if (near < 120) break; }
+                const dsiege = isSiege(u);
+                if (near < (dsiege ? 520 : 330)) eng.push(u); else if (u._ai48) { u._f48 = null; u._ai48 = 0; }
+            }
+            const foot = eng.filter(u => !isSiege(u)), sg = eng.filter(isSiege);
+            const pole = foot.filter(isPoleman), sh = foot.filter(hasShield), cav = foot.filter(isCav);
+            let pick = null;
+            if (foot.length >= 6 && pole.length >= foot.length * 0.6) pick = 'phalanx';
+            else if (foot.length >= 6 && sh.length >= foot.length * 0.6 && (f.age || 1) >= 2) pick = 'shieldwall';
+            else if (foot.length >= 5 && cav.length >= foot.length * 0.6) pick = 'wedge';
+            else if (foot.length >= 6 && f.age >= 3 && foot.length % 2 === 0 && !pick) pick = 'double';
+            if (f.fm48 !== pick) { f.fm48 = pick; }
+            foot.forEach(u => { if (pick && eligible(pick, u)) { applyMods({ type: pick }, [u]); u._ai48 = 1; } else if (u._ai48) { u._f48 = null; u._ai48 = 0; } });
+            if (sg.length >= 3) sg.forEach(u => { applyMods({ type: 'battery' }, [u]); u._ai48 = 1; }); else sg.forEach(u => { if (u._ai48) { u._f48 = null; u._ai48 = 0; } });
+        }
+    }
+
     const _us = updateSimulation;
     let acc = 0;
     updateSimulation = function (dt) {
@@ -246,6 +278,7 @@
                 for (let i = GROUPS.length - 1; i >= 0; i--) { try { tickGroup(GROUPS[i]); } catch (e) { console.warn('formation', e); GROUPS[i].dead = true; } if (GROUPS[i].dead) GROUPS.splice(i, 1); }
                 tickEscort(0.25);
             }
+            aiFormations(dt);
         } catch (e) { console.warn('addon48f', e); }
     };
 
