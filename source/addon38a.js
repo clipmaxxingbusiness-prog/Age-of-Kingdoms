@@ -99,12 +99,14 @@
         link.onmessage = str => { MP.lastRecv = now(); let m; try { m = JSON.parse(str); } catch (e) { return; } try { onMsg(m); } catch (e) { console.error('mp msg', m && m.t, e); } };
         link.onclose = () => onClosed();
         MP.lastRecv = now();
-        setInterval(() => { if (MP.link && MP.link.open !== false) send({ t: 'ping', at: now() }); if (!MP.closed && now() - MP.lastRecv > 9000) onClosed(); }, 2500);
+        // v47.1: the keep-alive runs on a Worker clock, because browsers slow normal timers in background tabs (and a slept tab looked like a disconnect)
+        const beat = () => { if (MP.link && MP.link.open !== false) send({ t: 'ping', at: now() }); if (!MP.closed && now() - MP.lastRecv > 60000) onClosed(); };
+        try { const w = new Worker(URL.createObjectURL(new Blob(['setInterval(function(){postMessage(1)},2500)'], { type: 'text/javascript' }))); w.onmessage = beat; MP._beatWorker = w; } catch (e) { setInterval(beat, 2500); }
     }
     MP._attach = attach;
     function onClosed() {
         if (MP.closed) return; MP.closed = true; MP.live = false;
-        if (MP.role === 'host' && gameStarted && !gameOver) { toast('Your friend disconnected.', 'red'); try { const f = factions.bot_1; if (f) f.isHuman = false; } catch (e) { } }
+        if (MP.role === 'host' && gameStarted && !gameOver) { toast('Your friend lost connection — the AI is now playing for him.', 'red'); try { const f = factions.bot_1; if (f) { f.isHuman = false; f.name = 'Your friend (AI)'; } } catch (e) { } }
         else if (MP.role === 'guest') showEnd('Connection lost', 'The host closed the game or the connection dropped.', '📡');
         lobbyStatus('Disconnected.');
     }
@@ -219,7 +221,7 @@
     }
     const findEnt = id => units.find(u => u.id === id) || buildings.find(b => b.id === id) || resourcesList.find(r => r.id === id) || animals.find(a => a.id === id) || relics.find(r => r.id === id) || null;
     const decodeArg = a => (a && typeof a === 'object' && a.$e !== undefined) ? findEnt(a.$e) : a;
-    const REMOTE_OK = new Set(['queueUnitTraining', 'queueResearch', 'queueAgeAdvance', 'cancelQueueItem18', 'mktTrade18', 'makeGate25', 'commitWall', 'ringBell', 'releaseAll', 'deleteSelected18', 'build38']);
+    const REMOTE_OK = new Set(['queueUnitTraining', 'queueResearch', 'queueAgeAdvance', 'cancelQueueItem18', 'mktTrade18', 'makeGate25', 'commitWall', 'ringBell', 'releaseAll', 'deleteSelected18', 'build38'].concat(window.REMOTE48 || []));
 
     // building placement (the guest sends where it wants to build)
     function build38(c) {
@@ -410,7 +412,7 @@
         };
     }
     function installGuestWrappers() {
-        ['queueUnitTraining', 'queueResearch', 'queueAgeAdvance', 'cancelQueueItem18', 'mktTrade18', 'makeGate25', 'ringBell', 'releaseAll'].forEach(remote);
+        ['queueUnitTraining', 'queueResearch', 'queueAgeAdvance', 'cancelQueueItem18', 'mktTrade18', 'makeGate25', 'ringBell', 'releaseAll'].concat(window.REMOTE48 || []).forEach(remote);
         // delete: keep the "press again to confirm" step, then ask the host
         const pd = window.deleteSelected18;
         window.deleteSelected18 = function () {
@@ -535,7 +537,7 @@
         showLobby(`<h2>🏰 HOST A GAME</h2><div class="sub">Your friend is connected!</div>
 <div class="row"><label>Your people</label><select id="mp38-civ">${civOpts(LS.civ)}</select></div>
 <div class="row"><label>Map</label><select id="mp38-map">${mapOpts()}</select></div>
-<div class="row"><label>Map size</label><select id="mp38-size"><option value="small">Small (fast)</option><option value="medium" selected>Medium</option><option value="large">Large</option></select></div>
+<div class="row"><label>Map size</label><select id="mp38-size"><option value="small">Small (fast)</option><option value="medium" selected>Medium</option><option value="large">Large</option><option value="extreme">Extreme (slow)</option><option value="huge">Huge (very big)</option></select></div>
 <div class="row"><label>Your friend</label><span id="mp38-peer">choosing a civilization…</span></div>
 <div class="row" style="margin-top:12px"><button id="mp38-go" disabled>⚔ START THE BATTLE</button></div><div class="status" id="mp38-status">Waiting for your friend to pick a civilization.</div>`);
         const upd = () => { LS.civ = $('mp38-civ').value; send({ t: 'cfg', hostCiv: LS.civ, mapType: $('mp38-map').value, mapSize: $('mp38-size').value }); };

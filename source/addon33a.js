@@ -158,7 +158,7 @@
         { const id = c.getImageData(0, 0, W, H), d = id.data; for (let i = 0; i < d.length; i += 4) { const n = (R() - .5) * 11; d[i] += n; d[i + 1] += n; d[i + 2] += n; } c.putImageData(id, 0, 0); }
         c.fillStyle = 'rgba(196,150,86,.14)'; c.globalCompositeOperation = 'multiply'; c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'source-over';
         g = c.createRadialGradient(W / 2, H / 2, H * .38, W / 2, H / 2, H * .98); g.addColorStop(0, 'rgba(30,16,6,0)'); g.addColorStop(1, 'rgba(30,16,6,.55)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
-        c.strokeStyle = '#241608'; c.lineWidth = 8; c.strokeRect(4, 4, W - 8, H - 8); c.strokeStyle = '#d9ac45'; c.lineWidth = 1.6; c.strokeRect(14, 14, W - 28, H - 28); c.strokeStyle = 'rgba(217,172,69,.35)'; c.lineWidth = 1; c.strokeRect(19, 19, W - 38, H - 38);
+        if (!sp.noFrame) { c.strokeStyle = '#241608'; c.lineWidth = 8; c.strokeRect(4, 4, W - 8, H - 8); c.strokeStyle = '#d9ac45'; c.lineWidth = 1.6; c.strokeRect(14, 14, W - 28, H - 28); c.strokeStyle = 'rgba(217,172,69,.35)'; c.lineWidth = 1; c.strokeRect(19, 19, W - 38, H - 38); }
     }
     window.paintScene33 = paintScene;
 

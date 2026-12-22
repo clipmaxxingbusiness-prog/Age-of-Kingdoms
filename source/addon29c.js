@@ -26,7 +26,7 @@
     setC('caucasus', ['georgians', 'armenians', 'byzantines']);
     setC('roman', ['romans']);
     setC('steppe', ['mongols', 'huns', 'tatars', 'cumans', 'khitans', 'jurchens', 'magyars']);
-    setC('turkic', ['turks', 'saracens', 'berbers']);
+    setC('turkic', ['turks', 'saracens', 'berbers', 'numidians']);
     setC('persian', ['persians']);
     setC('africa', ['ethiopians', 'malians']);
     setC('indic', ['indians', 'bengalis', 'dravidians', 'gurjaras']);
@@ -168,7 +168,7 @@
         danes: { body: '#7a7a82', mil: W('axe', 'sword', 'spear') }, vikings: { body: '#8a7a60' }, varangians: { body: '#8a8a92', helm: W('cone'), mil: W('axe', 'sword') }, bulgarians: { body: '#7a5a3a', helm: W('cone', 'fur') }, slavs: { body: '#8a6a4a' },
         georgians: { body: '#8a6a8a', helm: W('cone'), shield: 'round' }, armenians: { body: '#8a4a3a', helm: W('cone', 'fur') }, byzantines: { body: '#7a4a8a', helm: W('crest', 'cone'), shield: 'round' },
         magyars: { body: '#7a3a3a', mil: W('scimitar', 'axe') }, mongols: { body: '#3f5a8a' }, huns: { body: '#6a5645' }, tatars: { body: '#8a5a3a', mil: W('scimitar', 'mace', 'axe') }, cumans: { body: '#6a6a3a' }, khitans: { body: '#5a4a8a' }, jurchens: { body: '#4a5a4a' },
-        turks: { body: '#2a5a8a', helm: W('turban') }, saracens: { body: '#2a7a5a', helm: W('turban') }, berbers: { body: '#8a6a3a', helm: W('turban', 'headwrap') },
+        turks: { body: '#2a5a8a', helm: W('turban') }, saracens: { body: '#2a7a5a', helm: W('turban') }, berbers: { body: '#8a6a3a', helm: W('turban', 'headwrap') }, numidians: { body: '#b8884a', helm: W('headwrap') },
         ethiopians: { mil: W('shotel', 'spear', 'club') }, malians: { mil: W('spear', 'club', 'axe'), helm: W('cap', 'band') },
         chinese: { body: '#8a2a22' }, shu: { body: '#2f6a3a' }, wei: { body: '#2a4a8a' }, wu: { body: '#a82a22' }, koreans: { body: '#2a4f8a', shield: 'round' },
         khmer: { helm: W('band', 'headwrap'), mil: W('spear', 'club', 'kris') }, malay: { mil: W('kris', 'spear') }, burmese: { helm: W('headwrap', 'band') }, vietnamese: { helm: W('rattan', 'chinhat'), shield: 'rattan', mil: W('spear', 'dao', 'club') },
@@ -227,5 +227,6 @@
             ctx.fillStyle = '#d4af37'; ctx.fillRect(5.2, 1.4, 3.4, 1.3); ctx.fillRect(-7.4, -1.8, 2.6, 1.3);
         }
     };
+    window.LOOK29 = look; window.CUL29 = cul; window.MAPHELM29 = (k, civ) => { const m = MAPR[cul(civ)]; return (m && m[k]) || k; };
     console.log('v29 looks ok');
 })();

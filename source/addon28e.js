@@ -11,6 +11,8 @@
         let built = 0; for (const b of buildings) if (b.built) built++;
         return buildings.length + ':' + built + ':' + resourcesList.length;
     }
+    const ROOFK = { town_center: 0.3, castle: 0.74, watch_tower: 1.8, guard_tower: 1.8, keep: 1.3, bombard_tower: 1.3, mill: 0.6, house: 0.5, lumber_camp: 0.35, mining_camp: 0.35, dock: 0.2, university: 0.5, wonder: 0.5 };
+    const roofK = t => ROOFK[t] !== undefined ? ROOFK[t] : 0.46;
     function rebuildShapes() {
         const sh = [], g = new Map();
         const add = s => {
@@ -18,7 +20,11 @@
             const x0 = Math.floor((s.x - s.w) / CS), x1 = Math.floor((s.x + s.w) / CS), y0 = Math.floor((s.y - s.h) / CS), y1 = Math.floor((s.y + s.h) / CS);
             for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) { const k = cx + ',' + cy; let a = g.get(k); if (!a) g.set(k, a = []); a.push(s); }
         };
-        for (const b of buildings) if (isSolidBld(b)) { const h = Math.max(8, b.size / 2 - 2); add({ k: 'r', x: b.x, y: b.y, w: h, h: h, id: b.id }); }
+        for (const b of buildings) if (isSolidBld(b)) {
+            const h = Math.max(8, b.size / 2 - 2); add({ k: 'r', x: b.x, y: b.y, w: h, h: h, id: b.id });
+            // v48: the drawn roof / towers rise above the footprint, so that part is solid too (nobody walks "through the roof")
+            const ext = Math.round(b.size * roofK(b.type)); if (ext > 6) add({ k: 'r', x: b.x, y: b.y - h - ext / 2 + 2, w: Math.max(6, h * 1.0), h: ext / 2, id: b.id, roof: 1, bx: b.x, by: b.y, bs: b.size });
+        }
         for (const r of resourcesList) if (isSolidRes(r)) { const rr = r.type === 'food' ? r.radius * 1.3 + 3 : (r.type === 'wood' ? r.radius * 1.0 + 3 : r.radius * 1.0 + 3); add({ k: 'c', x: r.x, y: r.y, w: rr, h: rr, id: r.id }); }
         SOL.shapes = sh; SOL.grid = g; SOL.sig = sig();
     }
@@ -35,6 +41,7 @@
             const s = a[i];
             if (!inside(s, wx, wy, 0)) continue;
             if (inside(s, curEnt.x, curEnt.y, 0)) continue;            // already inside: may leave
+            if (s.roof && curDest && Math.hypot(curDest.x - s.bx, curDest.y - s.by) < s.bs * 0.9) continue;   // heading for this very building: the roof does not stop it
             if (curDest && inside(s, curDest.x, curDest.y, 2) && !inside(s, wx, wy, -3)) continue; // its goal is this very thing (gather, build, drop off, attack): it may step up to the edge, never onto it
             return true;
         }

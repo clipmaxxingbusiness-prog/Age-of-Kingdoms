@@ -8,7 +8,7 @@
     set('dome', ['byzantines', 'turks', 'persians', 'saracens', 'indians', 'romans', 'carthaginians', 'athenians', 'spartans', 'syracusans']);
     set('pagoda', ['chinese', 'japanese', 'koreans', 'burmese', 'vietnamese', 'khitans', 'jurchens', 'shu', 'wei', 'wu', 'malay']);
     set('pyramid', ['aztecs', 'mayans', 'incas', 'muisca']);
-    set('mud', ['malians', 'berbers', 'ethiopians']);
+    set('mud', ['malians', 'berbers', 'ethiopians', 'numidians']);
     set('temple', ['dravidians', 'bengalis', 'gurjaras', 'khmer']);
     set('hall', ['mongols', 'huns', 'cumans', 'tatars', 'vikings', 'danes', 'celts', 'mapuche', 'tupi', 'taino']);
     const sh = (c, a) => (typeof shadeHexColor === 'function' ? shadeHexColor(c, a) : c);
