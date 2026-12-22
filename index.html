@@ -9227,10 +9227,10 @@ let tcache21 = new Map(), tgrid21 = null;
 function tileT21(i, j) { i = i < 0 ? 0 : i >= MAP_COLS ? MAP_COLS - 1 : i; j = j < 0 ? 0 : j >= MAP_ROWS ? MAP_ROWS - 1 : j; return mapGrid[j][i]; }
 function bakeChunk21(cx, cy) {
     const oasis = isOasisMap20(), n = CH21 / BS21, cv = document.createElement('canvas'); cv.width = cv.height = CH21;
-    const small = document.createElement('canvas'); small.width = small.height = n; const sx = small.getContext('2d'), img = sx.createImageData(n, n), d = img.data;
+    const small = document.createElement('canvas'); small.width = small.height = n + 2; const sx = small.getContext('2d'), img = sx.createImageData(n + 2, n + 2), d = img.data;
     const gA = oasis ? PALS21.oGrassA : PALS21.grassA, gB = oasis ? PALS21.oGrassB : PALS21.grassB;
     const T = TERRAIN;
-    for (let by = 0; by < n; by++) for (let bx = 0; bx < n; bx++) {
+    for (let by = -1; by <= n; by++) for (let bx = -1; bx <= n; bx++) {
         const wx = cx * CH21 + (bx + 0.5) * BS21, wy = cy * CH21 + (by + 0.5) * BS21;
         const tx = wx / TILE_SIZE - 0.5 + (vn21(wx * 0.02, wy * 0.02) - 0.5) * 0.9, ty = wy / TILE_SIZE - 0.5 + (vn21(wx * 0.02 + 50, wy * 0.02 + 50) - 0.5) * 0.9;
         const i0 = Math.floor(tx), j0 = Math.floor(ty), fx = tx - i0, fy = ty - j0;
@@ -9256,11 +9256,11 @@ function bakeChunk21(cx, cy) {
             const a = sstep21(0.46, 0.55, W); col = mix21(col, cw, a);
             const fo = sstep21(0.36, 0.47, W) * (1 - sstep21(0.51, 0.6, W)); col = mix21(col, PALS21.foam, fo * 0.5);
         }
-        const shade = (oasis ? 0.92 + 0.16 * nm : 0.985 + 0.03 * nm) + 0.025 * (nf - 0.5), o = (by * n + bx) * 4;
+        const shade = (oasis ? 0.92 + 0.16 * nm : 0.985 + 0.03 * nm) + 0.025 * (nf - 0.5), o = ((by + 1) * (n + 2) + bx + 1) * 4;
         d[o] = Math.min(255, col[0] * shade); d[o + 1] = Math.min(255, col[1] * shade); d[o + 2] = Math.min(255, col[2] * shade); d[o + 3] = 255;
     }
     sx.putImageData(img, 0, 0);
-    const c2 = cv.getContext('2d'); c2.imageSmoothingEnabled = true; c2.imageSmoothingQuality = 'high'; c2.drawImage(small, 0, 0, CH21, CH21);
+    const c2 = cv.getContext('2d'); c2.imageSmoothingEnabled = true; c2.imageSmoothingQuality = 'high'; c2.drawImage(small, 0, 0, n + 2, n + 2, -BS21, -BS21, CH21 + 2 * BS21, CH21 + 2 * BS21);
     // fine detail: grain, tufts, ripples, pebbles
     const ox = cx * CH21, oy = cy * CH21;
     for (let i = 0; i < 700; i++) { const x = hash2(cx * 977 + i, cy, 21) * CH21, y = hash2(cx, cy * 911 + i, 22) * CH21, h = hash2(i, cx + cy, 23); c2.fillStyle = h > 0.5 ? 'rgba(255,255,230,0.035)' : 'rgba(0,0,0,0.04)'; c2.fillRect(x, y, 1 + (h * 7 | 0) % 2, 1); }
@@ -12303,10 +12303,10 @@ function fitCivInfo26(info) {
     function reliefChunk(cv, cx, cy) {
         const lv = fx(); if (lv < 1) return;
         const n = CH21 / BS21, oasis = isOasisMap20(), AMP = oasis ? RP.amp * 0.7 : RP.amp;
-        const sm = document.createElement('canvas'); sm.width = sm.height = n; const sx = sm.getContext('2d'), img = sx.createImageData(n, n), d = img.data;
-        const tn = document.createElement('canvas'); tn.width = tn.height = n; const tx = tn.getContext('2d'), timg = tx.createImageData(n, n), td = timg.data;
+        const sm = document.createElement('canvas'); sm.width = sm.height = n + 2; const sx = sm.getContext('2d'), img = sx.createImageData(n + 2, n + 2), d = img.data;
+        const tn = document.createElement('canvas'); tn.width = tn.height = n + 2; const tx = tn.getContext('2d'), timg = tx.createImageData(n + 2, n + 2), td = timg.data;
         const e = 6, flat = LZ;
-        for (let by = 0; by < n; by++) for (let bx = 0; bx < n; bx++) {
+        for (let by = -1; by <= n; by++) for (let bx = -1; bx <= n; bx++) {
             const wx = cx * CH21 + (bx + 0.5) * BS21, wy = cy * CH21 + (by + 0.5) * BS21;
             // water weight from the four nearest tiles (relief fades out over water)
             const fx0 = wx / TILE_SIZE - 0.5, fy0 = wy / TILE_SIZE - 0.5, i0 = Math.floor(fx0), j0 = Math.floor(fy0), fu = fx0 - i0, fv = fy0 - j0;
@@ -12317,7 +12317,7 @@ function fitCivInfo26(info) {
             let dl = (lam - flat) * 1.9;
             const land = 1 - clamp(W * 2.2, 0, 1);
             dl *= land * (S > 0.5 ? 0.6 : 1);
-            const g = clamp(RP.bias + dl * RP.gain, 0, 255), o = (by * n + bx) * 4;
+            const g = clamp(RP.bias + dl * RP.gain, 0, 255), o = ((by + 1) * (n + 2) + bx + 1) * 4;
             d[o] = d[o + 1] = d[o + 2] = g; d[o + 3] = 255;
             // broad colour drift: lush / dry patches
             const lush = vn21(wx * 0.0042 + 90, wy * 0.0042 + 40), dry = vn21(wx * 0.011 + 5, wy * 0.011 + 77);
@@ -12328,8 +12328,8 @@ function fitCivInfo26(info) {
         }
         sx.putImageData(img, 0, 0); tx.putImageData(timg, 0, 0);
         const c2 = cv.getContext('2d'); c2.save(); c2.imageSmoothingEnabled = true; c2.imageSmoothingQuality = 'high';
-        c2.globalCompositeOperation = 'overlay'; c2.globalAlpha = 0.95; c2.drawImage(sm, 0, 0, CH21, CH21);
-        c2.globalCompositeOperation = 'soft-light'; c2.globalAlpha = 0.9; c2.drawImage(tn, 0, 0, CH21, CH21);
+        c2.globalCompositeOperation = 'overlay'; c2.globalAlpha = 0.95; c2.drawImage(sm, 0, 0, n + 2, n + 2, -BS21, -BS21, CH21 + 2 * BS21, CH21 + 2 * BS21);
+        c2.globalCompositeOperation = 'soft-light'; c2.globalAlpha = 0.9; c2.drawImage(tn, 0, 0, n + 2, n + 2, -BS21, -BS21, CH21 + 2 * BS21, CH21 + 2 * BS21);
         c2.restore();
     }
     function decalChunk(cv, cx, cy) {
@@ -14922,7 +14922,7 @@ const swordOne = r => `<g transform="rotate(${r} 18 18)"><path d="M18 3.6 L20.4 
         for (let r = Math.max(0, tr0); r < Math.min(R, tr1); r++) for (let c = Math.max(0, tc0); c < Math.min(C, tc1); c++) { if (mapGrid[r][c] === 5) hasRock = true; if (hillG && hillG[idx(c, r)] > 0.06) hasHill = true; }
         const g = cv.getContext('2d');
         if (hasHill) {
-            const HR = 2, n = CH / HR, sm = document.createElement('canvas'); sm.width = sm.height = n; const sx = sm.getContext('2d'), im = sx.createImageData(n, n), d = im.data;
+            const HR = 2, n = CH / HR, sm = document.createElement('canvas'); sm.width = sm.height = n + 2; const sx = sm.getContext('2d'), im = sx.createImageData(n + 2, n + 2), d = im.data;
             const ss = t => t * t * (3 - 2 * t);
             const H = (wx, wy) => {   // smooth height at a world position (eased bilinear, so tile edges do not show)
                 const fx = wx / TILE_SIZE - 0.5, fy = wy / TILE_SIZE - 0.5, i0 = Math.floor(fx), j0 = Math.floor(fy), ax = ss(fx - i0), ay = ss(fy - j0);
@@ -14930,16 +14930,16 @@ const swordOne = r => `<g transform="rotate(${r} 18 18)"><path d="M18 3.6 L20.4 
                 const hv = at(i0, j0) * (1 - ax) * (1 - ay) + at(i0 + 1, j0) * ax * (1 - ay) + at(i0, j0 + 1) * (1 - ax) * ay + at(i0 + 1, j0 + 1) * ax * ay;
                 return ss(Math.max(0, Math.min(1, (hv - 0.16) / 0.5)));      // flat tops, defined slopes: a hill, not a smudge
             };
-            for (let by = 0; by < n; by++) for (let bx = 0; bx < n; bx++) {
+            for (let by = -1; by <= n; by++) for (let bx = -1; bx <= n; bx++) {
                 const wx = ox + bx * HR + 1, wy = oy + by * HR + 1, h = H(wx, wy);
                 const gx = H(wx + 14, wy) - H(wx - 14, wy), gy = H(wx, wy + 14) - H(wx, wy - 14);
                 const v = (gx + gy) * 0.7071;                                          // light comes from the north-west
-                const o = (by * n + bx) * 4; let a = 0, rr = 255, gg = 250, bb = 205;
+                const o = ((by + 1) * (n + 2) + bx + 1) * 4; let a = 0, rr = 255, gg = 250, bb = 205;
                 if (v > 0) { a = Math.min(0.4, v * 1.5); } else { rr = 12; gg = 22; bb = 6; a = Math.min(0.42, -v * 1.7); }
                 if (h > 0.08) { const lift = 0.2 * Math.min(1, h) * (0.8 + 0.4 * vn21(wx * 0.02, wy * 0.02)); if (v >= 0 && lift > a) { a = lift; rr = 255; gg = 246; bb = 175; } else if (v >= 0) { a = Math.min(0.42, a + lift * 0.4); } }
                 d[o] = rr; d[o + 1] = gg; d[o + 2] = bb; d[o + 3] = a * 255;
             }
-            sx.putImageData(im, 0, 0); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(sm, 0, 0, CH, CH);
+            sx.putImageData(im, 0, 0); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(sm, 0, 0, n + 2, n + 2, -HR, -HR, CH + 2 * HR, CH + 2 * HR);
         }
         if (!hasRock) return;
         const rk = ROCK[cur.rock] || ROCK.grey, n = CH / RES, M = 30, W = n + 2 * M;      // mask with a margin so shadows can look sideways
@@ -17912,7 +17912,7 @@ ${cloth ? '' : pole}
 // v39: river fords are drawn as shallow water over a sandy bed again (not as dirt/land with grass growing over it)
 (function () {
     let cacheFor = null, comps = [];
-    const P = 18;
+    const P = 34;
     function bake() {
         const F = window.FORD34, S = TILE_SIZE, C = MAP_COLS; comps = []; cacheFor = F;
         const seen = new Set(), has = (r, c) => r >= 0 && c >= 0 && r < MAP_ROWS && c < C && F.has(r * C + c);
@@ -17932,9 +17932,19 @@ ${cloth ? '' : pole}
             });
             lx.fillStyle = 'rgba(95,185,228,0.34)'; tiles.forEach(([r, c]) => lx.fillRect(c * S - ox, r * S - oy, S, S));
             // soft mask: the shallows fade out into the deeper water and the banks
-            mx.filter = 'blur(7px)'; mx.fillStyle = '#fff';
-            tiles.forEach(([r, c]) => { const x = c * S - ox, y = r * S - oy, i = 5, a = has(r, c - 1) ? -1 : i, b = has(r, c + 1) ? -1 : i, u = has(r - 1, c) ? -1 : i, d = has(r + 1, c) ? -1 : i; mx.fillRect(x + a, y + u, S - a - b, S - u - d); });
+            mx.filter = 'blur(12px)'; mx.fillStyle = '#fff';
+            tiles.forEach(([r, c]) => { const x = c * S - ox, y = r * S - oy, i = 9, a = has(r, c - 1) ? -2 : i, b = has(r, c + 1) ? -2 : i, u = has(r - 1, c) ? -2 : i, d = has(r + 1, c) ? -2 : i; mx.fillRect(x + a, y + u, S - a - b, S - u - d); });
             mx.filter = 'none';
+            // v48: the edge is wobbled with noise so a ford looks like a natural sandbar, not a tile-shaped rectangle
+            try {
+                const im = mx.getImageData(0, 0, W, H), dd = im.data, ss = (e0, e1, v) => { const t = Math.max(0, Math.min(1, (v - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
+                for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) {
+                    const o = (py * W + px) * 4 + 3, al = dd[o] / 255; if (al <= 0) continue;
+                    const wx = px + ox, wy = py + oy, n = (vn21(wx * 0.035, wy * 0.035) - 0.5) * 0.5 + (vn21(wx * 0.11 + 9, wy * 0.11 + 4) - 0.5) * 0.22;
+                    dd[o] = 255 * ss(0.3 + n, 0.72 + n, al);
+                }
+                mx.putImageData(im, 0, 0);
+            } catch (e) { }
             lx.globalCompositeOperation = 'destination-in'; lx.drawImage(M, 0, 0);
             comps.push({ cv: L, x: ox, y: oy, r0, r1, c0, c1, tiles });
         }
@@ -22098,11 +22108,15 @@ kbd{border-radius:5px!important;border:1px solid var(--g47-lo)!important;backgro
                 const g = cv.getContext('2d'), k = cv.width / 480, R = (a, b) => hash2(cx * 131 + a, cy * 97 + b, 48);
                 g.save(); g.scale(k, k);
                 g.globalCompositeOperation = 'soft-light';
-                for (let i = 0; i < 7; i++) {
-                    const x = R(i, 1) * 480, y = R(i, 2) * 480, r = 60 + R(i, 3) * 110, light = R(i, 4) > 0.45;
-                    const gr = g.createRadialGradient(x, y, 0, x, y, r);
-                    gr.addColorStop(0, light ? 'rgba(255,236,120,.34)' : 'rgba(10,60,30,.32)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
-                    g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+                for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {   // patches of the neighbouring chunks spill over, so no seams
+                    const RN = (a, b) => hash2((cx + dx) * 131 + a, (cy + dy) * 97 + b, 48);
+                    for (let i = 0; i < 7; i++) {
+                        const x = RN(i, 1) * 480 + dx * 480, y = RN(i, 2) * 480 + dy * 480, r = 60 + RN(i, 3) * 110, light = RN(i, 4) > 0.45;
+                        if (x + r < 0 || y + r < 0 || x - r > 480 || y - r > 480) continue;
+                        const gr = g.createRadialGradient(x, y, 0, x, y, r);
+                        gr.addColorStop(0, light ? 'rgba(255,236,120,.34)' : 'rgba(10,60,30,.32)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+                        g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+                    }
                 }
                 g.globalCompositeOperation = 'source-over';
                 for (let i = 0; i < 5; i++) {   // fern clumps

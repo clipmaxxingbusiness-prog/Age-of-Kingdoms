@@ -166,11 +166,15 @@
                 const g = cv.getContext('2d'), k = cv.width / 480, R = (a, b) => hash2(cx * 131 + a, cy * 97 + b, 48);
                 g.save(); g.scale(k, k);
                 g.globalCompositeOperation = 'soft-light';
-                for (let i = 0; i < 7; i++) {
-                    const x = R(i, 1) * 480, y = R(i, 2) * 480, r = 60 + R(i, 3) * 110, light = R(i, 4) > 0.45;
-                    const gr = g.createRadialGradient(x, y, 0, x, y, r);
-                    gr.addColorStop(0, light ? 'rgba(255,236,120,.34)' : 'rgba(10,60,30,.32)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
-                    g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+                for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {   // patches of the neighbouring chunks spill over, so no seams
+                    const RN = (a, b) => hash2((cx + dx) * 131 + a, (cy + dy) * 97 + b, 48);
+                    for (let i = 0; i < 7; i++) {
+                        const x = RN(i, 1) * 480 + dx * 480, y = RN(i, 2) * 480 + dy * 480, r = 60 + RN(i, 3) * 110, light = RN(i, 4) > 0.45;
+                        if (x + r < 0 || y + r < 0 || x - r > 480 || y - r > 480) continue;
+                        const gr = g.createRadialGradient(x, y, 0, x, y, r);
+                        gr.addColorStop(0, light ? 'rgba(255,236,120,.34)' : 'rgba(10,60,30,.32)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+                        g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+                    }
                 }
                 g.globalCompositeOperation = 'source-over';
                 for (let i = 0; i < 5; i++) {   // fern clumps

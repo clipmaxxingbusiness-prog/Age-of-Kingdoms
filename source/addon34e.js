@@ -1,7 +1,7 @@
 // v39: river fords are drawn as shallow water over a sandy bed again (not as dirt/land with grass growing over it)
 (function () {
     let cacheFor = null, comps = [];
-    const P = 18;
+    const P = 34;
     function bake() {
         const F = window.FORD34, S = TILE_SIZE, C = MAP_COLS; comps = []; cacheFor = F;
         const seen = new Set(), has = (r, c) => r >= 0 && c >= 0 && r < MAP_ROWS && c < C && F.has(r * C + c);
@@ -21,9 +21,19 @@
             });
             lx.fillStyle = 'rgba(95,185,228,0.34)'; tiles.forEach(([r, c]) => lx.fillRect(c * S - ox, r * S - oy, S, S));
             // soft mask: the shallows fade out into the deeper water and the banks
-            mx.filter = 'blur(7px)'; mx.fillStyle = '#fff';
-            tiles.forEach(([r, c]) => { const x = c * S - ox, y = r * S - oy, i = 5, a = has(r, c - 1) ? -1 : i, b = has(r, c + 1) ? -1 : i, u = has(r - 1, c) ? -1 : i, d = has(r + 1, c) ? -1 : i; mx.fillRect(x + a, y + u, S - a - b, S - u - d); });
+            mx.filter = 'blur(12px)'; mx.fillStyle = '#fff';
+            tiles.forEach(([r, c]) => { const x = c * S - ox, y = r * S - oy, i = 9, a = has(r, c - 1) ? -2 : i, b = has(r, c + 1) ? -2 : i, u = has(r - 1, c) ? -2 : i, d = has(r + 1, c) ? -2 : i; mx.fillRect(x + a, y + u, S - a - b, S - u - d); });
             mx.filter = 'none';
+            // v48: the edge is wobbled with noise so a ford looks like a natural sandbar, not a tile-shaped rectangle
+            try {
+                const im = mx.getImageData(0, 0, W, H), dd = im.data, ss = (e0, e1, v) => { const t = Math.max(0, Math.min(1, (v - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
+                for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) {
+                    const o = (py * W + px) * 4 + 3, al = dd[o] / 255; if (al <= 0) continue;
+                    const wx = px + ox, wy = py + oy, n = (vn21(wx * 0.035, wy * 0.035) - 0.5) * 0.5 + (vn21(wx * 0.11 + 9, wy * 0.11 + 4) - 0.5) * 0.22;
+                    dd[o] = 255 * ss(0.3 + n, 0.72 + n, al);
+                }
+                mx.putImageData(im, 0, 0);
+            } catch (e) { }
             lx.globalCompositeOperation = 'destination-in'; lx.drawImage(M, 0, 0);
             comps.push({ cv: L, x: ox, y: oy, r0, r1, c0, c1, tiles });
         }

@@ -302,7 +302,7 @@
         for (let r = Math.max(0, tr0); r < Math.min(R, tr1); r++) for (let c = Math.max(0, tc0); c < Math.min(C, tc1); c++) { if (mapGrid[r][c] === 5) hasRock = true; if (hillG && hillG[idx(c, r)] > 0.06) hasHill = true; }
         const g = cv.getContext('2d');
         if (hasHill) {
-            const HR = 2, n = CH / HR, sm = document.createElement('canvas'); sm.width = sm.height = n; const sx = sm.getContext('2d'), im = sx.createImageData(n, n), d = im.data;
+            const HR = 2, n = CH / HR, sm = document.createElement('canvas'); sm.width = sm.height = n + 2; const sx = sm.getContext('2d'), im = sx.createImageData(n + 2, n + 2), d = im.data;
             const ss = t => t * t * (3 - 2 * t);
             const H = (wx, wy) => {   // smooth height at a world position (eased bilinear, so tile edges do not show)
                 const fx = wx / TILE_SIZE - 0.5, fy = wy / TILE_SIZE - 0.5, i0 = Math.floor(fx), j0 = Math.floor(fy), ax = ss(fx - i0), ay = ss(fy - j0);
@@ -310,16 +310,16 @@
                 const hv = at(i0, j0) * (1 - ax) * (1 - ay) + at(i0 + 1, j0) * ax * (1 - ay) + at(i0, j0 + 1) * (1 - ax) * ay + at(i0 + 1, j0 + 1) * ax * ay;
                 return ss(Math.max(0, Math.min(1, (hv - 0.16) / 0.5)));      // flat tops, defined slopes: a hill, not a smudge
             };
-            for (let by = 0; by < n; by++) for (let bx = 0; bx < n; bx++) {
+            for (let by = -1; by <= n; by++) for (let bx = -1; bx <= n; bx++) {
                 const wx = ox + bx * HR + 1, wy = oy + by * HR + 1, h = H(wx, wy);
                 const gx = H(wx + 14, wy) - H(wx - 14, wy), gy = H(wx, wy + 14) - H(wx, wy - 14);
                 const v = (gx + gy) * 0.7071;                                          // light comes from the north-west
-                const o = (by * n + bx) * 4; let a = 0, rr = 255, gg = 250, bb = 205;
+                const o = ((by + 1) * (n + 2) + bx + 1) * 4; let a = 0, rr = 255, gg = 250, bb = 205;
                 if (v > 0) { a = Math.min(0.4, v * 1.5); } else { rr = 12; gg = 22; bb = 6; a = Math.min(0.42, -v * 1.7); }
                 if (h > 0.08) { const lift = 0.2 * Math.min(1, h) * (0.8 + 0.4 * vn21(wx * 0.02, wy * 0.02)); if (v >= 0 && lift > a) { a = lift; rr = 255; gg = 246; bb = 175; } else if (v >= 0) { a = Math.min(0.42, a + lift * 0.4); } }
                 d[o] = rr; d[o + 1] = gg; d[o + 2] = bb; d[o + 3] = a * 255;
             }
-            sx.putImageData(im, 0, 0); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(sm, 0, 0, CH, CH);
+            sx.putImageData(im, 0, 0); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(sm, 0, 0, n + 2, n + 2, -HR, -HR, CH + 2 * HR, CH + 2 * HR);
         }
         if (!hasRock) return;
         const rk = ROCK[cur.rock] || ROCK.grey, n = CH / RES, M = 30, W = n + 2 * M;      // mask with a margin so shadows can look sideways
