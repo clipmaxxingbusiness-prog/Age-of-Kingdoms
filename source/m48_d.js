@@ -1,7 +1,7 @@
 
     // ------------------------------------------------------------------ siege engines and war elephants in the same sketch style
-    const DS = { W: 320, H: 280, PX: 3.0, OX: 160, OY: 204 };           // siege
-    const DE = { W: 360, H: 340, PX: 2.8, OX: 180, OY: 262 };           // elephants
+    const DS = scaleD({ W: 320, H: 280, PX: 3.0, OX: 160, OY: 204 });           // siege
+    const DE = scaleD({ W: 360, H: 340, PX: 2.8, OX: 180, OY: 262 });           // elephants
     const WOOD = '#9a7040', WOOD_D = '#5a3d20', WOOD_L = '#c09860', IRON = '#6c7680', IRON_L = '#a8b2bc', ROPE = '#c8b27a';
     const rr = (g, x, y, w, h, f, grain) => {
         g.fillStyle = f; g.fillRect(x, y, w, h);

@@ -68,7 +68,7 @@
             }
         }
         // ---- 3. wet edge: darker, glossier ground right at the waterline
-        for (let j = tr0; j < tr0 + n; j++) for (let i = tc0; i < tc0 + n; i++) {
+        for (let j = tr0 - 2; j < tr0 + n + 2; j++) for (let i = tc0 - 2; i < tc0 + n + 2; i++) {   // v49: a two-tile ring, so the effect is not cut off at the chunk edge
             if (i < 1 || j < 1 || i >= MAP_COLS - 1 || j >= MAP_ROWS - 1 || mapGrid[j][i] !== T.WATER) continue;
             for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const t2 = mapGrid[j + dy][i + dx]; if (t2 === T.WATER || t2 === 5) continue; const x = (i + dx * 0.5 + 0.5) * TILE_SIZE - ox, y = (j + dy * 0.5 + 0.5) * TILE_SIZE - oy; const gr = g.createRadialGradient(x, y, 2, x, y, TILE_SIZE * 0.8); gr.addColorStop(0, 'rgba(20,40,40,0.12)'); gr.addColorStop(1, 'rgba(20,40,40,0)'); g.fillStyle = gr; g.fillRect(x - TILE_SIZE, y - TILE_SIZE, TILE_SIZE * 2, TILE_SIZE * 2); }
         }

@@ -40,3 +40,11 @@ h = _pad(h, "function bakeChunk21(cx, cy) {", ['small'], None, None, _L, _LN, _O
 h = _pad(h, "function reliefChunk(cv, cx, cy) {", ['sm', 'tn'], None, None, _L, _LN, _O, _ON,
          ["c2.drawImage(sm, 0, 0, CH21, CH21);", "c2.drawImage(tn, 0, 0, CH21, CH21);"],
          ["c2.drawImage(sm, 0, 0, n + 2, n + 2, -BS21, -BS21, CH21 + 2 * BS21, CH21 + 2 * BS21);", "c2.drawImage(tn, 0, 0, n + 2, n + 2, -BS21, -BS21, CH21 + 2 * BS21, CH21 + 2 * BS21);"])
+
+# 6. v49: the ground-block cache keeps the blocks in use, drops only the oldest ones, and gives their graphics memory back at once
+_e = "if (tcache21.size > 70) tcache21.clear();"
+assert h.count(_e) == 1, 'tcache cap'
+h = h.replace(_e, "if (tcache21.size > 84) { let n = tcache21.size - 60; for (const [k, v] of tcache21) { if (n-- <= 0) break; try { v.width = v.height = 0; } catch (e) { } tcache21.delete(k); } }")
+_g = "let ch = tcache21.get(k); if (!ch) { ch = bakeChunk21(cx, cy); tcache21.set(k, ch); }"
+assert h.count(_g) == 1, 'tcache get'
+h = h.replace(_g, "let ch = tcache21.get(k); if (!ch) { ch = bakeChunk21(cx, cy); tcache21.set(k, ch); } else { tcache21.delete(k); tcache21.set(k, ch); }")

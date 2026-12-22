@@ -1,8 +1,13 @@
 
     // ------------------------------------------------------------------ baking
     const SPR48 = new Map();
-    const DF = { W: 208, H: 232, PX: 3.1, OX: 104, OY: 178, S: 0.074, FY: 10.6 };
-    const DR = { W: 336, H: 300, PX: 2.9, OX: 150, OY: 222, S: 0.088 };
+    // v49: on small computers (Chromebooks, phones, 4 GB or less) the sprites are baked smaller, so a long game cannot run the graphics memory out
+    const Q48 = (() => { try { const q = localStorage.getItem('aok49_q'); if (q === 'high') return 1; if (q === 'low') return 0.62; } catch (e) { } const ua = navigator.userAgent || ''; return ((navigator.deviceMemory || 8) <= 4 || /CrOS|Android|Mobile|iPhone|iPad/.test(ua) || (navigator.hardwareConcurrency || 8) <= 4) ? 0.62 : 1; })();
+    window.Q48 = Q48;
+    const scaleD = D => { D.W = Math.round(D.W * Q48); D.H = Math.round(D.H * Q48); D.PX *= Q48; D.OX *= Q48; D.OY *= Q48; return D; };
+    const DF = scaleD({ W: 208, H: 232, PX: 3.1, OX: 104, OY: 178, S: 0.074, FY: 10.6 });
+    const DR = scaleD({ W: 336, H: 300, PX: 2.9, OX: 150, OY: 222, S: 0.088 });
+    const SPR_CAP = Q48 < 1 ? 360 : 700;
     function rngS(seed) { let s = seed >>> 0 || 1; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; }
     function hashS(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
     const DIRS = [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1], [-1, 1], [1, -1]];
@@ -25,21 +30,24 @@
         const s2 = document.createElement('canvas'); s2.width = W; s2.height = H; const sc = s2.getContext('2d');
         sc.drawImage(cv, 0, 0); sc.globalCompositeOperation = 'destination-out'; sc.drawImage(cv, -1.1 * D.PX * .5, -1.1 * D.PX * .5); sc.globalCompositeOperation = 'source-in'; sc.fillStyle = 'rgba(10,6,30,0.34)'; sc.fillRect(0, 0, W, H);
         o.drawImage(s2, 0, 0); o.globalCompositeOperation = 'source-over';
+        e.width = e.height = 0; s2.width = s2.height = 0; cv.width = cv.height = 0;   // v49: give the graphics memory back right away
         return out;
     }
     function mk(D) { const cv = document.createElement('canvas'); cv.width = D.W; cv.height = D.H; const g = cv.getContext('2d'); g.setTransform(D.PX, 0, 0, D.PX, D.OX, D.OY); return [cv, g]; }
     function sig(s) { return [s.helm, s.helmCol, s.shield, s.wpn, s.torso && s.torso.type, s.torso && s.torso.col, s.legCol, s.legs, s.long, s.skirt, s.skirtCol, s.faceOpts && s.faceOpts.beard, s.faceOpts && s.faceOpts.female, s.surcoat, s.cross, s.cloakBack, s.sash, s.quiver, s.backBundle, s.pauldron, s.waistBand, s.sk].join('|'); }
-    function putSprite(spr, D) { ctx.imageSmoothingEnabled = true; ctx.drawImage(spr, -D.OX / D.PX, -D.OY / D.PX, D.W / D.PX, D.H / D.PX); }
+    function putSprite(spr, D) { if (!spr.width) return; ctx.imageSmoothingEnabled = true; ctx.drawImage(spr, -D.OX / D.PX, -D.OY / D.PX, D.W / D.PX, D.H / D.PX); }
     function cacheGet(key, make) {
-        let s = SPR48.get(key); if (s) return s;
-        s = make(); if (SPR48.size > 1000) SPR48.delete(SPR48.keys().next().value); SPR48.set(key, s); return s;
+        let s = SPR48.get(key); if (s && s.width) { SPR48.delete(key); SPR48.set(key, s); return s; }   // (re-inserted = most recently used)
+        s = make();
+        if (SPR48.size > SPR_CAP) { let n = SPR48.size - Math.round(SPR_CAP * 0.8); for (const [k, v] of SPR48) { if (n-- <= 0) break; try { v.width = v.height = 0; } catch (e) { } SPR48.delete(k); } }   // v49: drop the oldest 140 and free their memory
+        SPR48.set(key, s); return s;
     }
     window.SPR48 = SPR48;
 
     function poseOf(moving, attacking, working, ph, t, ib) {
         const P = { mv: false, ph: 0, bob: 0, atk: -1 };
         let fk;
-        if (moving) { const pk = Math.round(((ph % 6.2832) + 6.2832) % 6.2832 / 6.2832 * 8) % 8; P.mv = true; P.ph = pk * 6.2832 / 8; P.bob = -Math.abs(Math.sin(P.ph)) * 10; fk = 'm' + pk; }
+        if (moving) { const pk = Math.round(((ph % 6.2832) + 6.2832) % 6.2832 / 6.2832 * 8) % 8; P.mv = true; P.ph = pk * 6.2832 / 8; P.bob = -Math.abs(Math.sin(P.ph)) * 15; fk = 'm' + pk; }
         else if (attacking || working) { const tk = Math.floor(t * 9 + ib * 3) % 8; P.atk = tk / 8; P.bob = 0; fk = 'a' + tk; }
         else { const tk = Math.floor(t * 1.4 + ib) % 2; P.bob = tk ? -4 : 0; fk = 'i' + tk; }
         return [P, fk];

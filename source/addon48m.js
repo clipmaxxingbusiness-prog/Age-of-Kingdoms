@@ -208,7 +208,7 @@ const rnd=rng(7);
     }
     function figure48(s, P, rider) {
         const sk = s.sk, T = s.torso || { type: 'cloth', col: '#8a6a44' }, hipY = -262, stance = s.stance || 30;
-        const sw = P.mv ? Math.sin(P.ph) : 0, liftL = Math.max(0, sw) * 26, liftR = Math.max(0, -sw) * 26;
+        const sw = P.mv ? Math.sin(P.ph) : 0, liftL = Math.max(0, sw) * 56, liftR = Math.max(0, -sw) * 56;   // v49: bigger steps
         const bobY = P.bob || 0, k = P.atk >= 0 ? P.atk : -1, atkS = k >= 0 ? Math.sin(k * 6.2832 - 1.57) * .5 + .5 : 0;   // 0..1 swing
         const wc = weaponClass(s.wpn);
         c.save();
@@ -218,8 +218,8 @@ const rnd=rng(7);
         if (s.backBundle) { c.save(); c.translate(-62, -330 + bobY); c.rotate(-.2); const bc = s.backBundle; if (bc === 'wood') { for (let i = 0; i < 4; i++) limb([-12 + i * 9, 50], [-30 + i * 9, -70], 18, 16, i % 2 ? '#7a4a22' : '#946033'); } else { curve([[-50, -50], [48, -50], [58, 40], [-8, 70], [-58, 40]], bc === 'gold' ? '#e0b72a' : bc === 'stone' ? '#8b95a0' : '#c9a45a', { a: 24, b: -36 }); c.fillStyle = 'rgba(255,255,255,.25)'; c.fillRect(-20, -30, 20, 8); } c.restore(); }
         // ---- legs
         if (!rider) {
-            const L1 = [-stance * .8, hipY + bobY * .4], L2 = [-stance - 6 - sw * 4, -140 - liftL * .55 + bobY * .3], L3 = [-stance - 8, -22 - liftL];
-            const R1 = [stance * .8, hipY + bobY * .4], R2 = [stance + 8 - sw * 4, -140 - liftR * .55 + bobY * .3], R3 = [stance + 12, -22 - liftR];
+            const L1 = [-stance * .8, hipY + bobY * .4], L2 = [-stance - 6 - sw * 9, -140 - liftL * .55 + bobY * .3], L3 = [-stance - 8 + sw * 6, -22 - liftL];
+            const R1 = [stance * .8, hipY + bobY * .4], R2 = [stance + 8 - sw * 9, -140 - liftR * .55 + bobY * .3], R3 = [stance + 12 + sw * 6, -22 - liftR];
             const lcol = s.legs === 'bare' || s.legs === 'greaves' ? sk : s.legCol;
             for (const [A, B, C] of [[L1, L2, L3], [R1, R2, R3]]) { limb(A, B, 46, 34, lcol); limb(B, C, 34, 22, lcol); }
             if (s.legs === 'greaves') { const g = s.greave || '#c89a4a'; for (const [B, C] of [[L2, L3], [R2, R3]]) { limb([B[0], B[1] + 8], [C[0], C[1] - 10], 34, 24, g); ell(B[0], B[1], 19, 15, g, {}); } }
@@ -234,7 +234,11 @@ const rnd=rng(7);
         }
         // ---- skirt / robe layer between legs and torso
         c.save(); c.translate(0, bobY * .5);
-        if (s.long) { const hem = rider ? -60 : -34; poly([[-46, -286], [46, -286], [s.long + 10, hem], [-s.long - 10, hem]], s.longCol || T.col, {}); folds(0, -280, hem, 90, 6, .22); if (s.longTrim) { c.fillStyle = s.longTrim; c.fillRect(-s.long - 10, hem - 14, 2 * s.long + 20, 14); } }
+        if (s.long) {   // v49: the hem swings with the stride, and sits a little higher so the boots show
+            const hem = rider ? -60 : -46, hl = rider ? hem : hem - liftL * .62, hr = rider ? hem : hem - liftR * .62, sx = rider ? 0 : sw * 7, xl = -s.long - 10 + sx, xr = s.long + 10 + sx, hm = rider ? hem : hem - Math.max(liftL, liftR) * .18 + 6;
+            poly([[-46, -286], [46, -286], [xr, hr], [sx, hm], [xl, hl]], s.longCol || T.col, {}); folds(0, -280, hem, 90, 6, .22);
+            if (s.longTrim) { poly([[xl, hl - 14], [sx, hm - 14], [xr, hr - 14], [xr, hr], [sx, hm], [xl, hl]], s.longTrim, {}); }
+        }
         if (s.skirt === 'kilt') { poly([[-44, -284], [44, -284], [50, -190], [-50, -190]], s.skirtCol, {}); c.strokeStyle = 'rgba(0,0,0,.3)'; c.lineWidth = 2; for (let x = -38; x < 46; x += 14) { c.beginPath(); c.moveTo(x, -284); c.lineTo(x * 1.1, -190); c.stroke(); } c.fillStyle = s.skirtStripe || 'rgba(200,50,40,.7)'; for (let x = -34; x < 46; x += 22) c.fillRect(x, -284, 5, 94); }
         else if (s.skirt === 'fur') { poly([[-44, -284], [44, -284], [50, -196], [-50, -196]], '#6b4a2b', {}); c.fillStyle = '#8a6238'; for (let i = -46; i < 50; i += 10) { poly([[i, -202], [i + 9, -202], [i + 4, -176]], '#8a6238', { w: 1.5 }); } }
         else if (s.skirt === 'loin') { poly([[-34, -284], [34, -284], [26, -170], [0, -150], [-26, -170]], s.skirtCol, {}); c.fillStyle = '#e8d089'; c.fillRect(-34, -284, 68, 10); }
@@ -374,8 +378,13 @@ const rnd=rng(7);
 
     // ------------------------------------------------------------------ baking
     const SPR48 = new Map();
-    const DF = { W: 208, H: 232, PX: 3.1, OX: 104, OY: 178, S: 0.074, FY: 10.6 };
-    const DR = { W: 336, H: 300, PX: 2.9, OX: 150, OY: 222, S: 0.088 };
+    // v49: on small computers (Chromebooks, phones, 4 GB or less) the sprites are baked smaller, so a long game cannot run the graphics memory out
+    const Q48 = (() => { try { const q = localStorage.getItem('aok49_q'); if (q === 'high') return 1; if (q === 'low') return 0.62; } catch (e) { } const ua = navigator.userAgent || ''; return ((navigator.deviceMemory || 8) <= 4 || /CrOS|Android|Mobile|iPhone|iPad/.test(ua) || (navigator.hardwareConcurrency || 8) <= 4) ? 0.62 : 1; })();
+    window.Q48 = Q48;
+    const scaleD = D => { D.W = Math.round(D.W * Q48); D.H = Math.round(D.H * Q48); D.PX *= Q48; D.OX *= Q48; D.OY *= Q48; return D; };
+    const DF = scaleD({ W: 208, H: 232, PX: 3.1, OX: 104, OY: 178, S: 0.074, FY: 10.6 });
+    const DR = scaleD({ W: 336, H: 300, PX: 2.9, OX: 150, OY: 222, S: 0.088 });
+    const SPR_CAP = Q48 < 1 ? 360 : 700;
     function rngS(seed) { let s = seed >>> 0 || 1; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; }
     function hashS(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
     const DIRS = [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1], [-1, 1], [1, -1]];
@@ -398,21 +407,24 @@ const rnd=rng(7);
         const s2 = document.createElement('canvas'); s2.width = W; s2.height = H; const sc = s2.getContext('2d');
         sc.drawImage(cv, 0, 0); sc.globalCompositeOperation = 'destination-out'; sc.drawImage(cv, -1.1 * D.PX * .5, -1.1 * D.PX * .5); sc.globalCompositeOperation = 'source-in'; sc.fillStyle = 'rgba(10,6,30,0.34)'; sc.fillRect(0, 0, W, H);
         o.drawImage(s2, 0, 0); o.globalCompositeOperation = 'source-over';
+        e.width = e.height = 0; s2.width = s2.height = 0; cv.width = cv.height = 0;   // v49: give the graphics memory back right away
         return out;
     }
     function mk(D) { const cv = document.createElement('canvas'); cv.width = D.W; cv.height = D.H; const g = cv.getContext('2d'); g.setTransform(D.PX, 0, 0, D.PX, D.OX, D.OY); return [cv, g]; }
     function sig(s) { return [s.helm, s.helmCol, s.shield, s.wpn, s.torso && s.torso.type, s.torso && s.torso.col, s.legCol, s.legs, s.long, s.skirt, s.skirtCol, s.faceOpts && s.faceOpts.beard, s.faceOpts && s.faceOpts.female, s.surcoat, s.cross, s.cloakBack, s.sash, s.quiver, s.backBundle, s.pauldron, s.waistBand, s.sk].join('|'); }
-    function putSprite(spr, D) { ctx.imageSmoothingEnabled = true; ctx.drawImage(spr, -D.OX / D.PX, -D.OY / D.PX, D.W / D.PX, D.H / D.PX); }
+    function putSprite(spr, D) { if (!spr.width) return; ctx.imageSmoothingEnabled = true; ctx.drawImage(spr, -D.OX / D.PX, -D.OY / D.PX, D.W / D.PX, D.H / D.PX); }
     function cacheGet(key, make) {
-        let s = SPR48.get(key); if (s) return s;
-        s = make(); if (SPR48.size > 1000) SPR48.delete(SPR48.keys().next().value); SPR48.set(key, s); return s;
+        let s = SPR48.get(key); if (s && s.width) { SPR48.delete(key); SPR48.set(key, s); return s; }   // (re-inserted = most recently used)
+        s = make();
+        if (SPR48.size > SPR_CAP) { let n = SPR48.size - Math.round(SPR_CAP * 0.8); for (const [k, v] of SPR48) { if (n-- <= 0) break; try { v.width = v.height = 0; } catch (e) { } SPR48.delete(k); } }   // v49: drop the oldest 140 and free their memory
+        SPR48.set(key, s); return s;
     }
     window.SPR48 = SPR48;
 
     function poseOf(moving, attacking, working, ph, t, ib) {
         const P = { mv: false, ph: 0, bob: 0, atk: -1 };
         let fk;
-        if (moving) { const pk = Math.round(((ph % 6.2832) + 6.2832) % 6.2832 / 6.2832 * 8) % 8; P.mv = true; P.ph = pk * 6.2832 / 8; P.bob = -Math.abs(Math.sin(P.ph)) * 10; fk = 'm' + pk; }
+        if (moving) { const pk = Math.round(((ph % 6.2832) + 6.2832) % 6.2832 / 6.2832 * 8) % 8; P.mv = true; P.ph = pk * 6.2832 / 8; P.bob = -Math.abs(Math.sin(P.ph)) * 15; fk = 'm' + pk; }
         else if (attacking || working) { const tk = Math.floor(t * 9 + ib * 3) % 8; P.atk = tk / 8; P.bob = 0; fk = 'a' + tk; }
         else { const tk = Math.floor(t * 1.4 + ib) % 2; P.bob = tk ? -4 : 0; fk = 'i' + tk; }
         return [P, fk];
@@ -478,8 +490,8 @@ const rnd=rng(7);
     window.UNITH48 = 1.3;
 
     // ------------------------------------------------------------------ siege engines and war elephants in the same sketch style
-    const DS = { W: 320, H: 280, PX: 3.0, OX: 160, OY: 204 };           // siege
-    const DE = { W: 360, H: 340, PX: 2.8, OX: 180, OY: 262 };           // elephants
+    const DS = scaleD({ W: 320, H: 280, PX: 3.0, OX: 160, OY: 204 });           // siege
+    const DE = scaleD({ W: 360, H: 340, PX: 2.8, OX: 180, OY: 262 });           // elephants
     const WOOD = '#9a7040', WOOD_D = '#5a3d20', WOOD_L = '#c09860', IRON = '#6c7680', IRON_L = '#a8b2bc', ROPE = '#c8b27a';
     const rr = (g, x, y, w, h, f, grain) => {
         g.fillStyle = f; g.fillRect(x, y, w, h);

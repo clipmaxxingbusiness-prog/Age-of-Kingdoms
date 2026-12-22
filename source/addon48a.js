@@ -178,7 +178,7 @@
                 }
                 g.globalCompositeOperation = 'source-over';
                 for (let i = 0; i < 5; i++) {   // fern clumps
-                    const x = 20 + R(i, 11) * 440, y = 20 + R(i, 12) * 440, n = 5 + Math.floor(R(i, 13) * 4), sc = 0.9 + R(i, 14) * 0.7;
+                    const x = 40 + R(i, 11) * 400, y = 40 + R(i, 12) * 400, n = 5 + Math.floor(R(i, 13) * 4), sc = 0.9 + R(i, 14) * 0.7;
                     for (let j = 0; j < n; j++) {
                         const a = -Math.PI / 2 + (j - (n - 1) / 2) * 0.42, len = (11 + R(i, 20 + j) * 7) * sc;
                         g.strokeStyle = j % 2 ? 'rgba(54,112,36,.85)' : 'rgba(86,150,50,.85)'; g.lineWidth = 2.2 * sc; g.lineCap = 'round';

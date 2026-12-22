@@ -10,7 +10,7 @@
     }
     function figure48(s, P, rider) {
         const sk = s.sk, T = s.torso || { type: 'cloth', col: '#8a6a44' }, hipY = -262, stance = s.stance || 30;
-        const sw = P.mv ? Math.sin(P.ph) : 0, liftL = Math.max(0, sw) * 26, liftR = Math.max(0, -sw) * 26;
+        const sw = P.mv ? Math.sin(P.ph) : 0, liftL = Math.max(0, sw) * 56, liftR = Math.max(0, -sw) * 56;   // v49: bigger steps
         const bobY = P.bob || 0, k = P.atk >= 0 ? P.atk : -1, atkS = k >= 0 ? Math.sin(k * 6.2832 - 1.57) * .5 + .5 : 0;   // 0..1 swing
         const wc = weaponClass(s.wpn);
         c.save();
@@ -20,8 +20,8 @@
         if (s.backBundle) { c.save(); c.translate(-62, -330 + bobY); c.rotate(-.2); const bc = s.backBundle; if (bc === 'wood') { for (let i = 0; i < 4; i++) limb([-12 + i * 9, 50], [-30 + i * 9, -70], 18, 16, i % 2 ? '#7a4a22' : '#946033'); } else { curve([[-50, -50], [48, -50], [58, 40], [-8, 70], [-58, 40]], bc === 'gold' ? '#e0b72a' : bc === 'stone' ? '#8b95a0' : '#c9a45a', { a: 24, b: -36 }); c.fillStyle = 'rgba(255,255,255,.25)'; c.fillRect(-20, -30, 20, 8); } c.restore(); }
         // ---- legs
         if (!rider) {
-            const L1 = [-stance * .8, hipY + bobY * .4], L2 = [-stance - 6 - sw * 4, -140 - liftL * .55 + bobY * .3], L3 = [-stance - 8, -22 - liftL];
-            const R1 = [stance * .8, hipY + bobY * .4], R2 = [stance + 8 - sw * 4, -140 - liftR * .55 + bobY * .3], R3 = [stance + 12, -22 - liftR];
+            const L1 = [-stance * .8, hipY + bobY * .4], L2 = [-stance - 6 - sw * 9, -140 - liftL * .55 + bobY * .3], L3 = [-stance - 8 + sw * 6, -22 - liftL];
+            const R1 = [stance * .8, hipY + bobY * .4], R2 = [stance + 8 - sw * 9, -140 - liftR * .55 + bobY * .3], R3 = [stance + 12 + sw * 6, -22 - liftR];
             const lcol = s.legs === 'bare' || s.legs === 'greaves' ? sk : s.legCol;
             for (const [A, B, C] of [[L1, L2, L3], [R1, R2, R3]]) { limb(A, B, 46, 34, lcol); limb(B, C, 34, 22, lcol); }
             if (s.legs === 'greaves') { const g = s.greave || '#c89a4a'; for (const [B, C] of [[L2, L3], [R2, R3]]) { limb([B[0], B[1] + 8], [C[0], C[1] - 10], 34, 24, g); ell(B[0], B[1], 19, 15, g, {}); } }
@@ -36,7 +36,11 @@
         }
         // ---- skirt / robe layer between legs and torso
         c.save(); c.translate(0, bobY * .5);
-        if (s.long) { const hem = rider ? -60 : -34; poly([[-46, -286], [46, -286], [s.long + 10, hem], [-s.long - 10, hem]], s.longCol || T.col, {}); folds(0, -280, hem, 90, 6, .22); if (s.longTrim) { c.fillStyle = s.longTrim; c.fillRect(-s.long - 10, hem - 14, 2 * s.long + 20, 14); } }
+        if (s.long) {   // v49: the hem swings with the stride, and sits a little higher so the boots show
+            const hem = rider ? -60 : -46, hl = rider ? hem : hem - liftL * .62, hr = rider ? hem : hem - liftR * .62, sx = rider ? 0 : sw * 7, xl = -s.long - 10 + sx, xr = s.long + 10 + sx, hm = rider ? hem : hem - Math.max(liftL, liftR) * .18 + 6;
+            poly([[-46, -286], [46, -286], [xr, hr], [sx, hm], [xl, hl]], s.longCol || T.col, {}); folds(0, -280, hem, 90, 6, .22);
+            if (s.longTrim) { poly([[xl, hl - 14], [sx, hm - 14], [xr, hr - 14], [xr, hr], [sx, hm], [xl, hl]], s.longTrim, {}); }
+        }
         if (s.skirt === 'kilt') { poly([[-44, -284], [44, -284], [50, -190], [-50, -190]], s.skirtCol, {}); c.strokeStyle = 'rgba(0,0,0,.3)'; c.lineWidth = 2; for (let x = -38; x < 46; x += 14) { c.beginPath(); c.moveTo(x, -284); c.lineTo(x * 1.1, -190); c.stroke(); } c.fillStyle = s.skirtStripe || 'rgba(200,50,40,.7)'; for (let x = -34; x < 46; x += 22) c.fillRect(x, -284, 5, 94); }
         else if (s.skirt === 'fur') { poly([[-44, -284], [44, -284], [50, -196], [-50, -196]], '#6b4a2b', {}); c.fillStyle = '#8a6238'; for (let i = -46; i < 50; i += 10) { poly([[i, -202], [i + 9, -202], [i + 4, -176]], '#8a6238', { w: 1.5 }); } }
         else if (s.skirt === 'loin') { poly([[-34, -284], [34, -284], [26, -170], [0, -150], [-26, -170]], s.skirtCol, {}); c.fillStyle = '#e8d089'; c.fillRect(-34, -284, 68, 10); }

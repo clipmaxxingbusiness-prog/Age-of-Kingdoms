@@ -7,7 +7,7 @@
 //   * Because only one browser simulates the game, the two players can never drift out of sync.
 (function () {
     'use strict';
-    const MP = window.MP38 = { role: null, live: false, link: null, ver: 1, stats: { rtt: 0, snaps: 0, bytes: 0 }, debug: false };
+    const MP = window.MP38 = { role: null, live: false, link: null, ver: 49, stats: { rtt: 0, snaps: 0, bytes: 0 }, debug: false };
     const SNAP_MS = 100, KEYFRAME_EVERY = 40;
 
     // ------------------------------------------------------------------ small helpers
@@ -63,20 +63,36 @@
         link.buffered = () => dc.bufferedAmount;
         return link;
     }
-    const ICE = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
+    const GAME_VER = '49.0';
+    // v49: several STUN servers (they also reveal strict routers), a public relay (TURN) as a last resort, and the player's own relay if they saved one
+    const STUN49 = ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478', 'stun:global.stun.twilio.com:3478'];
+    const TURN49 = [{ urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443?transport=tcp', 'turns:openrelay.metered.ca:443?transport=tcp'], username: 'openrelayproject', credential: 'openrelayproject' }];
+    function customTurn() {   // one relay per line:  turn:host:3478  username  password
+        const out = []; try { String(localStorage.getItem('aok49_turn') || '').split('\n').forEach(l => { const p = l.trim().split(/\s+/); if (p.length >= 3 && /^turns?:/i.test(p[0])) out.push({ urls: [p[0]], username: p[1], credential: p.slice(2).join(' ') }); }); } catch (e) { }
+        return out;
+    }
+    const iceCfg = () => { const mine = customTurn(); return { iceServers: [{ urls: STUN49 }].concat(mine.length ? mine : TURN49), iceCandidatePoolSize: 2 }; };
+    const candTypes = sdp => { const t = { host: 0, srflx: 0, relay: 0 }; (String(sdp || '').match(/ typ (host|srflx|relay)/g) || []).forEach(s => { t[s.slice(5)]++; }); return t; };
+    function failMsg(pc) {
+        const t = candTypes(pc && pc.localDescription && pc.localDescription.sdp);
+        const why = !t.srflx && !t.relay ? 'This computer could not reach the internet servers that help two players find each other (a VPN, school/work network or strict firewall can do that).' : 'Your two networks would not let a direct connection through (common on mobile data, school/work or some home routers).';
+        return 'The connection failed. ' + why + ' Press "Test my connection" on the multiplayer menu, or try another network (for example a phone hotspot).';
+    }
+    const rid = n => { const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', r = crypto.getRandomValues(new Uint8Array(n)); let s = ''; for (let i = 0; i < n; i++) s += A[r[i] % A.length]; return s; };
+    const wrapLink = (dc, pc) => Object.assign(wrapChannel(dc), { _pc: pc });
     function gathered(pc, ms) {
         return new Promise(res => {
             if (pc.iceGatheringState === 'complete') return res();
             const done = () => { pc.removeEventListener('icegatheringstatechange', chk); res(); };
             const chk = () => { if (pc.iceGatheringState === 'complete') done(); };
-            pc.addEventListener('icegatheringstatechange', chk); setTimeout(done, ms || 6000);
+            pc.addEventListener('icegatheringstatechange', chk); setTimeout(done, ms || 8000);
         });
     }
     // host: make the first code
     async function hostOffer() {
-        const pc = new RTCPeerConnection(ICE); MP._pc = pc;
+        const pc = new RTCPeerConnection(iceCfg()); MP._pc = pc; MP._pcs.push(pc);
         const dc = pc.createDataChannel('aok', { ordered: true });
-        const opened = new Promise((res, rej) => { dc.onopen = () => res(wrapChannel(dc)); pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed') rej(new Error('The connection failed. Both of you may be on networks that block direct connections.')); }; });
+        const opened = new Promise((res, rej) => { dc.onopen = () => res(wrapLink(dc, pc)); pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed') rej(new Error(failMsg(pc))); }; });
         await pc.setLocalDescription(await pc.createOffer()); await gathered(pc);
         return { code: await pack({ v: MP.ver, t: 'offer', sdp: pc.localDescription.sdp }), accept: async ans => { const a = await unpack(ans); if (a.t !== 'answer') throw new Error('That is the wrong kind of code. Paste the REPLY code your friend made.'); await pc.setRemoteDescription({ type: 'answer', sdp: a.sdp }); }, opened };
     }
@@ -84,13 +100,130 @@
     async function guestAnswer(code) {
         const o = await unpack(code); if (o.t !== 'offer') throw new Error('That is the wrong kind of code. Paste the code the HOST made.');
         if (o.v !== MP.ver) throw new Error('You and your friend have different game versions. Both of you need the same version.');
-        const pc = new RTCPeerConnection(ICE); MP._pc = pc;
-        const opened = new Promise((res, rej) => { pc.ondatachannel = ev => { const dc = ev.channel; if (dc.readyState === 'open') res(wrapChannel(dc)); else dc.onopen = () => res(wrapChannel(dc)); }; pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed') rej(new Error('The connection failed. Both of you may be on networks that block direct connections.')); }; });
+        const pc = new RTCPeerConnection(iceCfg()); MP._pc = pc; MP._pcs.push(pc);
+        const opened = new Promise((res, rej) => { pc.ondatachannel = ev => { const dc = ev.channel; if (dc.readyState === 'open') res(wrapLink(dc, pc)); else dc.onopen = () => res(wrapLink(dc, pc)); }; pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed') rej(new Error(failMsg(pc))); }; });
         await pc.setRemoteDescription({ type: 'offer', sdp: o.sdp });
         await pc.setLocalDescription(await pc.createAnswer()); await gathered(pc);
         return { code: await pack({ v: MP.ver, t: 'answer', sdp: pc.localDescription.sdp }), opened };
     }
     MP._hostOffer = hostOffer; MP._guestAnswer = guestAnswer;
+
+
+    // ------------------------------------------------------------------ v49: ROOM CODES (a short code instead of two long ones) + connection test
+    // The free public PeerJS matchmaking server only passes the little "hello, here is how to reach me" notes between the two browsers;
+    // the game itself still flows straight between the players. If that server is unreachable, the long codes below still work.
+    const SIG_HOST = '0.peerjs.com';
+    class Sig {
+        constructor(id) { this.id = id; this.tok = rid(12); this.ws = null; this.closed = false; this.onmsg = null; this.tries = 0; this.hb = null; }
+        open() {
+            return new Promise((res, rej) => {
+                let first = true; const fail = e => { if (first) { first = false; rej(e); } };
+                const go = () => {
+                    let ws; try { ws = new WebSocket('wss://' + (window.SIGHOST49 || SIG_HOST) + '/peerjs?key=peerjs&id=' + encodeURIComponent(this.id) + '&token=' + this.tok); } catch (e) { fail(e); return; }
+                    this.ws = ws;
+                    ws.onopen = () => { clearInterval(this.hb); this.hb = setInterval(() => this.send({ type: 'HEARTBEAT' }), 4000); };
+                    ws.onmessage = ev => {
+                        let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+                        if (m.type === 'OPEN') { if (first) { first = false; res(); } return; }
+                        if (m.type === 'ID-TAKEN') { fail(new Error('idtaken')); return; }
+                        if (m.type === 'INVALID-KEY' || m.type === 'ERROR') { fail(new Error('server ' + m.type)); return; }
+                        if (this.onmsg) this.onmsg(m);
+                    };
+                    ws.onerror = () => { };
+                    ws.onclose = () => { clearInterval(this.hb); if (this.closed) return; if (first) { fail(new Error('closed')); return; } if (++this.tries < 40) setTimeout(go, 1500); };
+                };
+                go(); setTimeout(() => fail(new Error('timeout')), 9000);
+            });
+        }
+        send(o) { try { if (this.ws && this.ws.readyState === 1) this.ws.send(JSON.stringify(o)); } catch (e) { } }
+        close() { this.closed = true; clearInterval(this.hb); try { this.ws.close(); } catch (e) { } }
+    }
+    MP._pcs = [];
+    function closeAllPcs(keep) { MP._pcs.forEach(p => { if (p !== keep) { try { p.close(); } catch (e) { } } }); MP._pcs = keep ? [keep] : []; }
+    // HOST side of a room: waits for a friend to knock, answers, trades connection details
+    function roomHost(code, say) {
+        const sig = new Sig('aok49-' + code), pcs = {}; let done = false, ok, no;
+        const opened = new Promise((r, j) => { ok = r; no = j; });
+        sig.onmsg = async m => {
+            try {
+                if (m.type === 'OFFER') {
+                    const src = m.src, pl = m.payload || {};
+                    if (pl.gv !== GAME_VER) { sig.send({ type: 'ANSWER', dst: src, payload: { err: 'ver', gv: GAME_VER } }); say('Your friend has game version ' + pl.gv + ' but you have ' + GAME_VER + '. You both need the same version.', 'err'); return; }
+                    if (done) return;
+                    if (pcs[src]) { try { pcs[src].pc.close(); } catch (e) { } }
+                    const pc = new RTCPeerConnection(iceCfg()), q = []; pcs[src] = { pc, q }; MP._pcs.push(pc); MP._pc = pc;
+                    pc.onicecandidate = e => { if (e.candidate) sig.send({ type: 'CANDIDATE', dst: src, payload: { candidate: e.candidate.toJSON() } }); };
+                    pc.ondatachannel = ev => { const dc = ev.channel, go = () => { if (done) return; done = true; sig.close(); closeAllPcs(pc); ok(wrapLink(dc, pc)); }; if (dc.readyState === 'open') go(); else dc.onopen = go; };
+                    pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed' && !done) say(failMsg(pc), 'err'); };
+                    await pc.setRemoteDescription(pl.sdp);
+                    for (const c of q.splice(0)) await pc.addIceCandidate(c).catch(() => { });
+                    await pc.setLocalDescription(await pc.createAnswer());
+                    sig.send({ type: 'ANSWER', dst: src, payload: { sdp: pc.localDescription.toJSON ? pc.localDescription.toJSON() : { type: pc.localDescription.type, sdp: pc.localDescription.sdp } } });
+                    say('Your friend knocked — connecting…');
+                } else if (m.type === 'CANDIDATE') {
+                    const o = pcs[m.src]; if (!o || !m.payload || !m.payload.candidate) return;
+                    if (o.pc.remoteDescription) await o.pc.addIceCandidate(m.payload.candidate).catch(() => { }); else o.q.push(m.payload.candidate);
+                }
+            } catch (e) { say('Room problem: ' + (e.message || e), 'err'); }
+        };
+        const ready = sig.open();
+        return { ready, opened, close: () => { done = true; sig.close(); } };
+    }
+    // GUEST side: knock on the room, send our details, get theirs
+    function roomJoin(code, say) {
+        const hostId = 'aok49-' + String(code).toUpperCase().replace(/[^A-Z0-9]/g, ''), sig = new Sig('aok49g-' + rid(8));
+        const pc = new RTCPeerConnection(iceCfg()), q = [], pend = []; MP._pcs.push(pc); MP._pc = pc;
+        const dc = pc.createDataChannel('aok', { ordered: true }); let sent = false, finished = false, ok, no;
+        const opened = new Promise((r, j) => { ok = r; no = j; });
+        const end = (fn, v) => { if (finished) return; finished = true; try { sig.close(); } catch (e) { } fn(v); };
+        dc.onopen = () => { closeAllPcs(pc); end(ok, wrapLink(dc, pc)); };
+        pc.onicecandidate = e => { if (!e.candidate) return; const c = { type: 'CANDIDATE', dst: hostId, payload: { candidate: e.candidate.toJSON() } }; if (sent) sig.send(c); else pend.push(c); };
+        pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed') end(no, new Error(failMsg(pc))); };
+        sig.onmsg = async m => {
+            try {
+                if (m.type === 'ANSWER') {
+                    const pl = m.payload || {};
+                    if (pl.err === 'ver') { end(no, new Error('Your host has game version ' + pl.gv + ' but you have ' + GAME_VER + '. You both need the same version.')); return; }
+                    await pc.setRemoteDescription(pl.sdp);
+                    for (const c of q.splice(0)) await pc.addIceCandidate(c).catch(() => { });
+                    say('Found the host — connecting…');
+                } else if (m.type === 'CANDIDATE') {
+                    if (!m.payload || !m.payload.candidate) return;
+                    if (pc.remoteDescription) await pc.addIceCandidate(m.payload.candidate).catch(() => { }); else q.push(m.payload.candidate);
+                } else if (m.type === 'EXPIRE' || m.type === 'LEAVE') {
+                    if (!pc.remoteDescription) end(no, new Error('No room with that code was found. Check the code, and make sure your friend is on the HOST screen.'));
+                }
+            } catch (e) { end(no, new Error('Room problem: ' + (e.message || e))); }
+        };
+        (async () => {
+            try { await sig.open(); } catch (e) { end(no, new Error('Could not reach the room service (' + (e.message || e) + '). Your network may block it. Use the long codes instead.')); return; }
+            try {
+                say('Knocking on the room…');
+                await pc.setLocalDescription(await pc.createOffer());
+                sig.send({ type: 'OFFER', dst: hostId, payload: { sdp: { type: pc.localDescription.type, sdp: pc.localDescription.sdp }, gv: GAME_VER } });
+                sent = true; pend.splice(0).forEach(c => sig.send(c));
+                setTimeout(() => { if (!finished) end(no, new Error(failMsg(pc))); }, 30000);
+            } catch (e) { end(no, e); }
+        })();
+        return { opened, close: () => { finished = true; sig.close(); } };
+    }
+    MP._roomHost = roomHost; MP._roomJoin = roomJoin;
+
+    // connection test: what kind of router is this?
+    async function testNet() {
+        const pc = new RTCPeerConnection({ iceServers: [{ urls: STUN49[0] }, { urls: STUN49[1] }, { urls: STUN49[2] }].concat((customTurn().length ? customTurn() : TURN49)) });
+        pc.createDataChannel('t'); const found = { host: 0, srflx: [], relay: 0 }, t0 = performance.now();
+        pc.onicecandidate = e => { const c = e.candidate; if (!c) return; const m = / typ (host|srflx|relay)/.exec(c.candidate); if (!m) return; if (m[1] === 'host') found.host++; else if (m[1] === 'relay') found.relay++; else found.srflx.push(c.address + ':' + c.port + (c.relatedPort ? '' : '')); };
+        await pc.setLocalDescription(await pc.createOffer()); await gathered(pc, 9000); pc.close();
+        const uniq = [...new Set(found.srflx)], ips = new Set(found.srflx.map(s => s.split(':')[0]));
+        let verdict, level;
+        if (!uniq.length && !found.relay) { level = 'bad'; verdict = 'This network is not letting the game reach the helper servers on the internet (VPN, school/work network or strict firewall). Online play will probably fail here. Try another Wi-Fi, a phone hotspot, or turn off the VPN.'; }
+        else if (uniq.length > 1 && ips.size === 1) { level = found.relay ? 'warn' : 'bad'; verdict = found.relay ? 'Your router is strict (it gives a different address to each server), so a direct link may not work — but a relay server answered, so the game can go through it.' : 'Your router is strict (it gives a different address to each server), so a direct link will probably fail, and no relay server answered. Try a phone hotspot, or ask your friend to host.'; }
+        else if (uniq.length) { level = 'good'; verdict = 'Looks good — your router should allow a direct connection.' + (found.relay ? '' : ' (If a friend still cannot connect, THEIR network may be the strict one.)'); }
+        else { level = 'warn'; verdict = 'Only a relay server answered. Online play should work, but it may be slower.'; }
+        return { level, verdict, found, ms: Math.round(performance.now() - t0) };
+    }
+    MP._testNet = testNet;
 
     // ------------------------------------------------------------------ messages
     function send(obj) { if (!MP.link) return false; const s = JSON.stringify(obj); MP.stats.bytes += s.length; return MP.link.send(s); }
@@ -181,7 +314,7 @@
         const t = now(); if (t - lastSnap < SNAP_MS || !MP.live || !MP.link || MP.link.open === false) return;
         if (MP.link.buffered && MP.link.buffered() > 400000) return;   // the connection is behind: skip this one
         lastSnap = t; seq++;
-        const s = { t: 's', n: seq, gt: gameTime };
+        const s = { t: 's', n: seq, gt: gameTime, pz: (typeof paused22 !== 'undefined' && paused22) ? 1 : 0 };
         const U = trk.units.diff(units, seq), B = trk.buildings.diff(buildings, seq), R = trk.res.diff(resourcesList, seq), A = trk.animals.diff(animals, seq), L = trk.relics.diff(relics, seq);
         if (U.ch.length) s.u = U.ch; if (U.del.length) s.ud = U.del;
         if (B.ch.length) s.b = B.ch; if (B.del.length) s.bd = B.del;
@@ -276,6 +409,7 @@
         const nop = () => { };
         ['updateUnits', 'updateBuildings', 'updateAnimals', 'updateProjectiles', 'updateEnemyAI', 'updatePopCaps', 'checkVictoryConditions'].forEach(n => { if (A(n)) window[n] = nop; });
         updateSimulation = function (dt) { guestFrame(dt); };
+        togglePause22 = function () { if (!gameStarted || gameOver) return; const v = !paused22; paused22 = v; MP.pzHold = now() + 700; send({ t: 'pz', v: v }); };
         G = { units: new Map(), buildings: new Map(), res: new Map(), animals: new Map(), relics: new Map(), shadowU: new Map(), shadowB: new Map(), ghosts: [], ghostSeq: 0, lastApply: now(), interval: SNAP_MS };
         applyInit(init);
         MP.live = true; send({ t: 'ready' });
@@ -348,6 +482,7 @@
         if (!G) return;
         const t = now(); G.interval = Math.max(60, Math.min(250, t - G.lastApply)); G.lastApply = t;
         gameTime = s.gt;
+        if (s.pz !== undefined && now() > (MP.pzHold || 0)) { const v = !!s.pz; if (v !== !!paused22) { paused22 = v; toast(v ? 'The game is paused.' : 'The game goes on.', 'amber'); } }
         if (s.f) applyFactions(s.f);
         let addedB = false;
         if (s.u) applyPatches(s.u, G.units, units, 'units', true);
@@ -378,8 +513,8 @@
             if (Math.abs(e.x - ox) + Math.abs(e.y - oy) > 0.05) e.animPhase = (e.animPhase || 0) + dt * 11;
             if (e.attackCooldown > 0) e.attackCooldown = Math.max(0, e.attackCooldown - dt);
         }
-        for (const p of projectiles) { const dx = p.tx - p.x, dy = p.ty - p.y, d = Math.hypot(dx, dy), st = p.speed * dt; if (d > st) { p.x += dx / d * st; p.y += dy / d * st; } else { p.x = p.tx; p.y = p.ty; } }
-        try { updateParticles(dt); } catch (e) { }
+        if (!paused22) for (const p of projectiles) { const dx = p.tx - p.x, dy = p.ty - p.y, d = Math.hypot(dx, dy), st = p.speed * dt; if (d > st) { p.x += dx / d * st; p.y += dy / d * st; } else { p.x = p.tx; p.y = p.ty; } }
+        if (!paused22) { try { updateParticles(dt); } catch (e) { } try { tick22(dt); } catch (e) { } }   // v49: auto-scout / auto-gather also work for the joining player
         try { updateFogOfWar(); } catch (e) { }
     }
 
@@ -456,6 +591,7 @@
             case 'start': guestStart(m.init, m.cfg); break;
             case 'ready': MP.live = true; MP.guestReady = true; lastSnap = 0; break;
             case 's': onSnap(m); break;
+            case 'pz': if (MP.role === 'host' && MP.live && typeof togglePause22 === 'function') { if (!!paused22 !== !!m.v) { togglePause22(); toast(m.v ? 'Your friend paused the game.' : 'Your friend resumed the game.', 'amber'); } } break;
             case 'i': case 'call': if (MP.role === 'host' && MP.live) hostOnCmd(m); break;
             case 'over': MP.over = true; showEnd(m.victory ? 'GLORIOUS VICTORY!' : 'DEFEAT', m.victory ? 'The enemy Town Center lies in ruins. Your dynasty rules the valley!' : 'Your Town Center has fallen. Better luck next time!', m.victory ? '🏆' : '💀'); break;
             case 'bye': onClosed(); break;
@@ -495,6 +631,7 @@
 #mp38 textarea{width:100%;height:78px;font:11px monospace;word-break:break-all}
 #mp38 button{cursor:pointer;background:linear-gradient(180deg,#a1281f,#6d130d);color:#ffe9b0;border:1px solid #e0b24d;border-radius:6px;padding:8px 16px;font:700 13px 'Cinzel',Georgia,serif;letter-spacing:1px}
 #mp38 button:hover{filter:brightness(1.2)}#mp38 button.ghost{background:#2c2116;color:#d9c89c}#mp38 button:disabled{opacity:.45;cursor:default;filter:none}
+#mp38 .roomcode{text-align:center;font:700 44px 'Cinzel',Georgia,serif;letter-spacing:10px;color:#ffe9a8;background:rgba(0,0,0,.4);border:1px dashed #c99a3b;border-radius:8px;padding:10px 0;margin:6px 0;user-select:all}#mp38 .roominput{width:190px;text-align:center;font:700 28px 'Cinzel',Georgia,serif;letter-spacing:8px;text-transform:uppercase}#mp38 summary{cursor:pointer;color:#cdbb8f;font:13px Georgia,serif;margin:6px 0}#mp38 details textarea{margin-top:4px}
 #mp38 .step{margin:12px 0 4px;font:700 13px Georgia,serif;color:#f0cf74}#mp38 .note{font:12px Georgia,serif;color:#b9a77c;margin:4px 0}
 #mp38 .status{margin-top:10px;padding:7px 10px;background:rgba(0,0,0,.35);border-radius:6px;font:13px Georgia,serif;color:#f6e7bd;min-height:18px}
 #mp38 .err{color:#ff9a8a}#mp38 .ok{color:#9fe3a0}`;
@@ -511,33 +648,75 @@
         MP.closed = false;
         showLobby(`<h2>⚔ MULTIPLAYER</h2><div class="sub">Play a 1v1 battle against a friend over the internet. No account needed.</div>
 <div class="row" style="justify-content:center;gap:16px"><button id="mp38-host">🏰 HOST A GAME</button><button id="mp38-join">🔗 JOIN A GAME</button></div>
-<div class="note" style="text-align:center;margin-top:12px">The host's computer runs the battle, so the host should use a computer. You swap two short codes by text message to connect.</div>
-<div class="row" style="justify-content:center;margin-top:10px"><button class="ghost" id="mp38-back">BACK</button></div>`);
-        $('mp38-host').onclick = lobbyHost; $('mp38-join').onclick = lobbyJoin; $('mp38-back').onclick = hideLobby;
+<div class="note" style="text-align:center;margin-top:12px">The host's computer runs the battle, so the host should use a computer. The host gets a short ROOM CODE and tells it to the friend. Both players need the same game version (<b>v${GAME_VER}</b>).</div>
+<div class="row" style="justify-content:center;margin-top:10px"><button class="ghost" id="mp38-test">📡 TEST MY CONNECTION</button><button class="ghost" id="mp38-back">BACK</button></div>`);
+        $('mp38-host').onclick = lobbyHost; $('mp38-join').onclick = lobbyJoin; $('mp38-back').onclick = hideLobby; $('mp38-test').onclick = lobbyTest;
+    }
+    async function lobbyTest() {
+        showLobby(`<h2>📡 CONNECTION TEST</h2><div class="sub">Checking what your internet connection allows…</div><div class="status" id="mp38-status">Please wait about 10 seconds…</div>`);
+        let r; try { r = await testNet(); } catch (e) { r = { level: 'bad', verdict: 'The test could not run: ' + (e.message || e), found: { host: 0, srflx: [], relay: 0 }, ms: 0 }; }
+        const col = r.level === 'good' ? '#9fe3a0' : r.level === 'warn' ? '#f3d27a' : '#ff9a8a', ico = r.level === 'good' ? '✅' : r.level === 'warn' ? '⚠️' : '❌';
+        let mine = ''; try { mine = localStorage.getItem('aok49_turn') || ''; } catch (e) { }
+        showLobby(`<h2>📡 CONNECTION TEST</h2><div class="status" style="color:${col};font-size:15px">${ico} ${r.verdict}</div>
+<div class="note">Helper servers reached: ${r.found.srflx.length ? 'yes' : 'no'} · relay server reached: ${r.found.relay ? 'yes' : 'no'} · took ${r.ms} ms</div>
+<details style="margin-top:10px"><summary>Advanced: use my own relay server (optional)</summary>
+<div class="note">If you and your friend still cannot connect, a free relay account (for example at metered.ca, 20 GB a month free) gives a line like <i>turn:global.relay.metered.ca:443 USERNAME PASSWORD</i>. <b>Both players</b> paste the same line here. One relay per line.</div>
+<textarea id="mp38-turn" placeholder="turn:server:443 username password">${mine.replace(/</g, '&lt;')}</textarea><div class="row"><button id="mp38-saveturn">SAVE</button></div></details>
+<div class="row" style="justify-content:center;margin-top:12px"><button class="ghost" id="mp38-again">TEST AGAIN</button><button class="ghost" id="mp38-back2">BACK</button></div>`);
+        $('mp38-saveturn').onclick = () => { try { localStorage.setItem('aok49_turn', $('mp38-turn').value); $('mp38-saveturn').textContent = '✔ SAVED'; } catch (e) { } };
+        $('mp38-again').onclick = lobbyTest; $('mp38-back2').onclick = lobbyHome;
     }
     function copyBtn(id, getText) {
         const b = $(id); if (!b) return;
         b.onclick = async () => { const t = getText(); try { await navigator.clipboard.writeText(t); b.textContent = '✔ COPIED'; } catch (e) { const ta = b.parentElement.parentElement.querySelector('textarea'); if (ta) { ta.select(); try { document.execCommand('copy'); b.textContent = '✔ COPIED'; } catch (x) { b.textContent = 'Select and copy it yourself'; } } } setTimeout(() => { b.textContent = '📋 COPY CODE'; }, 2500); };
     }
+    // the long-code (manual) panel, shared by host and guest screens
+    const MANUAL_NOTE = 'Only needed if the room code does not work.';
     async function lobbyHost() {
-        showLobby(`<h2>🏰 HOST A GAME</h2><div class="sub">Making your invitation code…</div><div class="status" id="mp38-status">Please wait a moment…</div>`);
-        let H; try { H = await hostOffer(); } catch (e) { lobbyStatus('Could not start: ' + e.message, 'err'); return; }
-        showLobby(`<h2>🏰 HOST A GAME</h2>
-<div class="step">Step 1 — send this code to your friend (text, Discord …)</div>
-<textarea readonly id="mp38-code">${H.code}</textarea><div class="row"><button id="mp38-copy">📋 COPY CODE</button></div>
+        let code = rid(5), room = null, H = null, finished = false;
+        const say = (m, k) => lobbyStatus(m, k);
+        const linkUp = link => { if (finished) return; finished = true; try { room && room.close(); } catch (e) { } closeAllPcs(link._pc || null); attach(link, 'host'); hostSetup(); };
+        const stop = () => { finished = true; try { room && room.close(); } catch (e) { } closeAllPcs(); };
+        showLobby(`<h2>🏰 HOST A GAME</h2><div class="sub">Tell your friend this ROOM CODE (text, Discord …) and wait:</div>
+<div class="roomcode" id="mp38-roomcode">${code}</div><div class="row" style="justify-content:center"><button id="mp38-copy">📋 COPY CODE</button></div>
+<div class="status" id="mp38-status">Opening the room…</div>
+<details id="mp38-man" style="margin-top:10px"><summary>Room code not working? Use the long codes instead</summary>
+<div class="step">Step 1 — send this code to your friend</div><textarea readonly id="mp38-code" placeholder="Making the code…"></textarea>
+<div class="row"><button id="mp38-copy2">📋 COPY LONG CODE</button></div>
 <div class="step">Step 2 — paste the REPLY code your friend sends back</div>
-<textarea id="mp38-reply" placeholder="Paste the reply code here"></textarea><div class="row"><button id="mp38-connect">🔗 CONNECT</button><button class="ghost" id="mp38-cancel">CANCEL</button></div>
-<div class="status" id="mp38-status">Waiting for your friend…</div>`);
-        copyBtn('mp38-copy', () => $('mp38-code').value);
-        $('mp38-cancel').onclick = () => { try { MP._pc.close(); } catch (e) { } lobbyHome(); };
-        $('mp38-connect').onclick = async () => { try { lobbyStatus('Connecting…'); await H.accept($('mp38-reply').value); } catch (e) { lobbyStatus(e.message || String(e), 'err'); } };
-        H.opened.then(link => { attach(link, 'host'); hostSetup(); }).catch(e => lobbyStatus(e.message, 'err'));
+<textarea id="mp38-reply" placeholder="Paste the reply code here"></textarea><div class="row"><button id="mp38-connect">🔗 CONNECT</button></div></details>
+<div class="row" style="justify-content:center;margin-top:10px"><button class="ghost" id="mp38-cancel">CANCEL</button><button class="ghost" id="mp38-test">📡 TEST MY CONNECTION</button></div>`);
+        copyBtn('mp38-copy', () => $('mp38-roomcode').textContent);
+        $('mp38-cancel').onclick = () => { stop(); lobbyHome(); }; $('mp38-test').onclick = () => { stop(); lobbyTest(); };
+        // the room
+        const open = async tries => {
+            room = roomHost(code, say);
+            try { await room.ready; } catch (e) {
+                try { room.close(); } catch (x) { }
+                if (e && e.message === 'idtaken' && tries < 4) { code = rid(5); const rc = $('mp38-roomcode'); if (rc) rc.textContent = code; return open(tries + 1); }
+                throw e;
+            }
+        };
+        open(0).then(() => { if (!finished) say('Room open. Waiting for your friend… (code ' + code + ')'); room.opened.then(linkUp).catch(e => say(e.message, 'err')); })
+            .catch(e => { say('The room service could not be reached (' + (e.message || e) + '). Your network may block it — use the long codes below.', 'err'); const d = $('mp38-man'); if (d) d.open = true; });
+        // the long codes, made only when asked for
+        let madeManual = false;
+        $('mp38-man').addEventListener('toggle', async () => {
+            if (!$('mp38-man').open || madeManual) return; madeManual = true;
+            try {
+                H = await hostOffer(); const c = $('mp38-code'); if (c) c.value = H.code;
+                copyBtn('mp38-copy2', () => $('mp38-code').value);
+                $('mp38-connect').onclick = async () => { try { lobbyStatus('Connecting…'); await H.accept($('mp38-reply').value); } catch (e) { lobbyStatus(e.message || String(e), 'err'); } };
+                H.opened.then(linkUp).catch(e => say(e.message, 'err'));
+            } catch (e) { say('Could not make the long code: ' + e.message, 'err'); }
+        });
+        if (/true/.test(String(window.__mp49openManual))) $('mp38-man').open = true;
     }
     function hostSetup() {
         showLobby(`<h2>🏰 HOST A GAME</h2><div class="sub">Your friend is connected!</div>
 <div class="row"><label>Your people</label><select id="mp38-civ">${civOpts(LS.civ)}</select></div>
 <div class="row"><label>Map</label><select id="mp38-map">${mapOpts()}</select></div>
-<div class="row"><label>Map size</label><select id="mp38-size"><option value="small">Small (fast)</option><option value="medium" selected>Medium</option><option value="large">Large</option><option value="extreme">Extreme (slow)</option><option value="huge">Huge (very big)</option></select></div>
+<div class="row"><label>Map size</label><select id="mp38-size"><option value="small">Small (fast)</option><option value="medium" selected>Medium</option><option value="large">Large</option><option value="extreme">Extreme (slow — strong computers only)</option><option value="huge">Huge (very big — strong computers only)</option></select></div>
 <div class="row"><label>Your friend</label><span id="mp38-peer">choosing a civilization…</span></div>
 <div class="row" style="margin-top:12px"><button id="mp38-go" disabled>⚔ START THE BATTLE</button></div><div class="status" id="mp38-status">Waiting for your friend to pick a civilization.</div>`);
         const upd = () => { LS.civ = $('mp38-civ').value; send({ t: 'cfg', hostCiv: LS.civ, mapType: $('mp38-map').value, mapSize: $('mp38-size').value }); };
@@ -562,20 +741,33 @@
         setInterval(updateHud, 2000);
     }
     function lobbyJoin() {
-        showLobby(`<h2>🔗 JOIN A GAME</h2>
-<div class="step">Step 1 — paste the code your host sent you</div>
-<textarea id="mp38-in" placeholder="Paste the host's code here"></textarea><div class="row"><button id="mp38-make">✔ MAKE MY REPLY CODE</button><button class="ghost" id="mp38-cancel">CANCEL</button></div>
+        let R = null, finished = false;
+        const linkUp = link => { if (finished) return; finished = true; try { R && R.close(); } catch (e) { } closeAllPcs(link._pc || null); attach(link, 'guest'); guestSetup(); };
+        const stop = () => { finished = true; try { R && R.close(); } catch (e) { } closeAllPcs(); };
+        showLobby(`<h2>🔗 JOIN A GAME</h2><div class="sub">Type the ROOM CODE your host gave you:</div>
+<div class="row" style="justify-content:center"><input id="mp38-rc" class="roominput" maxlength="8" placeholder="ABCDE" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="mp38-go2">JOIN</button></div>
+<div class="status" id="mp38-status">The host must already be on the HOST screen.</div>
+<details id="mp38-man" style="margin-top:10px"><summary>Room code not working? Use the long codes instead</summary>
+<div class="step">Step 1 — paste the long code your host sent you</div>
+<textarea id="mp38-in" placeholder="Paste the host's long code here"></textarea><div class="row"><button id="mp38-make">✔ MAKE MY REPLY CODE</button></div>
 <div id="mp38-step2" style="display:none"><div class="step">Step 2 — send this reply code back to your host</div>
-<textarea readonly id="mp38-code"></textarea><div class="row"><button id="mp38-copy">📋 COPY CODE</button></div></div>
-<div class="status" id="mp38-status">Paste the code, then press the button.</div>`);
-        $('mp38-cancel').onclick = () => { try { MP._pc && MP._pc.close(); } catch (e) { } lobbyHome(); };
+<textarea readonly id="mp38-code"></textarea><div class="row"><button id="mp38-copy">📋 COPY CODE</button></div></div></details>
+<div class="row" style="justify-content:center;margin-top:10px"><button class="ghost" id="mp38-cancel">CANCEL</button><button class="ghost" id="mp38-test">📡 TEST MY CONNECTION</button></div>`);
+        $('mp38-cancel').onclick = () => { stop(); lobbyHome(); }; $('mp38-test').onclick = () => { stop(); lobbyTest(); };
+        const go = () => {
+            const code = $('mp38-rc').value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (code.length < 4) { lobbyStatus('Type the room code first.', 'err'); return; }
+            $('mp38-go2').disabled = true; try { R && R.close(); } catch (e) { }
+            R = roomJoin(code, (m, k) => lobbyStatus(m, k));
+            R.opened.then(linkUp).catch(e => { if (finished) return; lobbyStatus(e.message || String(e), 'err'); $('mp38-go2').disabled = false; });
+        };
+        $('mp38-go2').onclick = go; $('mp38-rc').addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
         $('mp38-make').onclick = async () => {
             $('mp38-make').disabled = true; lobbyStatus('Working…');
             try {
                 const G2 = await guestAnswer($('mp38-in').value);
                 $('mp38-code').value = G2.code; $('mp38-step2').style.display = ''; copyBtn('mp38-copy', () => $('mp38-code').value);
                 lobbyStatus('Send the reply code to your host. This screen connects by itself once they paste it.');
-                G2.opened.then(link => { attach(link, 'guest'); guestSetup(); }).catch(e => lobbyStatus(e.message, 'err'));
+                G2.opened.then(linkUp).catch(e => lobbyStatus(e.message, 'err'));
             } catch (e) { lobbyStatus(e.message || String(e), 'err'); $('mp38-make').disabled = false; }
         };
     }
