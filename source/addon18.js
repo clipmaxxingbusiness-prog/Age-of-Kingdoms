@@ -238,15 +238,17 @@ Object.defineProperty(BUILDING_DEFS.palisade_wall, 'icon', { enumerable: true, c
 // ------------------------------------------------------------ Market: buy and sell food, wood and stone for gold
 const MKT18 = { food: ['🥩', 'Food'], wood: ['🪵', 'Wood'], stone: ['🪨', 'Stone'] };
 function mktState18(fac) { if (!fac.mkt) fac.mkt = { food: 100, wood: 100, stone: 100 }; return fac.mkt; }
+// v48: Coinage / Banking / Guilds shrink the market's fee, Caravan makes prices swing less
+function mktRates18(fac) { const u = (fac && fac.upgrades) || {}; return { buy: 1.25 - (u.coinage ? 0.07 : 0) - (u.banking ? 0.06 : 0) - (u.guilds ? 0.07 : 0), sell: 0.75 + (u.coinage ? 0.05 : 0) + (u.banking ? 0.05 : 0) + (u.guilds ? 0.05 : 0), swing: u.caravan ? 2 : 4 }; }
 function mktTrade18(res, buy) {
-    const fac = factions.player, m = mktState18(fac), p = m[res];
+    const fac = factions.player, m = mktState18(fac), p = m[res], MR = mktRates18(fac);
     if (buy) {
-        const cost = Math.round(p * 1.25);
+        const cost = Math.round(p * MR.buy);
         if (fac.resources.gold < cost) { showToast("You don't have enough gold to buy that.", 'red'); return; }
-        fac.resources.gold -= cost; fac.resources[res] += 100; m[res] = Math.min(300, p + 4);
+        fac.resources.gold -= cost; fac.resources[res] += 100; m[res] = Math.min(300, p + MR.swing);
     } else {
         if (fac.resources[res] < 100) { showToast(`You don't have 100 ${MKT18[res][1].toLowerCase()} to sell.`, 'red'); return; }
-        fac.resources[res] -= 100; fac.resources.gold += Math.round(p * 0.75); m[res] = Math.max(30, p - 4);
+        fac.resources[res] -= 100; fac.resources.gold += Math.round(p * MR.sell); m[res] = Math.max(30, p - MR.swing);
     }
     try { SoundEngine.playSFX('ui'); } catch (e) {}
     refreshCommandPanel();
@@ -256,14 +258,14 @@ refreshCommandPanel = function () {
     _rcp18();
     const b = selectedEntities[0];
     if (!b || selectedEntities.length !== 1 || b.entityType !== 'building' || b.type !== 'market' || !b.built || b.owner !== 'player') return;
-    const grid = document.getElementById('command-grid'), hc = document.getElementById('hover-cost'), m = mktState18(factions.player);
+    const grid = document.getElementById('command-grid'), hc = document.getElementById('hover-cost'), m = mktState18(factions.player), MR = mktRates18(factions.player);
     Object.keys(MKT18).forEach(r => {
         const [ic, nm] = MKT18[r];
-        grid.appendChild(createCommandButton(ic, `Buy ${nm}`, `100 for ${Math.round(m[r] * 1.25)} 🪙`, false, () => mktTrade18(r, true), () => { hc.textContent = `Buy 100 ${nm} for ${Math.round(m[r] * 1.25)} gold`; }));
+        grid.appendChild(createCommandButton(ic, `Buy ${nm}`, `100 for ${Math.round(m[r] * MR.buy)} 🪙`, false, () => mktTrade18(r, true), () => { hc.textContent = `Buy 100 ${nm} for ${Math.round(m[r] * MR.buy)} gold`; }));
     });
     Object.keys(MKT18).forEach(r => {
         const [ic, nm] = MKT18[r];
-        grid.appendChild(createCommandButton(ic, `Sell ${nm}`, `100 for ${Math.round(m[r] * 0.75)} 🪙`, false, () => mktTrade18(r, false), () => { hc.textContent = `Sell 100 ${nm} for ${Math.round(m[r] * 0.75)} gold`; }));
+        grid.appendChild(createCommandButton(ic, `Sell ${nm}`, `100 for ${Math.round(m[r] * MR.sell)} 🪙`, false, () => mktTrade18(r, false), () => { hc.textContent = `Sell 100 ${nm} for ${Math.round(m[r] * MR.sell)} gold`; }));
     });
 };
 

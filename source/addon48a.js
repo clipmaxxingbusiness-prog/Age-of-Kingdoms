@@ -30,11 +30,24 @@
             }
         } catch (e) { }
     };
-    function scoreOf(f) {
-        let b = 0; if (typeof buildings !== 'undefined') for (const x of buildings) if (x.owner === f.id && x.built) b++;
-        let techs = 0; try { techs = Object.keys(f.upgrades || {}).length; } catch (e) { }
-        return Math.round((f.gathered48 || 0) / 10 + (f.killVal48 || 0) / 5 + b * 12 + techs * 25 + ((f.age || 1) - 1) * 200);
+    // AoE3-style score: Economy + Military + Exploration + Society (click the panel for the breakdown)
+    const SEEN = {};   // faction id -> Set of coarse map cells its units have walked through
+    function trackSeen() {
+        try { for (const u of units) { if (!u.owner || u.hp <= 0) continue; const k = Math.floor(u.x / 200) + ',' + Math.floor(u.y / 200); (SEEN[u.owner] = SEEN[u.owner] || new Set()).add(k); } } catch (e) { }
     }
+    setInterval(() => { if (typeof gameStarted !== 'undefined' && gameStarted) trackSeen(); }, 1500);
+    function cats(f) {
+        let b = 0; if (typeof buildings !== 'undefined') for (const x of buildings) if (x.owner === f.id && x.built) b++;
+        let techs = 0; try { techs = Object.keys(f.upgrades || {}).filter(k => f.upgrades[k]).length; } catch (e) { }
+        const eco = Math.round((f.gathered48 || 0) / 10 + (f.traded48 || 0) / 20);
+        const mil = Math.round((f.killVal48 || 0) / 8);
+        const area = (typeof MAP_WIDTH !== 'undefined') ? (MAP_WIDTH / 200) * (MAP_HEIGHT / 200) : 1000;
+        const expl = Math.round(((SEEN[f.id] ? SEEN[f.id].size : 0) / area) * 400);
+        const soc = Math.round(b * 8 + techs * 20 + ((f.age || 1) - 1) * 150 + (f.relics48 || 0) * 40);
+        return { eco, mil, expl, soc };
+    }
+    function scoreOf(f) { const c = cats(f); return c.eco + c.mil + c.expl + c.soc; }
+    window.SCORECATS48 = cats;
     window.SCORE48 = scoreOf;
     const css = document.createElement('style'); css.id = 'score48css';
     css.textContent = `#score48{position:absolute;top:44px;right:10px;z-index:12;min-width:190px;max-width:260px;background:linear-gradient(180deg,rgba(32,22,12,.82),rgba(18,12,7,.82));border:1px solid #8a6528;border-radius:6px;padding:4px 8px 6px;font:600 12px/1.25 'Inter',system-ui,sans-serif;color:#f1e2bb;pointer-events:none;box-shadow:0 2px 10px rgba(0,0,0,.55)}
@@ -45,6 +58,8 @@
 #score48 .ag{color:#c9b27a;font-size:10px;min-width:20px;text-align:right}
 #score48 .sc{min-width:48px;text-align:right;color:#ffe9a8;font-variant-numeric:tabular-nums}
 #score48 .me .nm{color:#fff}
+#score48{cursor:pointer;pointer-events:auto}
+#score48 .d{display:flex;justify-content:space-between;gap:4px;font-size:9.5px;color:#c9b27a;padding:0 0 2px 15px}
 #score48 .dead{opacity:.45;text-decoration:line-through}`;
     document.head.appendChild(css);
     const box = document.createElement('div'); box.id = 'score48'; box.style.display = 'none';
@@ -57,9 +72,11 @@
             const ov = document.getElementById('main-menu-overlay'); if (ov && !ov.classList.contains('hidden') && getComputedStyle(ov).display !== 'none') { box.style.display = 'none'; return; }
             const rows = Object.values(factions).map(f => ({ f, s: scoreOf(f) })).sort((a, b) => b.s - a.s);
             box.style.display = '';
-            box.innerHTML = '<h4>Score</h4>' + rows.map(({ f, s }) => `<div class="r ${f.id === 'player' ? 'me' : ''} ${f.eliminated ? 'dead' : ''}"><span class="sw" style="background:${f.color}"></span><span class="nm">${(f.name || f.id).replace(/</g, '')}</span><span class="ag">${ROM[Math.min(4, f.age || 1)]}</span><span class="sc">${s}</span></div>`).join('');
+            const det = box.dataset.det === '1';
+            box.innerHTML = '<h4>Score <span style="float:right;opacity:.6;font-size:9px">' + (det ? '▲' : '▼ details') + '</span></h4>' + rows.map(({ f, s }) => `<div class="r ${f.id === 'player' ? 'me' : ''} ${f.eliminated ? 'dead' : ''}"><span class="sw" style="background:${f.color}"></span><span class="nm">${(f.name || f.id).replace(/</g, '')}</span><span class="ag">${ROM[Math.min(4, f.age || 1)]}</span><span class="sc">${s}</span></div>` + (det ? (c => `<div class="d"><span>⚒${c.eco}</span><span>⚔${c.mil}</span><span>🧭${c.expl}</span><span>🏛${c.soc}</span></div>`)(cats(f)) : '')).join('');
         } catch (e) { }
     }
+    box.addEventListener('click', () => { box.dataset.det = box.dataset.det === '1' ? '0' : '1'; updScore(); });
     setInterval(updScore, 1000);
 
     // ------------------------------------------------------------------ 4. green outline around a construction site while builders are assigned (or just after placing)
