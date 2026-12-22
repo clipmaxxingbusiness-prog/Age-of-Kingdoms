@@ -55,12 +55,16 @@
         snow: { grassA: '#c8d4dc', grassB: '#f1f6f9', dirtA: '#a5afb6', dirtB: '#c2cacf', sandA: '#d8e0e5', sandB: '#eef3f6', shallow: '#a6d6e8', deep: '#4f8bb5', foam: '#ffffff' },
         jungle: { grassA: '#1f4a1c', grassB: '#3a7a2e', dirtA: '#68472b', dirtB: '#845f3c', sandA: '#b4a374', sandB: '#cdbb88', shallow: '#4fb09a', deep: '#1c6b78' },
         med: { grassA: '#6f8638', grassB: '#9aa150', dirtA: '#8a6a44', dirtB: '#a98a5e', sandA: '#d3c28c', sandB: '#e4d7a8', shallow: '#52b6c4', deep: '#1f6a92' },
+        nile: { grassA: '#bfae6c', grassB: '#d2c07e', dirtA: '#a98a4e', dirtB: '#c0a266', sandA: '#e0cb92', sandB: '#ecdcaa', shallow: '#5fb4a8', deep: '#1f7f86' },
+        savanna: { grassA: '#9a9a40', grassB: '#c8b45c', dirtA: '#9a6a38', dirtB: '#b88a50', sandA: '#d8bd80', sandB: '#e8d49a', shallow: '#68b8b0', deep: '#2a7a88' },
+        amazon: { grassA: '#2a5a24', grassB: '#4a8a34', dirtA: '#7a4a2a', dirtB: '#9a643a', sandA: '#c0a878', sandB: '#d6c08c', shallow: '#58b0a0', deep: '#1c6a74' },
+        woodland: { grassA: '#4a6a2a', grassB: '#7a8a3a', dirtA: '#7a5a38', dirtB: '#9a7a50', sandA: '#c8b888', sandB: '#ddd0a0', shallow: '#5ab0c0', deep: '#276a90' },
         deccan: { grassA: '#a98a3a', grassB: '#d0a456', dirtA: '#a85c2a', dirtB: '#c9803f', sandA: '#dcb279', sandB: '#ecc790', shallow: '#62b9b2', deep: '#27798a' }
     };
     function applyPal(name) {
         Object.keys(DEF).forEach(k => { PALS21[k] = DEF[k].slice(); });
         const o = PALS[name] || {}; Object.keys(o).forEach(k => { PALS21[k] = hex21(o[k]); });
-        if (name === 'steppe' || name === 'snow' || name === 'jungle' || name === 'deccan' || name === 'med') { PALS21.oGrassA = PALS21.grassA; PALS21.oGrassB = PALS21.grassB; }
+        if (name === 'steppe' || name === 'snow' || name === 'jungle' || name === 'deccan' || name === 'med' || name === 'savanna' || name === 'nile' || name === 'amazon' || name === 'woodland') { PALS21.oGrassA = PALS21.grassA; PALS21.oGrassB = PALS21.grassB; }
     }
     const ROCK = {
         grey: { lo: [66, 62, 58], hi: [168, 162, 150], snow: 0 }, alpine: { lo: [70, 70, 74], hi: [176, 176, 182], snow: 0.55 },
@@ -69,7 +73,7 @@
         red: { lo: [96, 50, 30], hi: [206, 128, 78], snow: 0 },
         lime: { lo: [108, 100, 88], hi: [226, 216, 194], snow: 0 }
     };
-    window.MAP29.mini = () => ({ euro: '#2f5223', alpine: '#3a5a2a', oasis: '#5c7c30', steppe: '#8a8c3c', snow: '#d4dde3', jungle: '#1e4a1a', deccan: '#9a7a3a' })[(TYPES[skirmishConfig.mapType] || TYPES.river).pal] || '#2f5223';
+    window.MAP29.mini = () => ({ euro: '#2f5223', alpine: '#3a5a2a', oasis: '#5c7c30', steppe: '#8a8c3c', snow: '#d4dde3', jungle: '#1e4a1a', deccan: '#9a7a3a', savanna: '#9a9a40', nile: '#bfae6c', amazon: '#245a20', woodland: '#4a6a2a', med: '#6f8638' })[(TYPES[skirmishConfig.mapType] || TYPES.river).pal] || '#2f5223';
 
     // ------------------------------------------------------------------ land forms
     let hillG = null, cliffH = null, cur = TYPES.river, cliffCount = 0;

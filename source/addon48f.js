@@ -20,12 +20,12 @@
         line:      { nm: 'Line', ic: '📏', sub: 'A wide line', info: 'Plain formation — no bonuses or penalties.', plain: true },
         square:    { nm: 'Square', ic: '⬛', sub: 'A solid block', info: 'Plain formation — no bonuses or penalties.', plain: true },
         circle:    { nm: 'Circle', ic: '⭕', sub: 'Ring around the centre', info: 'Plain formation — protects artillery in the middle.', plain: true },
-        double:    { nm: 'Double File', ic: '⏸️', sub: 'Marching column', info: 'Two long files: +15% speed, but +20% damage taken from melee (strung out, weak on the flanks).', spd: 1.15, mT: 1.2, who: 'foot' },
+        double:    { nm: 'Double File', ic: '🚶', sub: 'Marching column', info: 'Two long files: +15% speed, but +20% damage taken from melee (strung out, weak on the flanks).', spd: 1.15, mT: 1.2, who: 'foot' },
         wedge:     { nm: 'Wedge', ic: '🔺', sub: 'Boar\'s head — breaks lines', info: 'Triangle with the point forward. Cavalry: +35% damage, +10% speed. Infantry: +12% damage. Everyone takes +15% melee and +10% arrow damage.', spd: 1.1, atk: 1.12, atkCav: 1.35, mT: 1.15, rT: 1.1, who: 'any' },
-        phalanx:   { nm: 'Phalanx', ic: '🛡️', sub: 'Braced pikes (spear & pike men)', info: 'Pikes braced for the charge: +25% damage, takes 40% less melee damage — but moves at HALF speed and takes +50% arrow damage.', spd: 0.5, atk: 1.25, mT: 0.6, rT: 1.5, who: 'pole' },
-        shieldwall: { nm: 'Shield Wall', ic: '🧱', sub: 'Ranks of 8 (units with shields)', info: 'Locked shields in ranks of 8: takes 55% less arrow damage and 25% less melee damage — but half speed and −10% damage dealt.', spd: 0.5, atk: 0.9, mT: 0.75, rT: 0.45, sT: 0.8, who: 'shield' },
-        open:      { nm: 'Open Order', ic: '🐎', sub: 'Loose cavalry screen', info: 'Riders spread wide: take 50% less artillery splash and 10% less arrow damage, +5% speed — but deal 10% less damage.', spd: 1.05, atk: 0.9, rT: 0.9, sT: 0.5, who: 'cav' },
-        battery:   { nm: 'Battery', ic: '💣', sub: 'Guns wheel-to-wheel', info: 'Artillery in a tight line: +20% damage — but 30% slower and +30% melee damage taken.', spd: 0.7, atk: 1.2, mT: 1.3, who: 'siege' },
+        phalanx:   { nm: 'Phalanx', ic: '🥢', sub: 'Braced pikes (spear & pike men)', info: 'Pikes braced for the charge: +25% damage, takes 40% less melee damage — but moves at HALF speed and takes +50% arrow damage.', spd: 0.5, atk: 1.25, mT: 0.6, rT: 1.5, who: 'pole' },
+        shieldwall: { nm: 'Shield Wall', ic: '🪟', sub: 'Ranks of 8 (units with shields)', info: 'Locked shields in ranks of 8: takes 55% less arrow damage and 25% less melee damage — but half speed and −10% damage dealt.', spd: 0.5, atk: 0.9, mT: 0.75, rT: 0.45, sT: 0.8, who: 'shield' },
+        open:      { nm: 'Open Order', ic: '🎠', sub: 'Loose cavalry screen', info: 'Riders spread wide: take 50% less artillery splash and 10% less arrow damage, +5% speed — but deal 10% less damage.', spd: 1.05, atk: 0.9, rT: 0.9, sT: 0.5, who: 'cav' },
+        battery:   { nm: 'Battery', ic: '🎆', sub: 'Guns wheel-to-wheel', info: 'Artillery in a tight line: +20% damage — but 30% slower and +30% melee damage taken.', spd: 0.7, atk: 1.2, mT: 1.3, who: 'siege' },
         scatter:   { nm: 'Dispersed', ic: '✴️', sub: 'Spread-out artillery', info: 'Guns spread far apart: take 50% less splash damage — but −15% damage dealt.', atk: 0.85, sT: 0.5, who: 'siege' }
     };
     const SHORT = {"double": "+15% speed, +20% melee damage taken", "wedge": "cavalry +35% damage; all take +15% melee", "phalanx": "+25% damage, −40% melee taken; half speed, +50% arrow damage", "shieldwall": "−55% arrow, −25% melee taken; half speed, −10% damage", "open": "−50% splash taken; −10% damage", "battery": "+20% damage; 30% slower", "scatter": "−50% splash taken; −15% damage"};
@@ -132,6 +132,7 @@
         const xs = act.map(u => u.x).sort((a, b) => a - b), ys = act.map(u => u.y).sort((a, b) => a - b), mx = xs[xs.length >> 1], my = ys[ys.length >> 1];
         let cx = 0, cy = 0, cnt = 0; act.forEach(u => { if (Math.hypot(u.x - mx, u.y - my) < 420) { cx += u.x; cy += u.y; cnt++; } });
         if (!cnt) { cx = mx; cy = my; cnt = 1; } cx /= cnt; cy /= cnt;
+        { const sl0 = slotsFor(g.type, mem.length, Math.max.apply(null, mem.map(spacingOf)), false); let af = 0; sl0.forEach(s0 => af += s0.f); af /= Math.max(1, sl0.length); cx -= g.head.x * af; cy -= g.head.y * af; }   // the men stand behind the front rank: aim the front, not the middle
         let lead;
         const slow = Math.min.apply(null, mem.map(u => (u._f48 && u._f48.spd) || 1));
         if (g.dest) {
@@ -326,7 +327,7 @@
                 b.title = F.nm + ' — ' + F.info; grid.appendChild(b);
             });
             if (soldiers.length >= 1) {
-                const b = mkBtn('🛡️', 'Escort', 'Guard a friendly unit', false, () => { if (!selectedEntities.some(u => u.entityType === 'unit' && !isSiege(u))) return; setEscort(true); }, () => { const h = hoverEl(); if (h) h.textContent = 'Escort: pick a friendly unit (a trebuchet, a monk, a king…) — the selected soldiers walk with it and fight anyone who threatens it.'; });
+                const b = mkBtn('🤝', 'Escort', 'Guard a friendly unit', false, () => { if (!selectedEntities.some(u => u.entityType === 'unit' && !isSiege(u))) return; setEscort(true); }, () => { const h = hoverEl(); if (h) h.textContent = 'Escort: pick a friendly unit (a trebuchet, a monk, a king…) — the selected soldiers walk with it and fight anyone who threatens it.'; });
                 b.title = 'Escort — the selected soldiers guard a friendly unit'; grid.appendChild(b);
             }
         }

@@ -172,7 +172,7 @@
 #cs33 .L canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #cs33 .Rt{padding:22px 28px;overflow-y:auto;min-height:0;display:flex;flex-direction:column}
 #cs33 .kick{font-family:'Texturina','IM Fell English SC',Georgia,serif;letter-spacing:.28em;text-transform:uppercase;font-size:12px;color:#7a4a12}
-#cs33 h1{font-family:'Grenze Gotisch','Texturina',Georgia,serif;font-size:36px;margin:4px 0 2px;color:#3a1c06;line-height:1.05}
+#cs33 h1{font-family:var(--hf);font-size:36px;margin:4px 0 2px;color:#3a1c06;line-height:1.05}
 #cs33 h2{font-family:'Texturina',Georgia,serif;font-size:21px;margin:14px 0 6px;color:#4a2408}
 #cs33 p{font-size:16.5px;line-height:1.42;margin:7px 0}
 #cs33 .obj{font-size:15.5px;margin:3px 0 3px 4px}

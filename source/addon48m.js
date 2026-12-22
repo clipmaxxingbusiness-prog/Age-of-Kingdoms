@@ -4,7 +4,7 @@
 // ======================================================================
 (function () {
     'use strict';
-    const OLK = 1.7;                          // outline thickness multiplier (the figure is drawn in ~540-unit space)
+    const OLK = 0.95;                          // outline thickness multiplier (the figure is drawn in ~540-unit space)
 function hx(h){return [parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]}
 function sh(h,n){const [r,g,b]=hx(h);const f=v=>Math.max(0,Math.min(255,Math.round(v+n)));return '#'+[f(r),f(g),f(b)].map(v=>v.toString(16).padStart(2,'0')).join('')}
 let c; const INK='#1a110a';
@@ -55,7 +55,7 @@ const rnd=rng(7);
         const cache = {};
         return new Proxy({}, {
             get(_, k) { const v = real[k]; if (typeof v === 'function') return cache[k] || (cache[k] = v.bind(real)); return v; },
-            set(_, k, v) { real[k] = k === 'lineWidth' ? v * OLK : v; return true; }
+            set(_, k, v) { if (k === 'strokeStyle' && typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v)) { const n = parseInt(v.slice(1), 16), L = ((n >> 16) + ((n >> 8) & 255) + (n & 255)) / 3; if (L < 70) v = 'rgba(46,32,22,.5)'; } real[k] = k === 'lineWidth' ? v * OLK : v; return true; }
         });
     }
     const clamp = (v, a, b) => v < a ? a : v > b ? b : v;

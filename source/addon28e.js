@@ -3,13 +3,15 @@
 // ======================================================================
 (function () {
     if (typeof isBlockedForUnit !== 'function' || typeof navRebuild !== 'function') return;
-    const SOL = window.SOLID28 = { on: true, shapes: [], grid: new Map(), sig: '' };
+    const SOL = window.SOLID28 = { on: true, shapes: [], grid: new Map(), sig: '', tk: 0 };
     const CS = 100;
     const isSolidBld = b => { const d = BUILDING_DEFS[b.type]; return d && !d.isFarm && !d.isWall && !d.isGate && b.type !== 'palisade_wall' && b.type !== 'palisade_gate'; };
     const isSolidRes = r => r.type !== 'fish' && r.type !== 'carcass' && (r.radius || 0) > 0 && (r.amount === undefined || r.amount > 0);
-    function sig() {
+    let sigT = -1, sigV = '';
+    function sig() {   // 0.2.0: worked out once per simulation tick (it used to loop over every building on every push test)
+        if (SOL.tk === sigT) return sigV; sigT = SOL.tk;
         let built = 0; for (const b of buildings) if (b.built) built++;
-        return buildings.length + ':' + built + ':' + resourcesList.length;
+        return sigV = buildings.length + ':' + built + ':' + resourcesList.length;
     }
     const ROOFK = { town_center: 0.3, castle: 0.74, watch_tower: 1.8, guard_tower: 1.8, keep: 1.3, bombard_tower: 1.3, mill: 0.6, house: 0.5, lumber_camp: 0.35, mining_camp: 0.35, dock: 0.2, university: 0.5, wonder: 0.5 };
     const roofK = t => ROOFK[t] !== undefined ? ROOFK[t] : 0.46;
@@ -84,6 +86,7 @@
     wallSig = function () { return _ws() + '|' + (SOL.on ? sig() : ''); };
     const _us = updateSimulation;
     updateSimulation = function (dt) {
+        SOL.tk = (SOL.tk || 0) + 1;
         if (SOL.on && SOL.sig !== sig()) rebuildShapes();
         _us(dt);
     };

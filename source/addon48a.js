@@ -53,6 +53,7 @@
     css.textContent = `#score48{position:absolute;top:44px;right:10px;z-index:12;min-width:190px;max-width:260px;background:linear-gradient(180deg,rgba(32,22,12,.82),rgba(18,12,7,.82));border:1px solid #8a6528;border-radius:6px;padding:4px 8px 6px;font:600 12px/1.25 'Inter',system-ui,sans-serif;color:#f1e2bb;pointer-events:none;box-shadow:0 2px 10px rgba(0,0,0,.55)}
 #score48 h4{margin:0 0 3px;font:700 10px 'Cinzel','Georgia',serif;letter-spacing:.14em;color:#d9b45a;text-transform:uppercase;border-bottom:1px solid rgba(217,180,90,.35);padding-bottom:2px}
 #score48 .r{display:flex;align-items:center;gap:6px;padding:1px 0}
+#score48 .fl48{width:27px;height:19px;flex:none;display:block}#score48 .fl48 svg{width:100%;height:100%}
 #score48 .sw{width:9px;height:9px;border-radius:2px;border:1px solid rgba(0,0,0,.7);flex:none}
 #score48 .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #score48 .ag{color:#c9b27a;font-size:10px;min-width:20px;text-align:right}
@@ -73,7 +74,7 @@
             const rows = Object.values(factions).map(f => ({ f, s: scoreOf(f) })).sort((a, b) => b.s - a.s);
             box.style.display = '';
             const det = box.dataset.det === '1';
-            box.innerHTML = '<h4>Score <span style="float:right;opacity:.6;font-size:9px">' + (det ? '▲' : '▼ details') + '</span></h4>' + rows.map(({ f, s }) => `<div class="r ${f.id === 'player' ? 'me' : ''} ${f.eliminated ? 'dead' : ''}"><span class="sw" style="background:${f.color}"></span><span class="nm">${(f.name || f.id).replace(/</g, '')}</span><span class="ag">${ROM[Math.min(4, f.age || 1)]}</span><span class="sc">${s}</span></div>` + (det ? (c => `<div class="d"><span>⚒${c.eco}</span><span>⚔${c.mil}</span><span>🧭${c.expl}</span><span>🏛${c.soc}</span></div>`)(cats(f)) : '')).join('');
+            box.innerHTML = '<h4>Score <span style="float:right;opacity:.6;font-size:9px">' + (det ? '▲' : '▼ details') + '</span></h4>' + rows.map(({ f, s }) => `<div class="r ${f.id === 'player' ? 'me' : ''} ${f.eliminated ? 'dead' : ''}"><span class="sw" style="background:${f.color}"></span><span class="fl48">${(window.FLAG52 && f.civ && window.FLAG52(f.civ)) || ''}</span><span class="nm">${(f.name || f.id).replace(/</g, '')}</span><span class="ag">${ROM[Math.min(4, f.age || 1)]}</span><span class="sc">${s}</span></div>` + (det ? (c => `<div class="d"><span>⚒${c.eco}</span><span>⚔${c.mil}</span><span>🧭${c.expl}</span><span>🏛${c.soc}</span></div>`)(cats(f)) : '')).join('');
         } catch (e) { }
     }
     box.addEventListener('click', () => { box.dataset.det = box.dataset.det === '1' ? '0' : '1'; updScore(); });

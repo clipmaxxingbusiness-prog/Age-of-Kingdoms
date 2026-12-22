@@ -295,7 +295,7 @@
     // command-card extras
     const _cc = createCommandButton;
     createCommandButton = function (icon, label, sublabel, disabled, onClick, onHover) {
-        if (icon === '🛑') icon = imgHtml(glyphIcon('🛡️'));
+        /* halt icon: see addon52a */
         return _cc(icon, label, sublabel, disabled, onClick, onHover);
     };
 

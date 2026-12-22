@@ -7,7 +7,7 @@
 //   * Because only one browser simulates the game, the two players can never drift out of sync.
 (function () {
     'use strict';
-    const MP = window.MP38 = { role: null, live: false, link: null, ver: 49, stats: { rtt: 0, snaps: 0, bytes: 0 }, debug: false };
+    const MP = window.MP38 = { role: null, live: false, link: null, ver: 53, stats: { rtt: 0, snaps: 0, bytes: 0 }, debug: false };
     const SNAP_MS = 100, KEYFRAME_EVERY = 40;
 
     // ------------------------------------------------------------------ small helpers
@@ -63,7 +63,7 @@
         link.buffered = () => dc.bufferedAmount;
         return link;
     }
-    const GAME_VER = '49.0';
+    const GAME_VER = '0.3.1';
     // v49: several STUN servers (they also reveal strict routers), a public relay (TURN) as a last resort, and the player's own relay if they saved one
     const STUN49 = ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478', 'stun:global.stun.twilio.com:3478'];
     const TURN49 = [{ urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443?transport=tcp', 'turns:openrelay.metered.ca:443?transport=tcp'], username: 'openrelayproject', credential: 'openrelayproject' }];
@@ -307,7 +307,7 @@
         return {
             cols: MAP_COLS, rows: MAP_ROWS, grid: mapGrid, ford: [...(window.FORD34 || [])], oasis, hill: packHill47(), mapType: skirmishConfig.mapType,
             res: resourcesList.map(strip), animals: animals.map(strip), relics: relics.map(strip), units: swp(units), buildings: swp(buildings),
-            factions: facs, gameTime, nextId: nextEntityId
+            factions: facs, gameTime, nextId: nextEntityId, sites50: window.SITES50 || [], seed50: window.SEED50 || 1, trade50: window.TRADE50 || null, cap51: window.POPCAP51 || 200, camp51: !!window.__camp50
         };
     }
     function hostTick() {
@@ -380,7 +380,7 @@
             return;
         }
         if (m.t === 'call') {
-            if (!REMOTE_OK.has(m.fn)) return;
+            if (!REMOTE_OK.has(m.fn) && !(window.REMOTE50 || []).includes(m.fn)) return;
             const sel = (m.sel || []).map(findEnt).filter(e => e && e.owner === 'bot_1');
             asGuest(() => {
                 selectedEntities = sel;
@@ -405,6 +405,7 @@
         $('main-menu-overlay') && $('main-menu-overlay').classList.add('hidden'); hideLobby();
         startSkirmishBattle();
         MP.guestSetup = true;
+        installGuestWrappers();   // 0.1.0: the late-loading add-ons (tavern, trade posts, caravans) are asked of the host too
         // 2) from now on this browser only displays
         const nop = () => { };
         ['updateUnits', 'updateBuildings', 'updateAnimals', 'updateProjectiles', 'updateEnemyAI', 'updatePopCaps', 'checkVictoryConditions'].forEach(n => { if (A(n)) window[n] = nop; });
@@ -434,7 +435,7 @@
         applyFactions(w.factions);
         reindex(); G.shadowU.clear(); G.shadowB.clear();
         for (const u of units) shadowOf(u, G.shadowU); for (const b of buildings) shadowOf(b, G.shadowB);
-        unpackHill47(w);
+        unpackHill47(w); window.SITES50 = w.sites50 || []; window.SEED50 = w.seed50 || 1; window.TRADE50 = w.trade50 || null; try { G51.setCap(w.cap51 || 200, 1); } catch (e) { }
         // forget everything that was drawn for the throw-away world
         try { if (typeof tcache21 !== 'undefined') tcache21.clear(); tgrid21 = null; } catch (e) { }
         try { if (typeof buildWater24 === 'function') buildWater24(); } catch (e) { }
@@ -547,7 +548,7 @@
         };
     }
     function installGuestWrappers() {
-        ['queueUnitTraining', 'queueResearch', 'queueAgeAdvance', 'cancelQueueItem18', 'mktTrade18', 'makeGate25', 'ringBell', 'releaseAll'].concat(window.REMOTE48 || []).forEach(remote);
+        ['queueUnitTraining', 'queueResearch', 'queueAgeAdvance', 'cancelQueueItem18', 'mktTrade18', 'makeGate25', 'ringBell', 'releaseAll'].concat(window.REMOTE48 || [], window.REMOTE50 || []).forEach(remote);
         // delete: keep the "press again to confirm" step, then ask the host
         const pd = window.deleteSelected18;
         window.deleteSelected18 = function () {

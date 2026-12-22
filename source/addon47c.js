@@ -51,7 +51,7 @@
                 if (h > 0.55 && h < 0.7) { const bx = px + 6 + rnd(i, j, 460) * 28, by = py + 8 + rnd(i, j, 461) * 28; for (let b = 0; b < 5; b++) { g.fillStyle = P.blade[b % 3]; g.globalAlpha = 0.55; g.beginPath(); g.ellipse(bx + (rnd(i, j, 470 + b) - 0.5) * 9, by + (rnd(i, j, 480 + b) - 0.5) * 6, 1.8, 1.1, rnd(i, j, 490 + b) * 3, 0, 6.3); g.fill(); } g.globalAlpha = 1; }
                 // flowers in little drifts
                 if (h > 0.9) { const bx = px + 6 + rnd(i, j, 500) * 28, by = py + 8 + rnd(i, j, 501) * 28; for (let b = 0; b < 4; b++) { g.fillStyle = P.flowers[Math.floor(rnd(i, j, 510 + b) * P.flowers.length)]; g.beginPath(); g.arc(bx + (rnd(i, j, 520 + b) - 0.5) * 12, by + (rnd(i, j, 530 + b) - 0.5) * 8, 1.4 + rnd(i, j, 540 + b) * 0.8, 0, 6.3); g.fill(); } }
-                if (pn === 'jungle') {
+                if (pn === 'jungle' || pn === 'amazon') {
                     if (h > 0.72 && h < 0.82) { const bx = px + 8 + rnd(i, j, 550) * 24, by = py + 10 + rnd(i, j, 551) * 22; g.fillStyle = 'rgba(8,46,18,0.5)'; for (let l = 0; l < 5; l++) { const a = l * 1.256 + rnd(i, j, 552) * 2; g.beginPath(); g.ellipse(bx + Math.cos(a) * 4, by + Math.sin(a) * 2.6, 5, 1.6, a, 0, 6.3); g.fill(); } g.strokeStyle = 'rgba(120,200,80,0.45)'; g.lineWidth = 0.8; for (let l = 0; l < 5; l++) { const a = l * 1.256 + rnd(i, j, 552) * 2; g.beginPath(); g.moveTo(bx, by); g.lineTo(bx + Math.cos(a) * 7, by + Math.sin(a) * 4.6); g.stroke(); } }   // fern
                     if (h > 0.97) { const bx = px + 10 + rnd(i, j, 560) * 20, by = py + 12 + rnd(i, j, 561) * 18; g.fillStyle = '#e8dcc0'; g.fillRect(bx - 0.6, by, 1.2, 2.6); g.fillStyle = '#c0392b'; g.beginPath(); g.ellipse(bx, by, 2.4, 1.5, 0, Math.PI, 0); g.fill(); }
                 }

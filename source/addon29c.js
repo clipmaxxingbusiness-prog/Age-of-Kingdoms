@@ -19,7 +19,7 @@
     const setC = (c, arr) => arr.forEach(k => { CUL[k] = c; });
     setC('west', ['franks', 'burgundians', 'sicilians', 'poles', 'bohemians', 'lithuanians', 'britons', 'teutons']);
     setC('iberia', ['spanish', 'portuguese', 'catalans']);
-    setC('italy', ['italians']);
+    setC('italy', ['italians', 'papal']);
     setC('north', ['vikings', 'danes', 'goths', 'saxons']);
     setC('celt', ['celts']);
     setC('slav', ['slavs', 'bulgarians', 'varangians']);

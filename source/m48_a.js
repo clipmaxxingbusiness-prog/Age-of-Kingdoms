@@ -4,14 +4,14 @@
 // ======================================================================
 (function () {
     'use strict';
-    const OLK = 1.7;                          // outline thickness multiplier (the figure is drawn in ~540-unit space)
+    const OLK = 0.95;                          // outline thickness multiplier (the figure is drawn in ~540-unit space)
 /*CORE*/
     // --- ctx proxy: scales every lineWidth so thin sketch strokes stay visible at game size
     function wrapCtx(real) {
         const cache = {};
         return new Proxy({}, {
             get(_, k) { const v = real[k]; if (typeof v === 'function') return cache[k] || (cache[k] = v.bind(real)); return v; },
-            set(_, k, v) { real[k] = k === 'lineWidth' ? v * OLK : v; return true; }
+            set(_, k, v) { if (k === 'strokeStyle' && typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v)) { const n = parseInt(v.slice(1), 16), L = ((n >> 16) + ((n >> 8) & 255) + (n & 255)) / 3; if (L < 70) v = 'rgba(46,32,22,.5)'; } real[k] = k === 'lineWidth' ? v * OLK : v; return true; }
         });
     }
     const clamp = (v, a, b) => v < a ? a : v > b ? b : v;

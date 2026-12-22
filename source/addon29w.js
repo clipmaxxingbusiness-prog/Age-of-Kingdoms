@@ -4,7 +4,7 @@
     try { if (window.__hook28) window.__hook28(BUILDING_DEFS.wonder, 'bld', 'wonder'); } catch (e) { }
     const KIND = {};
     const set = (k, arr) => arr.forEach(c => { KIND[c] = k; });
-    set('cathedral', ['catalans', 'franks', 'britons', 'teutons', 'spanish', 'magyars', 'slavs', 'italians', 'portuguese', 'lithuanians', 'burgundians', 'sicilians', 'poles', 'bohemians', 'armenians', 'bulgarians', 'georgians', 'saxons', 'goths', 'varangians']);
+    set('cathedral', ['papal', 'catalans', 'franks', 'britons', 'teutons', 'spanish', 'magyars', 'slavs', 'italians', 'portuguese', 'lithuanians', 'burgundians', 'sicilians', 'poles', 'bohemians', 'armenians', 'bulgarians', 'georgians', 'saxons', 'goths', 'varangians']);
     set('dome', ['byzantines', 'turks', 'persians', 'saracens', 'indians', 'romans', 'carthaginians', 'athenians', 'spartans', 'syracusans']);
     set('pagoda', ['chinese', 'japanese', 'koreans', 'burmese', 'vietnamese', 'khitans', 'jurchens', 'shu', 'wei', 'wu', 'malay']);
     set('pyramid', ['aztecs', 'mayans', 'incas', 'muisca']);

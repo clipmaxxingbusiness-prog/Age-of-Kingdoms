@@ -104,13 +104,19 @@
     };
 
     // ------------------------------------------------------------------ 2. soft cast shadows for units
+    const SHADOW27 = new Map();
+    function mkShadow27(key, rb) {
+        const R = rb * 2.1, w = Math.ceil(R * 2 * 1.45 * .95) + 4, h = Math.ceil(R * 2 * 1.2) + 4, c = document.createElement('canvas'), n = Math.ceil(Math.hypot(w, h)) + 2; c.width = n; c.height = n;
+        const x = c.getContext('2d'); x.translate(n / 2, n / 2); const g = x.createRadialGradient(0, 0, 1, 0, 0, R); g.addColorStop(0, 'rgba(6,10,4,0.34)'); g.addColorStop(0.65, 'rgba(6,10,4,0.14)'); g.addColorStop(1, 'rgba(6,10,4,0)');
+        x.rotate(0.38); x.scale(1.45, 0.52); x.fillStyle = g; x.beginPath(); x.arc(0, 0, R, 0, 6.3); x.fill(); SHADOW27.set(key, c); return c;
+    }
     const _du27 = drawUnit;
     drawUnit = function (u) {
         if (lvl() >= 1 && !(UNIT_DEFS[u.type] && UNIT_DEFS[u.type].naval)) {
             const r = (u.radius || 10), big = UNIT_DEFS[u.type] && UNIT_DEFS[u.type].isCavalry ? 1.5 : 1;
-            ctx.save(); ctx.translate(u.x + r * 0.9, u.y + r * 0.55);
-            const g = ctx.createRadialGradient(0, 0, 1, 0, 0, r * 2.1 * big); g.addColorStop(0, 'rgba(6,10,4,0.34)'); g.addColorStop(0.65, 'rgba(6,10,4,0.14)'); g.addColorStop(1, 'rgba(6,10,4,0)');
-            ctx.rotate(0.38); ctx.scale(1.45, 0.52); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r * 2.1 * big, 0, 6.3); ctx.fill(); ctx.restore();
+            // 0.2.0: the soft shadow is painted once per size and then stamped (it was a new gradient for every person on every frame)
+            const key = Math.round(r * big * 2), sp = SHADOW27.get(key) || mkShadow27(key, r * big);
+            ctx.drawImage(sp, u.x + r * 0.9 - sp.width / 2, u.y + r * 0.55 - sp.height / 2);
         }
         _du27(u);
     };

@@ -43,9 +43,9 @@
 #m29 .logo .emb{width:74px;height:84px;margin:0 auto 2px;filter:drop-shadow(0 4px 5px rgba(0,0,0,.8))}
 #m29 .logo .emb svg{width:100%;height:100%}
 #m29 .logo .pre{font-family:'IM Fell English SC',Georgia,serif;letter-spacing:.42em;font-size:13px;color:#d9b567;text-shadow:0 1px 0 #000;margin-bottom:2px}
-#m29 .logo .age{font-family:'Grenze Gotisch','Texturina',Georgia,serif;font-weight:600;font-size:30px;letter-spacing:.3em;color:#d8b25a;line-height:1;
+#m29 .logo .age{white-space:nowrap;font-family:var(--hf);font-weight:600;font-size:25px;letter-spacing:.2em;color:#d8b25a;line-height:1;
   text-shadow:0 -1px 0 #fff0b8,0 1px 0 #6a4510,0 2px 0 #3b2406,0 3px 0 #251503,0 5px 7px rgba(0,0,0,.85)}
-#m29 .logo .king{font-family:'Grenze Gotisch','Texturina',Georgia,serif;font-weight:800;font-size:56px;letter-spacing:.04em;color:#e0ba60;line-height:.95;margin-top:-1px;
+#m29 .logo .king{font-family:var(--hf);font-weight:800;font-size:56px;letter-spacing:.04em;color:#e0ba60;line-height:.95;margin-top:-1px;
   text-shadow:0 -1px 0 #fff0b8,0 1px 0 #7a5214,0 2px 0 #5a3a0d,0 3px 0 #3b2406,0 4px 0 #251503,0 6px 8px rgba(0,0,0,.9)}
 
 #m29.tf-victorian .logo .age{font-family:'Playfair Display','Abril Fatface',Georgia,serif;font-style:italic;font-weight:700;letter-spacing:.22em;font-size:28px}
@@ -79,13 +79,13 @@
 #civ29.on{display:flex}
 #civ29 .box{position:relative;width:min(1080px,96vw);height:min(660px,92vh);display:grid;grid-template-columns:1fr 340px;border-radius:8px;border:3px solid #c99a3b;box-shadow:0 0 0 2px #2a1707,0 0 0 6px #7e5a1d,0 0 0 8px #1a0f04,0 24px 60px rgba(0,0,0,.85);
   background:linear-gradient(180deg,#31231a,#1a110b);overflow:hidden;color:#f1e2bd}
-#civ29 .grid{padding:16px;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:12px;align-content:start}
+#civ29 .grid{padding:16px;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:12px;align-content:start}
 #civ29 .grid div{cursor:pointer;text-align:center;font-size:12.5px;line-height:1.1;padding:6px 2px;border-radius:4px;border:1px solid transparent}
 #civ29 .grid div:hover,#civ29 .grid div.sel{background:rgba(201,154,59,.18);border-color:#c99a3b}
-#civ29 .grid svg{width:58px;height:64px;display:block;margin:0 auto 3px;filter:drop-shadow(0 2px 2px #000)}
+#civ29 .grid svg{width:78px;height:70px;display:block;margin:0 auto 3px;filter:drop-shadow(0 2px 2px #000)}
 #civ29 .side{padding:18px 20px;border-left:2px solid #7e5a1d;background:rgba(0,0,0,.28);overflow-y:auto;font-size:15px;line-height:1.35}
 #civ29 .side h3{font-family:'Texturina',Georgia,serif;font-size:26px;margin:0 0 6px;color:#f3cf7a;letter-spacing:.06em}
-#civ29 .side .big svg{width:96px;height:108px;display:block;margin:0 auto 8px;filter:drop-shadow(0 3px 3px #000)}
+#civ29 .side .big svg{width:250px;height:190px;display:block;margin:0 auto 8px;filter:drop-shadow(0 3px 3px #000)}
 #civ29 .side p{margin:6px 0;white-space:pre-line}
 #civ29 .side .k{font-family:'Texturina',Georgia,serif;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#d9ac45;margin-top:10px}
 #civ29 .x{position:absolute;right:12px;top:8px;cursor:pointer;font-size:26px;color:#e6c675;z-index:3;line-height:1}
@@ -102,12 +102,12 @@
         shield: '<svg viewBox="0 0 32 32"><path d="M16 2.5l12 4.2v9.6c0 7.2-5.2 11.6-12 13.7C9.2 27.9 4 23.5 4 16.3V6.7z" fill="#a8181a" stroke="#f3cf7a" stroke-width="1.9"/><path d="M16 5.8l8.6 3v7.4c0 5.2-3.7 8.6-8.6 10.3-4.9-1.700-8.6-5.100-8.6-10.300V8.8z" fill="none" stroke="#f3cf7a" stroke-width=".9" opacity=".7"/><path d="M16 7v18" stroke="#f3cf7a" stroke-width="1.7"/><path d="M8.500 13.500h15" stroke="#f3cf7a" stroke-width="1.700"/><circle cx="16" cy="13.500" r="2.200" fill="#f3cf7a" stroke="#7a1d18" stroke-width=".8"/></svg>',
         gear: '<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="5" fill="none" stroke="#f3cf7a" stroke-width="2.4"/><g stroke="#f3cf7a" stroke-width="3.6" stroke-linecap="round"><path d="M16 4v4M16 24v4M4 16h4M24 16h4M7.5 7.5l2.8 2.8M21.7 21.7l2.8 2.8M7.5 24.5l2.8-2.8M21.7 10.3l2.8-2.8"/></g></svg>'
     };
-    const emblemCivs = Object.keys(CIV_DEFS);
+    const emblemCivs = Object.keys(CIV_DEFS); const syncCivs = () => { emblemCivs.length = 0; Object.keys(CIV_DEFS).forEach(k => emblemCivs.push(k)); };
     const root = document.createElement('div'); root.id = 'm29'; setTimeout(() => { root.classList.add('rdy48'); document.documentElement.classList.add('rdy48h'); }, 6000);   // v48: stays invisible until the last menu style has loaded
     root.innerHTML = `<div class="shade"></div><canvas></canvas>
 <div class="col">
-  <div class="logo"><div class="emb"></div><div class="pre">· A MEDIEVAL REALM AT WAR ·</div><div class="age">AGE OF</div><div class="king">Kingdoms</div>
-    <div class="rule"><i></i><span>◆</span><i></i></div><div class="tag">Gather, build, march and conquer.</div></div>
+  <div class="logo"><div class="emb"></div><div class="age">EMPIRES AT WAR:</div><div class="king">Medieval</div>
+    <div class="rule"><i></i><span>◆</span><i></i></div></div>
   <div class="btns">
     <div class="b" data-go="sp">${SV.swords}<span>Single Player<small>Skirmish against the AI, up to 7 rivals</small></span></div>
     <div class="b off" data-go="camp">${SV.scroll}<span>Campaigns<small>Coming soon</small></span></div>
@@ -116,7 +116,7 @@
     <div class="b" data-go="civs">${SV.shield}<span>Civilizations<small>All ${emblemCivs.length} peoples, units and wonders</small></span></div>
     <div class="b" data-go="set">${SV.gear}<span>Settings<small>Sound, graphics, comforts</small></span></div>
   </div>
-  <div class="foot"><span>v49.0</span><span>A student project</span></div>
+  <div class="foot"><span>Beta 0.3.1</span><span>A student project</span></div>
 </div>
 <div class="tip"><b>Did you know?</b><span></span></div>
 <div class="strip"></div>`;
@@ -124,6 +124,10 @@
     const cv = root.querySelector('canvas'), tipEl = root.querySelector('.tip span'), strip = root.querySelector('.strip');
 
     const TIPS = [
+        'Press H in a game to open the Royal Levy. Every rank and every new age gives you a Writ to spend on a coin.',
+        'Gold coins in the Royal Levy are for you, green coins help your whole team, and purple coins can be sent again and again.',
+        'The population limit can be 200, 300, 500 or 1000. Build many houses: a house now holds 10 people.',
+        'A Tavern hires mercenaries from peoples who share your religion. Trade Posts on the map pay gold or let you hire natives.',
         'Every civilization trains its own unique unit in the Castle. Reach the Castle Age and build one.',
         'Walls are built by dragging: click, drag, click again. Leave a Gate so your own army can get out.',
         'Houses give 10 population. Keep building them before you are blocked.',
@@ -142,6 +146,7 @@
     // emblem and crest strip: a different one each visit
     const pick = n => { const a = emblemCivs.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a.slice(0, n); };
     function fill() {
+        syncCivs(); try { const sm = root.querySelector('[data-go="civs"] small'); if (sm) sm.textContent = `All ${emblemCivs.length} peoples, units and wonders`; } catch (e) { }
         root.querySelector('.emb').innerHTML = crestOf(pick(1)[0], '#3b82f6');
         const keys = emblemCivs.slice().sort((x, y) => CIV_DEFS[x].name.localeCompare(CIV_DEFS[y].name));
         const avail = Math.max(300, innerWidth - (innerWidth < 900 ? 44 : 444)), maxH = Math.min(150, innerHeight * 0.22);
@@ -149,21 +154,21 @@
         const sw = Math.max(16, Math.min(32, Math.floor((avail - 30) / per) - 6)), side = Math.max(10, Math.floor((avail - (per * (sw + 6) - 6)) / 2));
         strip.style.paddingLeft = (side + 12) + 'px'; strip.style.paddingRight = (side + 24) + 'px';
         strip.style.setProperty('--sw', sw + 'px');
-        strip.innerHTML = keys.map(c => `<div class="sh" data-k="${c}" title="${CIV_DEFS[c].name}">${crestOf(c, '#3b82f6')}</div>`).join('');
-        const tp = root.querySelector('.tip'); if (tp) tp.style.bottom = (strip.offsetHeight + 14) + 'px';
+        /* Beta 0.3.1: the strip of civ crests along the bottom is gone */ strip.style.display = 'none';
+        const tp = root.querySelector('.tip'); if (tp) tp.style.bottom = '22px';
     }
 
 
     // ------------------------------------------------------------------ title font choice (Settings)
-    const TF = { gothic: 'Gothic', victorian: 'Victorian', sans: 'Sans-serif' };
-    const getTF = () => { try { return localStorage.getItem('aok_titlefont') || 'gothic'; } catch (e) { return 'gothic'; } };
-    const applyTF = v => { root.classList.remove('tf-gothic', 'tf-victorian', 'tf-sans'); root.classList.add('tf-' + v); };
+    const TF = { victorian: 'Victorian (main)', gothic: 'Gothic', sans: 'Sans-serif' };
+    const getTF = () => { try { return localStorage.getItem('aok_titlefont') || 'victorian'; } catch (e) { return 'victorian'; } };
+    const applyTF = v => { root.classList.remove('tf-gothic', 'tf-victorian', 'tf-sans'); root.classList.add('tf-' + v); document.documentElement.classList.remove('hf-gothic', 'hf-victorian', 'hf-sans'); document.documentElement.classList.add('hf-' + v); };
     applyTF(getTF());
     function addFontSetting() {
         const pages = document.querySelectorAll('.s22-page'); if (pages.length < 4) return false;
         const page = pages[3]; if (page.querySelector('#tf29row')) return true;
         const r = document.createElement('div'); r.className = 's22-row'; r.id = 'tf29row';
-        r.innerHTML = '<div class="s22-lab"><b>Title font</b><small>The look of the "Age of Kingdoms" lettering on the title screen.</small></div><div class="s22-ctl"></div>';
+        r.innerHTML = '<div class="s22-lab"><b>Title font</b><small>The lettering on the title screen and the big headings. Victorian is the main look; Gothic is a second choice.</small></div><div class="s22-ctl"></div>';
         const sel = document.createElement('select'); sel.id = 'setting-titlefont';
         Object.keys(TF).forEach(k => { const o = document.createElement('option'); o.value = k; o.textContent = TF[k]; sel.appendChild(o); });
         sel.value = getTF();

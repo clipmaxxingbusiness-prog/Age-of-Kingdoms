@@ -9,18 +9,22 @@
     // ------------------------------------------------------------------ the map list
     // mt = default mountains (0 none, 1 few, 2 many);  food/gold/stone = how generous the land is (1 = normal)
     const TYPES = {
-        river:    { label: 'River Valley (Europe)',          pal: 'euro',   rock: 'grey',   wood: 1,    deer: 1,   hills: 12, mt: 0, food: 1,   gold: 1,   stone: 1,   toast: 'River Valley: a winding river with fords between you and the enemy.' },
-        lake:     { label: 'Lake Country (Europe)',          pal: 'euro',   rock: 'grey',   wood: 1,    deer: 1,   hills: 10, mt: 0, food: 1.1, gold: 1,   stone: 1,   toast: 'Lake Country: a big lake in the middle. Build a Dock, fish, and fight on the water!' },
-        plains:   { label: 'Heartland Plains (Europe)',      pal: 'euro',   rock: 'grey',   wood: 1,    deer: 1.3, hills: 22, mt: 0, food: 1.2, gold: 1,   stone: 1,   toast: 'Heartland: open rolling farmland, orchards and groves. Wide-open fighting.' },
-        mountain: { label: 'Highlands (Europe, mountains)',  pal: 'alpine', rock: 'alpine', wood: 1.1,  deer: 1,   hills: 12, mt: 2, food: 1,   gold: 1.1, stone: 1.2, toast: 'Highlands: a green basin ringed by mountains. Watch the passes!' },
-        coast:    { label: 'Mediterranean Coast',            pal: 'med',    rock: 'lime',   wood: 0.8,  deer: 0.8, hills: 14, mt: 0, food: 1.1, gold: 1,   stone: 1.2, toast: 'Coast: a sea along one side with beaches and bays. Docks and ships are open to you.' },
-        oasis:    { label: 'Oasis (Africa, desert)',         pal: 'oasis',  rock: 'sand',   wood: 1,    deer: 1,   hills: 4,  mt: 0, food: 0.9, gold: 1.1, stone: 1.3, toast: 'Oasis: desert with water holes. Dunes, not mountains.' },
-        steppe:   { label: 'Steppe (Asia, open plains)',     pal: 'steppe', rock: 'dry',    wood: 0.28, deer: 2.2, hills: 28, mt: 0, food: 1,   gold: 1,   stone: 1,   toast: 'Steppe: wide open grassland, few trees, lots of game. Horse country!' },
-        snow:     { label: 'Snowlands (north)',              pal: 'snow',   rock: 'ice',    wood: 0.7,  deer: 1,   hills: 12, mt: 1, food: 1,   gold: 1,   stone: 1.1, toast: 'Snowlands: frozen lakes, pine groves and ice ridges.' },
-        jungle:   { label: 'Jungle (south-east Asia)',       pal: 'jungle', rock: 'mossy',  wood: 1,    deer: 0.8, hills: 14, mt: 0, food: 1.8, gold: 1,   stone: 0.9, toast: 'Jungle: thickets with winding trails, swamps and streams. Fruit is everywhere; open ground is not.' },
-        deccan:   { label: 'Deccan Plateau (India)',         pal: 'deccan', rock: 'red',    wood: 0.5,  deer: 1.2, hills: 14, mt: 1, food: 1,   gold: 1.1, stone: 1.1, toast: 'Deccan Plateau: red earth, a dry riverbed and flat-topped mesas.' }
+        river:    { label: 'River Valley (Europe)',           reg: 'eu', pal: 'euro',   rock: 'grey',   wood: 1,    deer: 1,   hills: 12, mt: 0, food: 1,   gold: 1,   stone: 1,   toast: 'River Valley: a winding river with fords between you and the enemy.' },
+        lake:     { label: 'Lake Country (Europe)',           reg: 'eu', pal: 'euro',   rock: 'grey',   wood: 1,    deer: 1,   hills: 10, mt: 0, food: 1.1, gold: 1,   stone: 1,   toast: 'Lake Country: a big lake in the middle. Build a Dock, fish, and fight on the water!' },
+        plains:   { label: 'Heartland Plains (Europe)',       reg: 'eu', pal: 'euro',   rock: 'grey',   wood: 1,    deer: 1.3, hills: 22, mt: 0, food: 1.2, gold: 1,   stone: 1,   toast: 'Heartland: open rolling farmland, orchards and groves. Wide-open fighting.' },
+        mountain: { label: 'Highlands (Europe, mountains)',   reg: 'eu', pal: 'alpine', rock: 'alpine', wood: 1.1,  deer: 1,   hills: 12, mt: 2, food: 1,   gold: 1.1, stone: 1.2, toast: 'Highlands: a green basin ringed by mountains. Watch the passes!' },
+        coast:    { label: 'Mediterranean Coast',             reg: 'eu', pal: 'med',    rock: 'lime',   wood: 0.8,  deer: 0.8, hills: 14, mt: 0, food: 1.1, gold: 1,   stone: 1.2, toast: 'Coast: a sea along one side with beaches and bays. Docks and ships are open to you.' },
+        oasis:    { label: 'Oasis (Africa, desert)',          reg: 'af', pal: 'oasis',  rock: 'sand',   wood: 1,    deer: 1,   hills: 4,  mt: 0, food: 0.9, gold: 1.1, stone: 1.3, toast: 'Oasis: desert with water holes. Dunes, not mountains.' },
+        steppe:   { label: 'Steppe (Asia, open plains)',      reg: 'as', pal: 'steppe', rock: 'dry',    wood: 0.28, deer: 2.2, hills: 28, mt: 0, food: 1,   gold: 1,   stone: 1,   toast: 'Steppe: wide open grassland, few trees, lots of game. Horse country!' },
+        snow:     { label: 'Snowlands (north)',               reg: 'eu', pal: 'snow',   rock: 'ice',    wood: 0.7,  deer: 1,   hills: 12, mt: 1, food: 1,   gold: 1,   stone: 1.1, toast: 'Snowlands: frozen lakes, pine groves and ice ridges.' },
+        jungle:   { label: 'Jungle (south-east Asia)',        reg: 'as', pal: 'jungle', rock: 'mossy',  wood: 1,    deer: 0.8, hills: 14, mt: 0, food: 1.8, gold: 1,   stone: 0.9, toast: 'Jungle: thickets with winding trails, swamps and streams. Fruit is everywhere; open ground is not.' },
+        deccan:   { label: 'Deccan Plateau (India)',          reg: 'as', pal: 'deccan', rock: 'red',    wood: 0.5,  deer: 1.2, hills: 14, mt: 1, food: 1,   gold: 1.1, stone: 1.1, toast: 'Deccan Plateau: red earth, a dry riverbed and flat-topped mesas.' },
+        savanna:  { label: 'Savanna (Africa, grassland)',    reg: 'af', like: 'steppe', pal: 'savanna',  rock: 'dry',    wood: 0.5,  deer: 1.8, hills: 16, mt: 0, food: 1.1, gold: 1.1, stone: 1,   toast: 'Savanna: golden grassland with scattered trees and plenty of game.' },
+        amazon:   { label: 'Rainforest (South America)',     reg: 'sa', like: 'jungle', pal: 'amazon',   rock: 'mossy',  wood: 1.2,  deer: 0.9, hills: 14, mt: 0, food: 1.4, gold: 1,   stone: 0.9, toast: 'Rainforest: thick green jungle along slow rivers.' },
+        nile:     { label: 'Nile Valley (Africa, great river)', reg: 'af', like: 'river', pal: 'nile', rock: 'sand', wood: 0.4, deer: 1.2, hills: 8, mt: 0, food: 1.3, gold: 1.1, stone: 1.2, toast: 'Nile Valley: a great river winding through the desert. Farm its green banks and fight over the crossings.' },
+        woodland: { label: 'Eastern Woodlands (North America)', reg: 'na', like: 'plains', pal: 'woodland', rock: 'grey', wood: 1.5,  deer: 1.4, hills: 12, mt: 0, food: 1.1, gold: 1,   stone: 1,   toast: 'Eastern Woodlands: deep forests, lakes and streams.' },
     };
-    const ORDER = ['river', 'lake', 'plains', 'mountain', 'coast', 'oasis', 'steppe', 'snow', 'jungle', 'deccan'];
+    const ORDER = ['river', 'lake', 'plains', 'mountain', 'coast', 'oasis', 'steppe', 'snow', 'jungle', 'deccan', 'savanna', 'amazon', 'woodland', 'nile'];
     for (const k of Object.keys(M.TYPES)) delete M.TYPES[k];
     for (const k of ORDER) M.TYPES[k] = Object.assign({ rng: {}, ponds: 0, river: false }, TYPES[k]);
     M.ORDER.length = 0; ORDER.forEach(k => M.ORDER.push(k));
@@ -178,7 +182,7 @@
                     o.blbRaw = (u, v, a, b, ty, op) => { const p = toRaw(u, v), h = cs === 'w' || cs === 'e'; g.blob(p[0], p[1], h ? b : a, h ? a : b, ty, op); };
                     o.frdRaw = (u, v, w, h) => { const p = toRaw(u, v), hz = cs === 'w' || cs === 'e'; g.ford(p[0], p[1], hz ? h : w, hz ? w : h); };
                 }
-                GEN[type](g, o);
+                (GEN[type] || GEN[(TYPES[type] || {}).like || 'plains'])(g, o);
                 mountains(g, lev, T, type === 'mountain');
             }
         };
@@ -253,7 +257,7 @@
         try {
             const L = X.active; if (!L || !L.type47) return;
             const P = TYPES[L.type47]; moreResources(P, L);
-            if (L.type47 === 'jungle') thickets(P, L);
+            if (L.type47 === 'jungle' || L.type47 === 'amazon') thickets(P, L);
             if (typeof navRebuild === 'function' && nav) navRebuild();
         } catch (e) { console.warn('v47b resources', e); }
     };
