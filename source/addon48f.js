@@ -44,18 +44,18 @@
     // ---------------------------------------------------------------- positions
     const GROUPS = [];
     const spacingOf = u => (isCav(u) ? 42 : isSiege(u) ? 62 : 30);
-    function slotsFor(type, n, sp, hasSiege) {
+    function slotsFor(type, n, sp, hasSiege, W) {
         const out = [];
         const rows = (counts, gap, ls) => counts.forEach((c, r) => { for (let i = 0; i < c; i++) out.push({ f: -r * sp * gap, l: (i - (c - 1) / 2) * sp * (ls || 1) }); });
         const split = (n, perRank) => { const ranks = Math.ceil(n / perRank), a = []; let left = n; for (let r = 0; r < ranks; r++) { const c = Math.ceil(left / (ranks - r)); a.push(c); left -= c; } return a; };
-        if (type === 'line') rows(split(n, 14), 0.95);
+        if (type === 'line') rows(split(n, W || 14), 0.95);
         else if (type === 'square') { const cols = Math.max(2, Math.ceil(Math.sqrt(n))), a = []; let left = n; while (left > 0) { a.push(Math.min(cols, left)); left -= cols; } rows(a, 0.95); const off = (a.length - 1) * sp * 0.95 / 2; out.forEach(o => { o.f += off; }); }
         else if (type === 'double') { const a = []; let left = n; while (left > 0) { a.push(Math.min(2, left)); left -= 2; } rows(a, 0.9, 0.8); }
         else if (type === 'wedge') { const a = []; let left = n, r = 0; while (left > 0) { const c = Math.min(r + 1, left); a.push(c); left -= c; r++; } rows(a, 0.85, 0.9); const off = (a.length - 1) * sp * 0.85 / 2; out.forEach(o => { o.f += off; }); }
-        else if (type === 'phalanx') { const ranks = n >= 20 ? 5 : n >= 10 ? 4 : 3; rows(split(n, Math.ceil(n / ranks)), 0.7, 0.72); }
-        else if (type === 'shieldwall') { const a = []; let left = n; while (left > 0) { a.push(Math.min(8, left)); left -= 8; } a.forEach((c, r) => { for (let i = 0; i < c; i++) out.push({ f: -r * sp * 0.78, l: (i - 3.5) * sp * 0.74 + (r % 2 ? 0 : 0) }); }); }   // a short last rank sits to the left, like a real rank
-        else if (type === 'open') rows(split(n, 10), 1.3, 1.9);
-        else if (type === 'battery') rows(split(n, 8), 1.2, 1.25);
+        else if (type === 'phalanx') { const ranks = n >= 20 ? 5 : n >= 10 ? 4 : 3; rows(split(n, W || Math.ceil(n / ranks)), 0.7, 0.72); }
+        else if (type === 'shieldwall') { const SW = W || 8, a = []; let left = n; while (left > 0) { a.push(Math.min(SW, left)); left -= SW; } a.forEach((c, r) => { for (let i = 0; i < c; i++) out.push({ f: -r * sp * 0.78, l: (i - (SW - 1) / 2) * sp * 0.74 }); }); }   // a short last rank sits to the left, like a real rank
+        else if (type === 'open') rows(split(n, W || 10), 1.3, 1.9);
+        else if (type === 'battery') rows(split(n, W || 8), 1.2, 1.25);
         else if (type === 'scatter') { const cols = Math.max(2, Math.ceil(Math.sqrt(n))), a = []; let left = n; while (left > 0) { a.push(Math.min(cols, left)); left -= cols; } rows(a, 2.2, 2.3); const off = (a.length - 1) * sp * 2.2 / 2; out.forEach(o => { o.f += off; }); }
         else { // circle
             let left = n, prev = 0; const minRing = hasSiege ? 80 : 26;
@@ -119,6 +119,7 @@
         const owner = us[0].owner;
         const fresh = us.filter(u => u.state === 'moving' && u.targetPos && !(u.f33 && u.f33.tp && (u.f33.tp === u.targetPos || Math.hypot(u.f33.tp.x - u.targetPos.x, u.f33.tp.y - u.targetPos.y) < 90)));
         if (fresh.length) {
+            g.fix = null; g.w = (g.type === 'line' || g.type === 'phalanx' || g.type === 'shieldwall' || g.type === 'open' || g.type === 'battery') ? g.w : 0;
             if (fresh.length >= us.length * 0.5) {
                 let sx = 0, sy = 0; fresh.forEach(u => { sx += u.targetPos.x; sy += u.targetPos.y; }); g.dest = { x: sx / fresh.length, y: sy / fresh.length };
                 let cx = 0, cy = 0; us.forEach(u => { cx += u.x; cy += u.y; }); cx /= us.length; cy /= us.length;
@@ -132,17 +133,18 @@
         const xs = act.map(u => u.x).sort((a, b) => a - b), ys = act.map(u => u.y).sort((a, b) => a - b), mx = xs[xs.length >> 1], my = ys[ys.length >> 1];
         let cx = 0, cy = 0, cnt = 0; act.forEach(u => { if (Math.hypot(u.x - mx, u.y - my) < 420) { cx += u.x; cy += u.y; cnt++; } });
         if (!cnt) { cx = mx; cy = my; cnt = 1; } cx /= cnt; cy /= cnt;
-        { const sl0 = slotsFor(g.type, mem.length, Math.max.apply(null, mem.map(spacingOf)), false); let af = 0; sl0.forEach(s0 => af += s0.f); af /= Math.max(1, sl0.length); cx -= g.head.x * af; cy -= g.head.y * af; }   // the men stand behind the front rank: aim the front, not the middle
+        { const sl0 = slotsFor(g.type, mem.length, Math.max.apply(null, mem.map(spacingOf)), false, g.w); let af = 0; sl0.forEach(s0 => af += s0.f); af /= Math.max(1, sl0.length); cx -= g.head.x * af; cy -= g.head.y * af; }   // the men stand behind the front rank: aim the front, not the middle
         let lead;
         const slow = Math.min.apply(null, mem.map(u => (u._f48 && u._f48.spd) || 1));
-        if (g.dest) {
+        if (g.fix) { lead = { x: g.fix.x, y: g.fix.y }; g.head = g.fix.head; g.hold = lead; g.dest = null; }
+        else if (g.dest) {
             const d = Math.hypot(g.dest.x - cx, g.dest.y - cy);
             if (d < 26) { g.hold = { x: g.dest.x, y: g.dest.y }; g.dest = null; lead = g.hold; }
             else { const st = Math.min(d, 55 * Math.max(0.5, slow)); lead = { x: cx + (g.dest.x - cx) / d * st, y: cy + (g.dest.y - cy) / d * st }; g.head = { x: (g.dest.x - cx) / d, y: (g.dest.y - cy) / d }; g.hold = { x: lead.x, y: lead.y }; }
         } else lead = g.hold || { x: cx, y: cy };
         const sieges = mem.filter(isSiege), troops = mem.filter(u => !isSiege(u));
         const sp = Math.max.apply(null, mem.map(spacingOf));
-        const slots = slotsFor(g.type, mem.length, sp, g.type === 'circle' && sieges.length > 0);
+        const slots = slotsFor(g.type, mem.length, sp, g.type === 'circle' && sieges.length > 0, g.w);
         const hx = g.head.x, hy = g.head.y, lx = -hy, ly = hx;
         const world = slots.map(s => { const q = freeSpot(lead.x + hx * s.f + lx * s.l, lead.y + hy * s.f + ly * s.l, 8, owner); return { x: q[0], y: q[1], s }; });
         const pairs = [];
@@ -162,7 +164,7 @@
         }
         pairs.forEach(([u, w]) => {
             if (u.state === 'attacking') return;
-            const d = Math.hypot(u.x - w.x, u.y - w.y); if (d <= 9) { if (u.state === 'moving' && u.targetPos && !(u.f33 && u.f33.tp === u.targetPos)) { u.state = 'idle'; u.targetPos = null; u.f33 = { tp: null }; } return; }
+            const d = Math.hypot(u.x - w.x, u.y - w.y); if (d <= 9) { if (g.fix) u.facing = Math.atan2(g.head.y, g.head.x); if (u.state === 'moving' && u.targetPos && !(u.f33 && u.f33.tp === u.targetPos)) { u.state = 'idle'; u.targetPos = null; u.f33 = { tp: null }; } return; }
             const cur = u.f33 && u.f33.tp;
             if (cur && u.state === 'moving' && u.targetPos === cur && Math.hypot(cur.x - w.x, cur.y - w.y) < 16) return;
             const tp = { x: w.x, y: w.y }; u.f33 = { tp }; u.targetPos = tp; u.targetEntityId = null; u.state = 'moving';
@@ -283,11 +285,70 @@
         } catch (e) { console.warn('addon48f', e); }
     };
 
+    // ---------------------------------------------------------------- Total War-style "drag a line": position, width and facing in one gesture
+    // Drag from A to B: the selected regiments stand side by side along that line, facing away from the way you dragged
+    // (left-to-right = facing up the screen). A longer drag = a wider, thinner line; a shorter drag = a deeper block.
+    const KEEP_W = { line: 1, phalanx: .72, shieldwall: .74, open: 1.9, battery: 1.25 };   // formations that accept a width (value = spacing factor)
+    function blocksFor(sel) {
+        const us = sel.filter(u => u.entityType === 'unit' && !isNaval(u) && !u.garrisoned && u.hp > 0);
+        const byG = new Map(), loose = [];
+        us.forEach(u => { const g = GROUPS.find(g => g.ids.includes(u.id)); if (g) { if (!byG.has(g)) byG.set(g, []); byG.get(g).push(u); } else loose.push(u); });
+        const blocks = []; byG.forEach((mem, g) => blocks.push({ g, us: mem, type: g.type }));
+        if (loose.length) blocks.push({ g: null, us: loose, type: 'line' });
+        return blocks;
+    }
+    function planStretch(ax, ay, bx, by, sel) {
+        const L = Math.hypot(bx - ax, by - ay); if (L < 4) return null;
+        const blocks = blocksFor(sel || selectedEntities); if (!blocks.length) return null;
+        const dx = (bx - ax) / L, dy = (by - ay) / L; let hx = dy, hy = -dx;
+        const owner = blocks[0].us[0].owner, mx = (ax + bx) / 2, my = (ay + by) / 2;
+        let best = 1e9, ex = 0, ey = 0;
+        for (const e of units) { if (e.hp <= 0 || e.garrisoned || isNaval(e) || isAllied(e.owner, owner)) continue; const d = Math.hypot(e.x - mx, e.y - my); if (d < best) { best = d; ex = e.x - mx; ey = e.y - my; } }
+        if (best < 1100 && (hx * ex + hy * ey) / best < -0.3) { hx = -hx; hy = -hy; }          // never turn the men's backs on the nearest enemy
+        const lx = -hy, ly = hx;
+        blocks.forEach(b => {
+            let cx = 0, cy = 0; b.us.forEach(u => { cx += u.x; cy += u.y; }); b.n = b.us.length; b.t = (cx / b.n - ax) * dx + (cy / b.n - ay) * dy;
+            b.sp = Math.max.apply(null, b.us.map(spacingOf)); if (!KEEP_W[b.type]) b.type = 'line';
+        });
+        blocks.sort((a, b) => a.t - b.t);
+        const GAP = 34, tot = blocks.reduce((s, b) => s + b.n, 0), avail = Math.max(10, L - GAP * (blocks.length - 1));
+        let off = 0;
+        blocks.forEach(b => {
+            const seg = avail * b.n / tot, ls = KEEP_W[b.type];
+            b.w = Math.max(Math.min(b.n, 3), Math.min(b.n, Math.round(seg / (b.sp * ls)) + 1));
+            b.px = ax + dx * (off + seg / 2); b.py = ay + dy * (off + seg / 2); off += seg + GAP;
+            const sl = b.n >= 2 ? slotsFor(b.type, b.n, b.sp, false, b.w) : [{ f: 0, l: 0 }];
+            b.pts = sl.map(s => ({ x: b.px + hx * s.f + lx * s.l, y: b.py + hy * s.f + ly * s.l, f: s.f, l: s.l }));
+            let rk = {}; sl.forEach(s => { rk[Math.round(s.f * 100)] = 1; }); b.ranks = Object.keys(rk).length;
+        });
+        return { blocks, hx, hy, L };
+    }
+    window.stretchPlan54 = function (ax, ay, bx, by) { try { return planStretch(ax, ay, bx, by, selectedEntities); } catch (e) { return null; } };
+    window.stretch54 = function (ax, ay, bx, by) {
+        const P = planStretch(ax, ay, bx, by, selectedEntities); if (!P) return;
+        const head = { x: P.hx, y: P.hy };
+        P.blocks.forEach(b => {
+            if (b.us.length < 2) { const u = b.us[0]; release([u]); u.state = 'moving'; u.targetPos = { x: b.px, y: b.py }; u.targetEntityId = null; return; }
+            let g = b.g;
+            if (!(g && g.ids.length === b.us.length && GROUPS.includes(g))) {
+                const ids = new Set(b.us.map(u => u.id));
+                GROUPS.forEach(x => { x.ids = x.ids.filter(i => !ids.has(i)); });
+                for (let i = GROUPS.length - 1; i >= 0; i--) if (GROUPS[i].ids.length < 2) { GROUPS[i].ids.forEach(i2 => { const x = alive(i2); if (x) clearMods(x); }); GROUPS.splice(i, 1); }
+                g = { type: b.type, ids: b.us.map(u => u.id), hold: { x: b.px, y: b.py }, dest: null, head, t: 0 }; GROUPS.push(g);
+            }
+            g.type = b.type; g.w = b.w; g.fix = { x: b.px, y: b.py, head }; g.dest = null; g.head = head; g.hold = { x: b.px, y: b.py };
+            applyMods(g, b.us);
+            b.us.forEach(u => { u.state = 'idle'; u.targetPos = null; u.targetEntityId = null; u._esc48 = null; u.f33 = { tp: null }; });
+            try { tickGroup(g); } catch (e) { }
+        });
+        try { SoundEngine.playSFX('move'); } catch (e) { }
+    };
+    window.REMOTE48 = ['formMake48', 'formRelease48', 'escortGo48', 'stretch54'];
+
     // ---------------------------------------------------------------- orders reachable from the command panel (and forwarded to the host in online games)
     window.formMake48 = function (type) { make(type, selectedEntities.slice()); };
     window.formRelease48 = function () { release(selectedEntities.slice()); };
     window.escortGo48 = function (target) { escortStart(target); };
-    window.REMOTE48 = ['formMake48', 'formRelease48', 'escortGo48'];
 
     // ---------------------------------------------------------------- escort click mode
     let escortMode = false;

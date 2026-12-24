@@ -63,7 +63,7 @@
         link.buffered = () => dc.bufferedAmount;
         return link;
     }
-    const GAME_VER = '0.3.1';
+    const GAME_VER = '0.4.6';
     // v49: several STUN servers (they also reveal strict routers), a public relay (TURN) as a last resort, and the player's own relay if they saved one
     const STUN49 = ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478', 'stun:global.stun.twilio.com:3478'];
     const TURN49 = [{ urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443?transport=tcp', 'turns:openrelay.metered.ca:443?transport=tcp'], username: 'openrelayproject', credential: 'openrelayproject' }];

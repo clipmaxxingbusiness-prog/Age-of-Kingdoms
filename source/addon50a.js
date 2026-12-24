@@ -25,7 +25,7 @@
     window.RELIGION50 = { REL, REL_OF };
 
     // ------------------------------------------------------------------ 2. THE PAPAL STATES
-    UNIT_DEFS.swiss_guard = { name: 'Swiss Guard', icon: '⚜️', cost: { food: 55, gold: 45 }, trainTime: 11, ageReq: 3, hp: 105, atk: 15, armor: 3, range: 30, speed: 100, sight: 250, bonusVs: [{ vs: 'cavalry', add: 6 }] };
+    UNIT_DEFS.swiss_guard = { name: 'Swiss Guard', icon: '⚜️', cost: { food: 55, gold: 45 }, trainTime: 11, ageReq: 3, hp: 96, atk: 14, armor: 3, range: 30, speed: 100, sight: 250, bonusVs: [{ vs: 'cavalry', add: 5 }] };
     UNIT_DEFS.papal_crusader = { name: 'Papal Crusader', icon: '✝️', cost: { food: 75, gold: 70 }, trainTime: 14, ageReq: 3, hp: 175, atk: 17, armor: 4, range: 32, speed: 140, sight: 280, isCavalry: true };
     RESEARCH_DEFS.holy_see = { name: 'Holy See (Papal States)', icon: '🕊️', cost: { food: 200, gold: 150 }, time: 22, desc: 'Swiss Guards and Papal Crusaders gain +2 attack and +20 HP',
         effects: [{ stat: 'atk', who: ['swiss_guard', 'papal_crusader'], add: 2 }, { stat: 'hp', who: ['swiss_guard', 'papal_crusader'], add: 20 }] };

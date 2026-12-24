@@ -275,7 +275,7 @@ function drawSoldier(u, def) {
     ctx.restore();
 
     if (u.hp < u.maxHp) {
-        const bw = 24, by = u.y - u.radius - (def.isCavalry ? 20 : 15);
+        const bw = 24, by = u.y - u.radius - (def.isCavalry ? 20 : 15) - (window.SPR55 && SPR55.hbOff ? SPR55.hbOff(u, def) : 0);
         ctx.fillStyle = '#09090b'; ctx.fillRect(u.x - bw / 2, by, bw, 4);
         ctx.fillStyle = isAlly ? '#22c55e' : '#ef4444'; ctx.fillRect(u.x - bw / 2, by, bw * Math.max(0, u.hp / u.maxHp), 4);
     }

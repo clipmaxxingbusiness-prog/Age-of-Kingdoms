@@ -116,7 +116,7 @@
     <div class="b" data-go="civs">${SV.shield}<span>Civilizations<small>All ${emblemCivs.length} peoples, units and wonders</small></span></div>
     <div class="b" data-go="set">${SV.gear}<span>Settings<small>Sound, graphics, comforts</small></span></div>
   </div>
-  <div class="foot"><span>Beta 0.3.1</span><span>A student project</span></div>
+  <div class="foot"><span>Beta 0.4.6</span><span>A student project</span></div>
 </div>
 <div class="tip"><b>Did you know?</b><span></span></div>
 <div class="strip"></div>`;
@@ -154,7 +154,7 @@
         const sw = Math.max(16, Math.min(32, Math.floor((avail - 30) / per) - 6)), side = Math.max(10, Math.floor((avail - (per * (sw + 6) - 6)) / 2));
         strip.style.paddingLeft = (side + 12) + 'px'; strip.style.paddingRight = (side + 24) + 'px';
         strip.style.setProperty('--sw', sw + 'px');
-        /* Beta 0.3.1: the strip of civ crests along the bottom is gone */ strip.style.display = 'none';
+        /* Beta 0.4.6: the strip of civ crests along the bottom is gone */ strip.style.display = 'none';
         const tp = root.querySelector('.tip'); if (tp) tp.style.bottom = '22px';
     }
 

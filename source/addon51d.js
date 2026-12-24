@@ -173,7 +173,7 @@ ${c.team ? '<g transform="translate(55 56)"><circle cx="8" cy="8" r="8.5" fill="
         if (e.key === 'Escape' && open) { show(false); e.stopPropagation(); e.preventDefault(); return; }
         if ((e.key === 'h' || e.key === 'H') && !e.ctrlKey && !e.altKey && !e.metaKey) {
             const t = e.target; if (t && /INPUT|SELECT|TEXTAREA/.test(t.tagName)) return;
-            if (typeof gameStarted === 'undefined' || !gameStarted) return; show(); e.preventDefault(); e.stopPropagation();
+            if (typeof gameStarted === 'undefined' || !gameStarted || document.body.classList.contains('fight52')) return; show(); e.preventDefault(); e.stopPropagation();
         }
     }, true);
     setInterval(() => { if (open) render(false); }, 500);

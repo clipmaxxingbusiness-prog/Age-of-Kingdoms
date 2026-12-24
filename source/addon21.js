@@ -36,18 +36,22 @@ function bakeChunk21(cx, cy) {
     const T = TERRAIN;
     for (let by = 0; by < n; by++) for (let bx = 0; bx < n; bx++) {
         const wx = cx * CH21 + (bx + 0.5) * BS21, wy = cy * CH21 + (by + 0.5) * BS21;
-        const tx = wx / TILE_SIZE - 0.5 + (vn21(wx * 0.02, wy * 0.02) - 0.5) * 0.9, ty = wy / TILE_SIZE - 0.5 + (vn21(wx * 0.02 + 50, wy * 0.02 + 50) - 0.5) * 0.9;
+        const tx = wx / TILE_SIZE - 0.5 + (vn21(wx * 0.02, wy * 0.02) - 0.5) * 0.55, ty = wy / TILE_SIZE - 0.5 + (vn21(wx * 0.02 + 50, wy * 0.02 + 50) - 0.5) * 0.55;
         const i0 = Math.floor(tx), j0 = Math.floor(ty), fx = tx - i0, fy = ty - j0;
         let W = 0, G = 0, D = 0, S = 0;
         for (let k = 0; k < 4; k++) {
             const di = k & 1, dj = k >> 1, w = (di ? fx : 1 - fx) * (dj ? fy : 1 - fy), t = tileT21(i0 + di, j0 + dj);
             if (t === T.WATER) W += w; else if (t === T.GRASS) G += w; else if (t === T.DIRT) D += w; else S += w;
         }
+        if (W < 0.999 && G < 0.999 && D < 0.999 && S < 0.999) {   // crisper edges between ground types (a narrow blend instead of a full-tile smear)
+            const sh = v => { const q = v < 0.24 ? 0 : v > 0.76 ? 1 : (v - 0.24) / 0.52; return q * q * (3 - 2 * q); };
+            W = sh(W); G = sh(G); D = sh(D); S = sh(S); const tt = W + G + D + S || 1; W /= tt; G /= tt; D /= tt; S /= tt;
+        }
         const nl = vn21(wx * 0.012, wy * 0.012), nm = vn21(wx * 0.05, wy * 0.05), nf = vn21(wx * 0.18, wy * 0.18);
         const lw = G + D + S;
         let col;
         if (lw > 0.001) {
-            const cg = mix21(gA, gB, Math.min(1, nl * 0.75 + nm * 0.35)), cd = mix21(PALS21.dirtA, PALS21.dirtB, nl);
+            const cg = mix21(gA, gB, 0.22 + 0.5 * Math.min(1, nl * 0.5 + nm * 0.3 + nf * 0.2)), cd = mix21(PALS21.dirtA, PALS21.dirtB, nl);
             let cs;
             if (oasis) { const ds = Math.sin(wx / 40 * 0.16 + Math.sin(wy / 40 * 0.1) * 2.2) * 0.5 + Math.sin(wy / 40 * 0.21 + wx / 40 * 0.05 + Math.sin(wx / 40 * 0.07) * 1.5) * 0.5; cs = mix21(PALS21.duneA, PALS21.duneB, Math.max(0, Math.min(1, (ds + 1) / 2 * 0.75 + nm * 0.25))); }
             else cs = mix21(PALS21.sandA, PALS21.sandB, nl * 0.6 + nm * 0.4);

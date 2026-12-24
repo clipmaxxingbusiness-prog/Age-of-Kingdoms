@@ -7,7 +7,7 @@
 (function () {
     const LS = 'aok_campaigns_v36';
     const CAMPAIGNS = window.CAMPAIGNS = {};
-    window.registerCampaign = d => { CAMPAIGNS[d.id] = d; };
+    window.registerCampaign = d => { CAMPAIGNS[d.id] = d; }; window.CAMPAIGNS33 = CAMPAIGNS;
     let SAVE = {}; try { SAVE = JSON.parse(localStorage.getItem(LS) || '{}'); } catch (e) { }
     const persist = () => { try { localStorage.setItem(LS, JSON.stringify(SAVE)); } catch (e) { } };
     const prog = id => SAVE[id] || (SAVE[id] = { done: {}, flags: {}, picks: [] });
@@ -310,6 +310,21 @@
         if (sp.attack) sendAttack(out, sp.attack === true ? 'ptc' : sp.attack);
         updatePopCaps(); return out;
     }
+    // 0.4.12: scripted structures — towers, forts, camps, depots.  build:{type,owner,at,n,r|line,tag,hpMul,garrison:[type,n]}
+    function buildStructs(bd) {
+        const owner = resolveOwner(bd.owner || 'enemy'), c = place(bd.at, bd.owner), n = bd.n || 1, out = [];
+        for (let i = 0; i < n; i++) {
+            let x, y;
+            if (bd.line) { const k = n > 1 ? i / (n - 1) - .5 : 0, g = bd.gap || 80; x = c.x + Math.cos(bd.line) * k * g * n; y = c.y + Math.sin(bd.line) * k * g * n; }
+            else if (n > 1 && bd.r) { const a = i / n * 6.283 + (bd.rot || 0); x = c.x + Math.cos(a) * bd.r; y = c.y + Math.sin(a) * bd.r * .8; }
+            else { x = c.x; y = c.y; }
+            let ok = false; for (let tr = 0; tr < 14 && !ok; tr++) { const xx = x + (tr ? (Math.random() - .5) * 40 * tr : 0), yy = y + (tr ? (Math.random() - .5) * 40 * tr : 0); let blocked = false; try { blocked = isBlockedForUnit(xx, yy, owner); } catch (e) { } if (!blocked) { x = xx; y = yy; ok = true; } }
+            const b = createBuilding(bd.type, owner, Math.max(60, Math.min(MAP_WIDTH - 60, x)), Math.max(60, Math.min(MAP_HEIGHT - 60, y)), true);
+            if (bd.hpMul) { b.maxHp *= bd.hpMul; b.hp = b.maxHp; } if (bd.tag) b.tag33 = bd.tag; buildings.push(b); out.push(b);
+            if (bd.garrison) { const gl = Array.isArray(bd.garrison[0]) ? bd.garrison : [bd.garrison]; gl.forEach(([t, k]) => { for (let j = 0; j < k; j++) { const u = createUnit(t, owner, b.x + (Math.random() - .5) * 120, b.y + 60 + Math.random() * 60); if (bd.guard) u.amb33 = { id: bd.tag || ('g' + b.id), r: bd.guard, msg: false }; units.push(u); } }); }
+        }
+        try { updatePopCaps(); } catch (e) { } return out;
+    }
     // a ship that already carries its passengers (landing missions)
     function spawnShip(sh) {
         const owner = resolveOwner(sh.owner || 'player'), p = place(sh.at);
@@ -354,6 +369,7 @@
         if (c.bld) { const o = resolveOwner(c.bld.owner); if (buildings.filter(b => b.owner === o && b.built && (!c.bld.type || b.type === c.bld.type)).length < (c.bld.n || 1)) return false; }
         if (c.tcHp !== undefined) { const t = tcOf('player'); if (!t || t.hp / t.maxHp > c.tcHp) return false; }
         if (c.near) { const p = place(c.near), r = c.near.r || 220; if (!units.some(u => u.owner === 'player' && Math.hypot(u.x - p.x, u.y - p.y) < r && (!c.near.tag || u.tag33 === c.near.tag))) return false; }
+        if (c.bgone) { if (buildings.some(b => b.tag33 === c.bgone)) return false; }
         if (c.dead) { if (units.some(u => u.tag33 === c.dead)) return false; }
         if (c.enemyBldGone) { const o = resolveOwner(c.enemyBldGone.owner || 'enemy'); if (buildings.some(b => b.owner === o && (!c.enemyBldGone.type || b.type === c.enemyBldGone.type))) return false; }
         return true;
@@ -374,6 +390,8 @@
             case 'holdFor': return RUN.doneAt && RUN.doneAt[o.after] !== undefined && RUN.t - RUN.doneAt[o.after] >= o.secs;
             case 'landed': return units.filter(u => u.owner === 'player' && !u.naval).length >= o.n;
             case 'explore': return Object.keys(RUN.visited || {}).filter(k => (o.sites || []).some(s => s.id === k)).length >= (o.n || (o.sites || []).length);
+            case 'destroyTag': return !buildings.some(b => b.tag33 === o.tag) && !!(RUN.bTagSeen && RUN.bTagSeen[o.tag]);
+            case 'hold': return !!(RUN.holdT && RUN.holdT[o.id] >= o.secs);
             case 'killTag': return !!RUN.tagSeen[o.tag] && !units.some(u => u.tag33 === o.tag);
             case 'found': { const p = o.at ? place(o.at) : null; return buildings.some(b => b.owner === 'player' && b.built && b.type === o.building && (!p || Math.hypot(b.x - p.x, b.y - p.y) < (o.r || 300))); }
             case 'reach': return cond({ near: Object.assign({}, o.at, { r: o.r || 200, tag: o.tag }) });
@@ -387,6 +405,8 @@
             else if (o.type === 'army') extra = ` (${Math.min(o.n, count({ type: 'military', owner: 'player' }))}/${o.n})`;
             else if (o.type === 'kills') extra = ` (${Math.min(o.n, RUN.kills)}/${o.n})`;
             else if (o.type === 'build') extra = ` (${Math.min(o.n, buildings.filter(b => b.owner === 'player' && b.built && b.type === o.building).length)}/${o.n})`;
+            else if (o.type === 'hold') { const l = Math.max(0, o.secs - ((RUN.holdT && RUN.holdT[o.id]) || 0)); extra = ` (${Math.floor(l / 60)}:${String(Math.floor(l % 60)).padStart(2, '0')})`; }
+            else if (o.type === 'destroyTag') { const k = buildings.filter(b => b.tag33 === o.tag).length; extra = k ? ` (${k} left)` : ''; }
             else if (o.type === 'survive') { const l = Math.max(0, o.secs - RUN.t); extra = ` (${Math.floor(l / 60)}:${String(Math.floor(l % 60)).padStart(2, '0')})`; }
             else if (o.type === 'holdFor' || o.type === 'either') { const l = Math.max(0, o.secs - (RUN.doneAt && RUN.doneAt[o.after] !== undefined ? RUN.t - RUN.doneAt[o.after] : 0)); extra = ` (${Math.floor(l / 60)}:${String(Math.floor(l % 60)).padStart(2, '0')})`; }
             else if (o.type === 'landed') extra = ` (${Math.min(o.n, units.filter(u => u.owner === 'player' && !u.naval).length)}/${o.n})`;
@@ -401,6 +421,7 @@
             if (a.setFlag) { const f = FLAGS(); (Array.isArray(a.setFlag) ? a.setFlag : [a.setFlag]).forEach(k => f[k] = true); }
             if (a.res) { const r = factions.player.resources; Object.keys(a.res).forEach(k => r[k] = Math.max(0, (r[k] || 0) + a.res[k])); }
             if (a.spawn) spawn(a.spawn);
+            if (a.build) (Array.isArray(a.build) ? a.build : [a.build]).forEach(buildStructs);
             if (a.ship) spawnShip(a.ship);
             if (a.ambush) spawnAmbush(a.ambush);
             if (a.attack) { const o = resolveOwner(a.attack.owner || 'enemy'); const l = units.filter(u => u.owner === o && mil(u)); sendAttack(l.slice(0, a.attack.n || l.length), a.attack.to || 'ptc'); }
@@ -443,6 +464,9 @@
                 if (best) { u.state = 'attacking'; u.targetEntityId = best.id; }
             });
         }
+        // 0.4.12: tagged buildings seen, and 'hold this ground' timers
+        RUN.bTagSeen = RUN.bTagSeen || {}; RUN.holdT = RUN.holdT || {}; buildings.forEach(b => { if (b.tag33) RUN.bTagSeen[b.tag33] = true; });
+        RUN.objs.forEach(o => { if (o.type !== 'hold' || RUN.done[o.id] || (o.after && !RUN.done[o.after])) return; const p = place(o.at), r = o.r || 240; const mine = myMen.some(u => Math.hypot(u.x - p.x, u.y - p.y) < r), foe = units.some(u => enemyIds().includes(u.owner) && mil(u) && Math.hypot(u.x - p.x, u.y - p.y) < r * (o.clear || 1)); if (mine && !foe) RUN.holdT[o.id] = (RUN.holdT[o.id] || 0) + .5; else if (o.reset !== false && foe) RUN.holdT[o.id] = Math.max(0, (RUN.holdT[o.id] || 0) - .5); });
         // objectives
         let allDone = true, any = false;
         RUN.doneAt = RUN.doneAt || {};
@@ -577,7 +601,7 @@
             _rg.apply(this, arguments);
             try {
                 if (!RUN || RUN.ended) return;
-                const list = RUN.objs.filter(o => o.type === 'reach' && !RUN.done[o.id] && o.at); if (!list.length) return;
+                const list = RUN.objs.filter(o => (o.type === 'reach' || o.type === 'hold') && !RUN.done[o.id] && o.at && (!o.after || RUN.done[o.after])); if (!list.length) return;
                 const t = nowS(); ctx.save(); ctx.scale(cameraZoom, cameraZoom); ctx.translate(-camera.x, -camera.y);
                 list.forEach(o => {
                     const p = place(o.at), r = o.r || 200, pu = 0.5 + 0.5 * Math.sin(t * 2.4);

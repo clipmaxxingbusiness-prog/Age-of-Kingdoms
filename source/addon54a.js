@@ -16,6 +16,7 @@
 #flag54 .bd{position:absolute;right:-9px;top:-9px;min-width:26px;height:26px;border-radius:13px;background:#8f1d17;border:2px solid #ffe08a;color:#fff;font:700 15px/22px Georgia,serif;text-align:center;padding:0 4px;box-shadow:0 2px 5px rgba(0,0,0,.7)}
 #flag54.z .bd{background:#3a3023;border-color:#8a7a52;color:#cdbb8a}
 #btn-levy51{display:none !important}
+body.fight52 #flag54,body.fight52 #lv51{display:none !important}
 #al54{position:fixed;inset:0;z-index:55;pointer-events:none;overflow:hidden}
 #al54 .p{position:absolute;width:0;height:0}
 #al54 .p i{position:absolute;left:-34px;top:-34px;width:68px;height:68px;border-radius:50%;border:3px solid #ff4a36;box-shadow:0 0 10px rgba(255,60,40,.8),inset 0 0 10px rgba(255,60,40,.5);animation:alr54 1.1s ease-out infinite}
@@ -39,7 +40,7 @@
     function updFlag() {
         let st = false; try { st = typeof gameStarted !== 'undefined' && gameStarted && !gameOver; } catch (e) { }
         const mini = $('minimapCanvas');
-        if (!st || !mini) { flag.style.display = 'none'; return; }
+        if (!st || !mini || document.body.classList.contains('fight52')) { flag.style.display = 'none'; return; }
         const f = typeof getPlayerFaction === 'function' ? getPlayerFaction() : null; if (!f) { flag.style.display = 'none'; return; }
         const r = mini.getBoundingClientRect(); if (!r.width) { flag.style.display = 'none'; return; }
         flag.style.display = 'block'; flag.style.left = Math.round(r.right - 112) + 'px'; flag.style.top = Math.round(r.top - 100) + 'px';
@@ -115,6 +116,7 @@
         const now = T();
         for (let i = corpses.length - 1; i >= 0; i--) {
             const c = corpses[i], age = now - c.t0; if (age > 2.2) { corpses.splice(i, 1); continue; }
+            if (window.SPR55 && SPR55.on && SPR55.corpse(c, age)) continue;     // 0.4.0: 3D sprites fall over by themselves
             const k = Math.min(1, age / .45), e = 1 - (1 - k) * (1 - k);
             ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, (2.2 - age) / .9));
             ctx.translate(c.u.x, c.u.y + 6 * e); ctx.rotate(c.dir * 1.45 * e); ctx.translate(-c.u.x, -c.u.y); ctx.translate(c.u.x, c.u.y); ctx.scale(SC, SC); ctx.translate(-c.u.x, -c.u.y);
@@ -140,18 +142,22 @@
         if ((u.attackCooldown || 0) > s.cd + .05) { s.lunge = t; const tg = units.find(q => q.id === u.targetEntityId) || buildings.find(q => q.id === u.targetEntityId); if (tg) { const ax = tg.x - u.x, ay = tg.y - u.y, al = Math.hypot(ax, ay) || 1; s.lx = ax / al; s.ly = ay / al; } else { s.lx = s.face; s.ly = 0; } }
         s.cd = u.attackCooldown || 0; s.seen = t; s.vis = true; s.u = u;
         const ranged = (u.range || 0) > 90;
-        ctx.save(); ctx.translate(u.x, u.y);
+        const spr = window.SPR55 && SPR55.on && SPR55.wants(u); if (window.SPR55) SPR55.cur = { u, s };
+        ctx.save();
         let sx = SC, sy = SC, rot = 0, ox = 0, oy = 0;
         const working = u.state === 'gathering' || u.state === 'building' || u.state === 'hunting' || u.state === 'mining';
         if (s.mv > .15) { const w = Math.sin(s.ph), w2 = Math.sin(s.ph * 2); rot = s.face * .045 * s.mv + w * .02; sy *= 1 + w2 * .018 * s.mv; sx *= 1 - w2 * .012 * s.mv; oy = -Math.abs(w) * .6 * s.mv; }
         else { const b = Math.sin(t * 2 + u.id); sy *= 1 + b * .012; sx *= 1 - b * .006; if (working) { rot = Math.sin(t * 5 + u.id) * .025; } }
+        if (spr) rot = 0;
         const la = t - s.lunge; if (la < .26 && !ranged) { const k = Math.sin(la / .26 * Math.PI); ox += s.lx * 4.5 * k; oy += s.ly * 2.5 * k; rot += s.face * .1 * k; sx *= 1 + .05 * k; sy *= 1 - .03 * k; }
         else if (la < .2 && ranged) { const k = Math.sin(la / .2 * Math.PI); ox -= s.lx * 1.6 * k; rot -= s.face * .05 * k; }
         const hv = t - s.hit; if (hv < .22) { const k = 1 - hv / .22; ox -= s.lx * 2 * k * (s.lx ? 1 : 0); sy *= 1 - .05 * k; sx *= 1 + .05 * k; }
-        ctx.translate(ox, oy + 8); ctx.rotate(rot); ctx.scale(sx, sy); ctx.translate(-u.x * 0, -8);
-        ctx.translate(-u.x, -u.y);
-        if (hv < .13) { try { ctx.filter = 'brightness(1.9) saturate(.5)'; } catch (e) { } }
-        try { _du(u); } finally { try { ctx.filter = 'none'; } catch (e) { } ctx.restore(); }
+        { // one combined transform instead of six separate calls (this runs for every soldier on screen)
+            const cr = Math.cos(rot), sr = Math.sin(rot), a = cr * sx, b = sr * sx, c = -sr * sy, d = cr * sy;
+            ctx.transform(a, b, c, d, u.x + ox - a * u.x - c * (u.y + 8), u.y + oy + 8 - b * u.x - d * (u.y + 8));
+        }
+        let flash = false; if (hv < .13) { try { ctx.filter = 'brightness(1.9) saturate(.5)'; flash = true; } catch (e) { } }
+        try { _du(u); } finally { if (flash) { try { ctx.filter = 'none'; } catch (e) { } } ctx.restore(); }
     };
     // buildings, resources: nothing changes.
 })();
