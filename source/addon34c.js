@@ -24,7 +24,30 @@
         const stroked = (d, w, c) => `<path d="${d}" fill="none" stroke="#5a0a0e" stroke-width="${w + 1.7}" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${c || WH}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
         const castle = (x, y) => `<g transform="translate(${x} ${y})"><path d="M-3.2 3 V-1 H-3.2 V-3 H-2 V-2 H-0.8 V-3 H0.8 V-2 H2 V-3 H3.2 V-1 V3Z" fill="#e8c34a" stroke="#8a6a14" stroke-width=".35"/><rect x="-.8" y=".6" width="1.6" height="2.4" fill="#1d2b66"/></g>`;
         const esc = (x, y) => `<g transform="translate(${x} ${y})"><path d="M-2.3 -2.8 H2.3 V.6 C2.3 2.2 .8 3 0 3.4 C-.8 3 -2.3 2.2 -2.3 .6Z" fill="#1d2b66" stroke="#0c1640" stroke-width=".3"/><g fill="#fff"><circle cx="-1" cy="-1.5" r=".42"/><circle cx="1" cy="-1.5" r=".42"/><circle cx="0" cy="-.3" r=".42"/><circle cx="-1" cy=".9" r=".42"/><circle cx="1" cy=".9" r=".42"/></g></g>`;
-        return {
+
+        // 0.5.0 — historical-style flags for the peoples of Asia (drawn for both the wide flag and the tall banner)
+        const ASIA = (() => {
+          const G = (kind) => kind === 'banner' ? { cx: 37, cy: 52, s: 0.55, ax: 14, ay: 12, aw: 46, ah: 104 } : { cx: 64, cy: 44, s: 1, ax: 14, ay: 14, aw: 100, ah: 60 };
+          const F = (c) => `<rect x="-40" y="-40" width="400" height="400" fill="${c}"/>`;
+          const wrap = (kind, body) => { const g = G(kind); return `<g transform="translate(${g.cx} ${g.cy}) scale(${g.s})">${body}</g>`; };
+          const GOLD = '#f0c23a', GOLD2 = '#b8860b', RED = '#c8202a', WHITE = '#f6f3e8', BLACK = '#15151a';
+          return {
+            japanese: k => F(WHITE) + (k === 'banner' ? `<rect x="14" y="0" width="3.2" height="300" fill="${BLACK}"/><rect x="56.8" y="0" width="3.2" height="300" fill="${BLACK}"/>` : '') + wrap(k, `<circle cx="0" cy="${k === 'banner' ? -22 : 0}" r="21" fill="${RED}"/>`) + (k === 'banner' ? `<g transform="translate(37 98)" fill="${BLACK}"><rect x="-9" y="-1" width="18" height="1.6"/><rect x="-9" y="3" width="18" height="1.6"/><rect x="-9" y="7" width="18" height="1.6"/></g>` : ''),
+            chinese: k => F('#b3171f') + wrap(k, `<g fill="${GOLD}"><circle cx="0" cy="${k === 'banner' ? -26 : 0}" r="17"/></g><circle cx="0" cy="${k === 'banner' ? -26 : 0}" r="10" fill="#b3171f"/><circle cx="0" cy="${k === 'banner' ? -26 : 0}" r="5.5" fill="${GOLD}"/><g fill="${GOLD}" transform="translate(0 ${k === 'banner' ? -26 : 0})">${[0, 1, 2, 3, 4, 5, 6, 7].map(i => `<path transform="rotate(${i * 45})" d="M-3 -17 Q0 -30 3 -17Z"/>`).join('')}</g>`) + (k === 'banner' ? '' : `<g fill="${GOLD}" opacity=".95">${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => `<rect x="${14 + i * 10 + 1}" y="16" width="6" height="3" /><rect x="${14 + i * 10 + 1}" y="69" width="6" height="3" />`).join('')}</g>`),
+            mongols: k => F('#171821') + wrap(k, `<circle cx="0" cy="${k === 'banner' ? -30 : -17}" r="6" fill="none" stroke="${GOLD}" stroke-width="2.4"/>` + [-4, -3, -2, -1, 0, 1, 2, 3, 4].map(i => `<path d="M${i * 2.2} ${(k === 'banner' ? -30 : -17) + 5} C${i * 6} ${(k === 'banner' ? -30 : -17) + 20} ${i * 8 + 2} ${(k === 'banner' ? -30 : -17) + 34} ${i * 10} ${(k === 'banner' ? -30 : -17) + 52}" stroke="#fffdf4" stroke-width="2.3" fill="none" stroke-linecap="round"/>`).join('')),
+            vietnamese: k => F('#e9b923') + wrap(k, `<path d="M-24 ${k === 'banner' ? -48 : -22} C10 ${k === 'banner' ? -48 : -22} 10 ${k === 'banner' ? -22 : 0} -4 ${k === 'banner' ? -18 : 2} C-22 ${k === 'banner' ? -14 : 6} -20 ${k === 'banner' ? 14 : 26} 14 ${k === 'banner' ? 18 : 28}" stroke="${RED}" stroke-width="7" fill="none" stroke-linecap="round"/><circle cx="-24" cy="${k === 'banner' ? -48 : -22}" r="5" fill="${RED}"/>` + (k === 'banner' ? '' : `<path d="M14 28 l10 -5 l-3 9z" fill="${RED}"/>`)) + `<rect x="-40" y="${k === 'banner' ? 112 : 17}" width="400" height="3" fill="${RED}" opacity="0"/>`,
+            burmese: k => F('#a3161f') + wrap(k, `<g transform="translate(0 ${k === 'banner' ? -6 : 4})">${[-60, -42, -24, -8, 8, 24, 42, 60].map(a => `<g transform="rotate(${a} 0 6)"><ellipse cx="0" cy="-22" rx="3.6" ry="11" fill="${GOLD}"/><circle cx="0" cy="-27" r="3" fill="#1f6fb2"/></g>`).join('')}<ellipse cx="0" cy="8" rx="8" ry="11" fill="${WHITE}"/><path d="M0 -2 C6 -8 8 -14 4 -19" stroke="${WHITE}" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="4" cy="-20" r="2.6" fill="${WHITE}"/></g>`),
+            malay: k => (k === 'banner' ? [0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => `<rect x="0" y="${12 + i * 12}" width="100" height="12.2" fill="${i % 2 ? WHITE : RED}"/>`).join('') : [0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => `<rect x="0" y="${14 + i * 6.7}" width="400" height="6.8" fill="${i % 2 ? WHITE : RED}"/>`).join('')),
+            khmer: k => F('#9b1b26') + wrap(k, `<g fill="${GOLD}" stroke="${GOLD2}" stroke-width=".8"><path d="M-4 ${k === 'banner' ? 20 : 20} V-4 C-4 -14 -1 -22 0 -30 C1 -22 4 -14 4 -4 V20Z"/><path d="M-20 20 V2 C-20 -4 -17 -10 -15 -16 C-13 -10 -10 -4 -10 2 V20Z"/><path d="M10 20 V2 C10 -4 13 -10 15 -16 C17 -10 20 -4 20 2 V20Z"/><rect x="-26" y="19" width="52" height="5"/></g><path d="M-30 28 H30" stroke="${GOLD}" stroke-width="2"/>`),
+            jurchens: k => F('#e0b02a') + wrap(k, `<g fill="${BLACK}"><path d="M0 ${k === 'banner' ? -40 : -22} L7 ${k === 'banner' ? -32 : -14} L26 ${k === 'banner' ? -38 : -22} L12 ${k === 'banner' ? -20 : -2} L4 ${k === 'banner' ? 10 : 24} L0 ${k === 'banner' ? 4 : 18} L-4 ${k === 'banner' ? 10 : 24} L-12 ${k === 'banner' ? -20 : -2} L-26 ${k === 'banner' ? -38 : -22} L-7 ${k === 'banner' ? -32 : -14}Z"/></g><circle cx="0" cy="${k === 'banner' ? -30 : -12}" r="2.2" fill="${GOLD}"/>`),
+            tatars: k => F('#2a6db0') + wrap(k, `<g stroke="${GOLD}" stroke-width="4.6" fill="none" stroke-linecap="round"><path d="M0 ${k === 'banner' ? 16 : 22} V${k === 'banner' ? -26 : -22}"/><path d="M-14 ${k === 'banner' ? -22 : -18} Q-14 ${k === 'banner' ? -4 : 0} 0 ${k === 'banner' ? 0 : 4} Q14 ${k === 'banner' ? -4 : 0} 14 ${k === 'banner' ? -22 : -18}"/></g><circle cx="0" cy="${k === 'banner' ? -30 : -26}" r="4.4" fill="${GOLD}"/>`),
+            persians: k => (k === 'banner' ? '' : `<rect x="-40" y="-40" width="400" height="400" fill="#239f40"/><rect x="-40" y="31" width="400" height="14" fill="${WHITE}"/><rect x="-40" y="45" width="400" height="60" fill="#da0000"/>`) + wrap(k, `<circle r="10.5" fill="${GOLD}" stroke="${GOLD2}" stroke-width="1"/>` + [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(i => `<path transform="rotate(${i * 30})" d="M-2.4 -11 L0 -17 L2.4 -11Z" fill="${GOLD}"/>`).join('')),
+            indians: k => F('#e8762b') + wrap(k, `<circle r="12" fill="${GOLD}" stroke="#a65a0a" stroke-width="1"/>` + [...Array(16).keys()].map(i => `<path transform="rotate(${i * 22.5})" d="M-2.6 -13 L0 -24 L2.6 -13Z" fill="${i % 2 ? '#fff3c2' : GOLD}"/>`).join('') + `<circle r="5" fill="#e8762b"/>`),
+            bengalis: k => F('#1c7a3e') + wrap(k, `<path d="M-14 -2 A14 14 0 1 0 6 12 A11 11 0 1 1 -14 -2Z" fill="${WHITE}" transform="translate(4 ${k === 'banner' ? -14 : -6})"/>` + [-1, 0, 1].map(i => `<path transform="translate(${i * 16} ${k === 'banner' ? 26 : 22})" d="M0 -6 L1.7 -1.8 L6.4 -1.8 L2.7 1 L4 5.6 L0 2.9 L-4 5.6 L-2.7 1 L-6.4 -1.8 L-1.7 -1.8Z" fill="${GOLD}"/>`).join('')),
+            dravidians: k => F('#8c1218') + wrap(k, [-1, 1].map(d => `<g transform="translate(${k === 'banner' ? 0 : d * 18} ${k === 'banner' ? d * 24 : 0}) scale(${d} 1)"><path d="M-17 0 C-8 -13 8 -13 17 0 C8 13 -8 13 -17 0Z" fill="${GOLD}" stroke="${GOLD2}" stroke-width="1"/><path d="M17 0 L26 -9 L26 9Z" fill="${GOLD}" stroke="${GOLD2}" stroke-width="1"/><circle cx="-9" cy="-2" r="1.8" fill="${BLACK}"/></g>`).join(''))
+          };
+        })();
+        return Object.assign({}, ASIA, {
           danes: () => rect(X0 - 20, Y0 - 20, W + 40, H + 40, RD) + cross(X(0.34), Y(0.5), 0.17 * H, WH),
           italians: () => {
             const GO = '#ffd500', BK2 = '#111114', SN = '#1493c9', SO = '#0b4a6a';
@@ -56,7 +79,7 @@
               `<path d="M29 6 L33 -1 L35 6.5 M36 7 L42 2.5 L40 9" fill="${RD}" stroke="${O}" stroke-width=".8" stroke-linejoin="round"/>` +
               `<path d="M13 12 L6 11 L8.4 8.6 M6 11 L8.4 13.4" fill="none" stroke="${RD}" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>` +
               `<circle cx="26.5" cy="10" r="1.2" fill="${O}"/><path d="M15 13.6 L16.6 16 L18.4 14.2 L20.2 16.4 L22 14.6" fill="none" stroke="${O}" stroke-width=".6"/></g>`; }
-        };
+        });
       })();
       const wave = (t, ph, amp) => amp * Math.sin(t * 6.8 + ph) * (0.25 + 0.75 * t);
       const MONG = c => '<g fill="#fff"><circle cx="18" cy="8.6" r="2"/><path d="M18 2.6 C19.5 4.3 20 5.4 19.4 6.6 C19 7.4 19.2 7.5 18.9 7.8 L17.1 7.8 C16.8 7.5 17 7.4 16.6 6.6 C16 5.4 16.5 4.3 18 2.6Z"/><path d="M13.9 5.2 C14.9 6.2 15.1 6.9 14.7 7.5 C14.5 7.9 14.6 8 14.4 8.1 L13.3 8.1 C13 7.8 13.2 7.7 12.9 7.2 C12.5 6.5 12.9 5.8 13.9 5.2Z"/><path d="M22.1 5.2 C21.1 6.2 20.9 6.9 21.3 7.5 C21.5 7.9 21.4 8 21.6 8.1 L22.7 8.1 C23 7.8 22.8 7.7 23.1 7.2 C23.5 6.5 23.1 5.8 22.1 5.2Z"/><circle cx="18" cy="17.6" r="6.3"/><path d="M6.8 21.4 A11.2 11.2 0 0 0 29.2 21.4 A11.2 7.3 0 0 1 6.8 21.4 Z"/></g>';
@@ -94,7 +117,7 @@
 ${cloth ? '' : pole}
 <g filter="url(#sd)"><path d="${path}" fill="url(#bf${k})"/></g>
 <g clip-path="url(#${id})">
- ${CUSTOM[k] ? CUSTOM[k]() : `<g filter="url(#cr28)"><g filter="url(#cf${k})"><g transform="translate(${cx} ${cy}) scale(${sc}) translate(-18 -18)">${emb}</g></g></g>`}
+ ${CUSTOM[k] ? CUSTOM[k](kind) : `<g filter="url(#cr28)"><g filter="url(#cf${k})"><g transform="translate(${cx} ${cy}) scale(${sc}) translate(-18 -18)">${emb}</g></g></g>`}
  ${folds}
  <path d="${path}" fill="none" stroke="rgba(30,14,0,.55)" stroke-width="7"/>
  <path d="${path}" fill="none" stroke="url(#bd${k})" stroke-width="4.6"/>

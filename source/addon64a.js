@@ -18,14 +18,15 @@
         try { localStorage.setItem('eaw_allcivs', showAll ? '1' : '0'); } catch (e) { }
     };
     let all = false; try { all = localStorage.getItem('eaw_allcivs') === '1'; } catch (e) { }
+    A.ancient = all;           // Ancient Era mode: every people is playable, and there is no iron or coal
     A.setEra(all);
 
     // ------------------------------------------------------------------ 2. iron & coal data
-    try {
+    if (!A.ancient) try {
         ['mining_camp', 'town_center'].forEach(k => { const d = BUILDING_DEFS[k]; if (d && d.dropoff) ['iron', 'coal'].forEach(r => { if (!d.dropoff.includes(r)) d.dropoff.push(r); }); });
     } catch (e) { }
     // age-up costs now ask for iron and coal
-    try {
+    if (!A.ancient) try {
         if (AGES[2] && AGES[2].cost && !AGES[2].cost.iron) AGES[2].cost = Object.assign({}, AGES[2].cost, { iron: 120 });
         if (AGES[3] && AGES[3].cost && !AGES[3].cost.iron) AGES[3].cost = Object.assign({}, AGES[3].cost, { iron: 300, coal: 220 });
     } catch (e) { }
@@ -41,6 +42,7 @@
         Object.keys(UNIT_DEFS).forEach(k => {
             const d = UNIT_DEFS[k]; if (!d || !d.cost || d.iron64 || SKIP.has(k) || d.naval || k.startsWith('nat_')) return;
             d.iron64 = 1;
+            if (A.ancient) return;
             if (GUN[k]) { d.cost = Object.assign({}, GUN[k]); return; }
             const g = d.cost.gold || 0;
             if (g >= 60 || ((d.ageReq || 0) >= 3 && g >= 40)) { const fe = Math.round(g * 0.4); d.cost = Object.assign({}, d.cost, { gold: g - fe, iron: fe }); }
@@ -53,6 +55,7 @@
 
     // ------------------------------------------------------------------ 3. every faction has a stock of iron and coal; machine players get a small trickle
     function ensure() {
+        if (A.ancient) return;
         for (const id in factions) {
             const f = factions[id]; if (!f || !f.resources) continue;
             if (f.resources.iron === undefined) f.resources.iron = 0;
@@ -61,6 +64,7 @@
         }
     }
     function trickle(dt) {
+        if (A.ancient) return;
         for (const id in factions) {
             const f = factions[id]; if (!f || f.isHuman || id === 'gaia' || !f.resources) continue;
             const a = f.age || 1;
@@ -95,7 +99,10 @@
         return false;
     }
     function seed() {
-        if (!gameStarted || !factions.player || seeded === resourcesList) return; seeded = resourcesList;
+        if (A.ancient) return;
+        if (!gameStarted || !factions.player || seeded === factions.player) return; seeded = factions.player;
+        if (window.BATTLE52) return;
+        A.fields = [];
         const tcs = buildings.filter(b => b.type === 'town_center'); if (!tcs.length) return;
         let story = false; try { story = !!(window.CAMP33 && CAMP33.state && CAMP33.state()); } catch (e) { }
         tcs.forEach(tc => { nearTC(tc, 'iron', 5, 380, 430, 760); nearTC(tc, 'coal', 5, 380, 460, 820); });
@@ -106,7 +113,7 @@
             for (let t = 0; t < 120; t++) {
                 const a = Math.random() * 6.283, d = Math.random() * Math.min(MAP_WIDTH, MAP_HEIGHT) * 0.34, x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d;
                 if (tcs.some(q => Math.hypot(q.x - x, q.y - y) < 750)) continue; if (!okSpot(x, y, 40)) continue;
-                if (cluster(i % 2 ? 'coal' : 'iron', x, y, 8, 650) >= 4) break;
+                if (cluster(i % 2 ? 'coal' : 'iron', x, y, 8, 650) >= 4) { A.fields.push({ x, y }); break; }
             }
         }
     }
@@ -132,6 +139,7 @@
 
     // ------------------------------------------------------------------ 6. two more resource pills in the top bar
     function pills() {
+        if (A.ancient) return;
         const st = document.getElementById('res-stone'); if (!st || document.getElementById('res-iron')) return;
         const src = st.closest('.res-pill'); if (!src) return;
         const mk = (id, title, icon, col) => { const p = src.cloneNode(true); p.title = title; const ic = p.querySelector('[id^="icon-res"]'); if (ic) { ic.removeAttribute('id'); ic.innerHTML = '<span style="font-size:13px;line-height:1">' + icon + '</span>'; } const n = p.querySelector('[id="res-stone"]'); n.id = id; n.className = n.className.replace(/text-\S+/g, '') + ' ' + col; n.textContent = '0'; return p; };
@@ -140,7 +148,7 @@
     }
     function hud() {
         try {
-            pills(); const f = factions.player; if (!f) return;
+            pills(); const f = factions.player; if (!f || A.ancient) return;
             const a = document.getElementById('res-iron'), b = document.getElementById('res-coal');
             if (a) a.textContent = Math.floor(f.resources.iron || 0); if (b) b.textContent = Math.floor(f.resources.coal || 0);
         } catch (e) { }
@@ -179,6 +187,25 @@
             if (/arquebus|cannoneer|musket|janissary|grenadier|conquistador/.test(k) && u.isRanged) { u.bonusVs = (u.bonusVs || []).concat([{ vs: 'cavalry', add: 10 }]); }
         });
     })();
+
+
+    // AI: the last age (gunpowder) — save up for it once the economy is big enough
+    let ageT = 0;
+    function lastAge(dt) {
+        ageT += dt; if (ageT < 4) return; ageT = 0;
+        for (const id in factions) {
+            const f = factions[id]; if (f && !f.isHuman && !f.eliminated && id !== 'player' && f.ai27 && f.age >= 4 && f.upgrades && !f.upgrades.chemistry) f.upgrades.chemistry = true;   // the arsenals of the last age come with the age for machine players
+            if (!f || f.isHuman || f.eliminated || id === 'player' || !f.ai27 || f.age !== 3) continue;
+            const tc = buildings.find(b => b.owner === id && b.type === 'town_center' && b.built); if (!tc) continue;
+            const vills = units.filter(u => u.owner === id && u.type === 'villager').length;
+            if (gameTime < 1000 || vills < 30) { f.save64 = false; continue; }
+            if (tc.queue.some(q => q.kind === 'age')) { f.save64 = false; continue; }
+            if (!f.sv64) f.sv64 = gameTime;
+            const ph = (gameTime - f.sv64) % 330;
+            f.save64 = ph < 230;
+            if (f.save64 && tc.queue.filter(q => q.kind === 'unit').length === 0 && canAfford(id, AGES[3].cost)) { try { queueAgeAdvance(tc); f.save64 = false; } catch (e) { } }
+        }
+    }
 
     // ------------------------------------------------------------------ AI expansion: extra Town Centers near fresh resources
     let exT = 0;
@@ -228,7 +255,7 @@
     updateSimulation = function (dt) {
         ensure(); try { seed(); } catch (e) { if (!window.__e64) { window.__e64 = 1; console.warn('seed64', e); } }
         const r = _us.apply(this, arguments);
-        if (dt) { trickle(dt); try { expand(dt); } catch (e) { if (!window.__x64) { window.__x64 = 1; console.warn('expand64', e); } } rT += dt; if (rT > 0.6) { rT = 0; repeats(); } }
+        if (dt) { trickle(dt); try { lastAge(dt); expand(dt); } catch (e) { if (!window.__x64) { window.__x64 = 1; console.warn('expand64', e); } } rT += dt; if (rT > 0.6) { rT = 0; repeats(); } }
         return r;
     };
 })();

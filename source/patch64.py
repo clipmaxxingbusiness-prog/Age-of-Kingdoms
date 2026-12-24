@@ -33,3 +33,8 @@ rep("const lim = fac.age >= 3 ? 3 : 2;","const lim = fac.age >= 3 ? 4 : 3;")
 rep("const base = fac.age === 1 ? 22 : fac.age === 2 ? 34 : 46;","const base = fac.age === 1 ? 26 : fac.age === 2 ? 46 : 64;")
 rep("return Math.min(Math.round(base * k), 80);","return Math.min(Math.round(base * k), 110);")
 rep("if (st.saving && gameTime - st.saving > 100) { st.saving = 0;","if (st.saving && gameTime - st.saving > 170) { st.saving = 0;")
+# ---- AI: can save up for the last age too (gunpowder!)
+rep("        if (st.saving > 0 && fac.age < 3) {\n            const ac = AGES[fac.age].cost;","        if ((st.saving > 0 && fac.age < 3) || (fac.save64 && fac.age === 3)) {\n            const ac = AGES[fac.age].cost;")
+# ---- AI: more farmers (a big army eats food), less idle gold
+rep(": { food: 0.33, wood: 0.24, gold: 0.34, stone: 0.09 };",": { food: 0.43, wood: 0.24, gold: 0.24, stone: 0.09 };")
+rep("a === 2 ? { food: 0.38, wood: 0.31, gold: 0.25, stone: 0.06 }","a === 2 ? { food: 0.45, wood: 0.28, gold: 0.21, stone: 0.06 }")

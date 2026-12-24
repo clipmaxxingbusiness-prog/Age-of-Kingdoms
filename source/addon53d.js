@@ -199,7 +199,7 @@
         ctx.restore();
     };
 
-    function count(o, tag) { return units.filter(u => u.owner === o && u.hp > 0).length; }
+    function count(o, tag) { return units.filter(u => u.owner === o && u.hp > 0 && !u.rout64).length; }
     function finish(winner, forced) {
         if (!B || B.over) return; B.over = true; const e = B.e;
         const res = { winner, att: {}, def: {} };
@@ -213,12 +213,12 @@
         const mySq = B.defending ? e.def.sq : e.att.sq, myRes = B.defending ? res.def : res.att;
         const mine_ = mySq.reduce((s, q) => s + Math.round((myRes[q.id] || 0) * C.menPer(q.t)), 0), start = mySq.reduce((s, q) => s + Math.round(q.n * C.menPer(q.t)), 0);
         bar.classList.remove('on'); cards.classList.remove('on'); window.CS_PAUSE = true;
-        rep.innerHTML = `<div class="bx"><h1>${mineWon ? 'VICTORY' : 'DEFEAT'}</h1><p>${C.BYID[e.id].name}</p><p>Your army: ${start} men went in, <b style="color:#ffe08a">${mine_}</b> are left standing.</p><span class="b" id="br-go">Return to the map</span></div>`; rep.classList.add('on');
+        rep.innerHTML = `<div class="bx"><h1>${mineWon ? 'VICTORY' : 'DEFEAT'}</h1><p>${C.BYID[e.id].name}</p><p>Your army: ${start} men went in, <b style="color:#ffe08a">${mine_}</b> are left standing.</p>${window.STATS64 ? STATS64.html(B, mineWon) : ''}<span class="b" id="br-go">Return to the map</span></div>`; rep.classList.add('on');
         $('br-go').onclick = () => { try { sessionStorage.setItem('eaw_camp52_open', '1'); } catch (x) { } location.reload(); };
     }
 
     // ---- the enemy commander: moves whole divisions as blocks, then lets them fight
-    function bucket() { const m = {}; for (const u of units) if (u.div52 && u.hp > 0) (m[u.div52] = m[u.div52] || []).push(u); return m; }
+    function bucket() { const m = {}; for (const u of units) if (u.div52 && u.hp > 0 && !u.rout64) (m[u.div52] = m[u.div52] || []).push(u); return m; }
     const cen = a => { let x = 0, y = 0; a.forEach(u => { x += u.x; y += u.y; }); return { x: x / a.length, y: y / a.length }; };
 
     // ---- the lie of the land (Beta 0.4.9): rivers and lakes are laid out on purpose instead of however the skirmish generator dropped them.
