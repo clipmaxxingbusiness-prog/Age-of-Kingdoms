@@ -19,7 +19,7 @@
     function drawTree(res) {
         const T = window.TREES29; if (!T) return false;
         const kind = T.treeKind(res), v = (res.treeV29 | 0) % 3, s = set('tree_' + kind + '_' + v); if (!s) return false;
-        const ratio = Math.max(0.15, res.amount / (res.maxAmount || res.amount || 1)), R = res.radius, ppu = 9.6 * (R / 16) * (0.72 + 0.28 * ratio), k = ppu / s.meta.ppm;
+        const ratio = Math.max(0.15, res.amount / (res.maxAmount || res.amount || 1)), R = res.radius, ppu = 7.6 * (R / 16) * (0.72 + 0.28 * ratio), k = ppu / s.meta.ppm;
         shadow(res.x + 5, res.y + R * 0.6, R * 1.1 * (0.8 + 0.2 * ratio), R * 0.42);
         const sway = (kind === 'palm' ? 0.03 : 0.015) * Math.sin(performance.now() / 1000 * 1.3 + res.id);
         ctx.save(); ctx.translate(res.x, res.y + R * 0.55); ctx.rotate(sway); const r = blit(s, 0, 0, 0, k, res.id % 2 === 1); ctx.restore(); return r;
@@ -42,7 +42,7 @@
         const T = window.TREES29; if (!T) return false; const kind = T.berryKind(res);
         const key = kind === 'raspberry' ? 'food_red' : kind === 'blueberry' ? 'food_blue' : (STRAW[pal()] || 'food_apple'), s = set(key); if (!s) return false;
         const ratio = Math.max(0.15, res.amount / (res.maxAmount || res.amount || 1)), R = res.radius * (0.78 + 0.22 * ratio), k = (R * 1.15 * FSZ[key]) / (s.meta.fp * s.meta.ppm);
-        shadow(res.x + 3, res.y + R * 0.5, R * 1.1, R * 0.42);
+        shadow(res.x + R * 0.45, res.y + R * 0.78, R * 1.45 * (FSZ[key] > 1.2 ? 1.1 : 1), R * 0.55, 0.34);
         return blit(s, 0, res.x, res.y + R * 0.4, k, res.id % 2 === 1);
     }
 
@@ -68,8 +68,9 @@
     function drawCarcass57(res) {
         const kind = res.animalType || (res.maxAmount >= 450 ? 'boar' : 'deer'), s = set('an_' + kind); if (!s) return false;
         const ratio = Math.max(0.25, res.amount / (res.maxAmount || res.amount || 1)), k = animalK(kind, s) * (0.72 + 0.28 * ratio), fr = s.meta.fr[s.meta.anims.stand[0][2]];
-        shadow(res.x, res.y + 4, fr[2] * k * 0.42, 5, 0.25);
-        ctx.save(); ctx.globalAlpha = 0.95; blit(s, s.meta.anims.stand[0][2], res.x, res.y + 2 - fr[5] * k, k, false, -0.85); ctx.restore();
+        shadow(res.x, res.y + 5, fr[2] * k * 0.4, fr[3] * k * 0.16, 0.3);
+        // lying on its side: the side view turned over, legs pointing at the viewer
+        ctx.save(); ctx.translate(res.x, res.y + 2); ctx.rotate((res.id % 2 ? 1 : -1) * 1.48); ctx.translate(-(fr[2] * 0.5 - fr[4]) * k, -(fr[3] * 0.5 - fr[5]) * k); ctx.globalAlpha = 0.97; blit(s, s.meta.anims.stand[0][2], 0, 0, k, false); ctx.restore();
         if (ratio < 0.85) { ctx.fillStyle = '#b4232a'; ctx.beginPath(); ctx.ellipse(res.x, res.y + 3, 7 * (1 - ratio) + 3, 3, 0.1, 0, 6.3); ctx.fill(); }
         return true;
     }

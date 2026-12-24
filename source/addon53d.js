@@ -34,7 +34,7 @@
     const withoutToast = fn => { const st = window.showToast; try { showToast = () => { }; fn(); } finally { showToast = st; } };
     function plan(list) {
         // how many soldiers each division really gets: 120 (60 horse) at full strength, scaled down so a side never exceeds the cap
-        const cap = lowMem ? 480 : 900; let tot = 0; list.forEach(q => { if (clsOf(q.t) !== 'siege') tot += q.n * C.menPer(q.t); });
+        const cap = lowMem ? 520 : 1300; let tot = 0; list.forEach(q => { if (clsOf(q.t) !== 'siege') tot += q.n * C.menPer(q.t); });
         const f = Math.min(1, cap / Math.max(1, tot));
         return list.filter(q => q.n > 0).map(q => ({ q, cls: clsOf(q.t), men: clsOf(q.t) === 'siege' ? q.n : Math.max(4, Math.round(q.n * C.menPer(q.t) * f)) }));
     }
@@ -53,6 +53,16 @@
         row(sg, DEP * (nrows + 1) + 80, 4);
         return pos;
     }
+    // ---- battle tuning: the gap between a rebel spearman and an elite guardsman is far too big when armour is subtracted flat,
+    // so in campaign battles every soldier's hit points, damage and armour are pulled toward the middle (an elite is worth ~2-3 levies, not 6)
+    const TN = window.TUNE54 = { atk: .9, hp: .9, hpCav: .9, armor: .85 };
+    function tune(u) {
+        // (the game already doubles hit points and damage of every soldier, so the middle of the range is 160 hp / 20 damage)
+        const d = UDEF(u.type); if (d.isSiege || d.naval || !u.maxHp) return;
+        if (u.atk > 0) u.atk = Math.round(20 * Math.pow(u.atk / 20, TN.atk) * 10) / 10;
+        u.maxHp = Math.round(1.5 * 160 * Math.pow(u.maxHp / 160, d.isCavalry ? TN.hpCav : TN.hp)); u.hp = u.maxHp;   // (x1.5: battles last long enough to be fought, not just clash and vanish)
+        if (u.armor) u.armor = Math.round(u.armor * TN.armor * 10) / 10;
+    }
     function spawnDivision(d, owner, side, x, y, tag, dirX) {
         const n = d.men, cav = d.cls === 'cav', sp = cav ? 42 : 30;
         const perRank = d.cls === 'siege' ? 3 : cav ? 10 : 14, ranks = Math.ceil(n / perRank); let left = n;
@@ -62,6 +72,7 @@
             for (let i = 0; i < c; i++) {
                 const px = x - dirX * r * sp * .95, py = y + (i - (c - 1) / 2) * (d.cls === 'siege' ? 70 : sp);
                 const u = createUnit(ok(d.q.t), owner, Math.max(60, Math.min(MAP_WIDTH - 60, px)), Math.max(60, Math.min(MAP_HEIGHT - 60, py)));
+                try { if (!window.NOTUNE54) tune(u); } catch (x) { }
                 const k = 1 + .1 * (d.q.xp || 0); u.hp = u.maxHp = Math.round(u.maxHp * k); u.sq52 = d.q.id; u.tag52 = tag; u.div52 = id; u.facing = dirX > 0 ? 0 : Math.PI; units.push(u); mem.push(u);
             }
         }
@@ -77,7 +88,7 @@
     function side(civ) { return civ === 'rebels' || !civ ? 'saxons' : civ; }
     function fortress(owner, cx, cy, level) {
         // a walled fort: palisade (level 1) or stone (2-3), a gate facing the attackers, towers on the corners and by the gate, a keep inside
-        const SEG = 42, NX = 16, NY = 22, x0 = cx - NX * SEG / 2, y0 = cy - NY * SEG / 2, F = factions[owner];
+        const SEG = 42, NX = 22, NY = 28, x0 = cx - NX * SEG / 2, y0 = cy - NY * SEG / 2, F = factions[owner];
         try { if (F && F.upgrades) { if (level >= 2) F.upgrades.stone_wall = true; if (level >= 3) F.upgrades.fortified_wall = true; } } catch (x) { }
         const mk = (t, x, y) => { try { const b = createBuilding(t, owner, x, y, true); buildings.push(b); return b; } catch (e) { console.warn('wall', t, e); } };
         const gateY = cy;
@@ -97,8 +108,8 @@
         const m29 = $('m29'); if (m29) m29.classList.remove('on'); const mm = $('main-menu-overlay'); if (mm) mm.classList.add('hidden');
         const pr = C.BYID[e.id];
         skirmishConfig.playerCiv = S.civ; skirmishConfig.playerColor = C.COLORS[S.civ] || '#d4a017'; skirmishConfig.playerTeam = 1;
-        skirmishConfig.mapChoice29 = pr.map || 'river'; skirmishConfig.mapType = pr.map || 'river'; skirmishConfig.mapSize = 'small';
-        skirmishConfig.trade50 = 'none'; let fcol = C.COLORS[foeCiv] || '#b03a2e'; if (fcol === skirmishConfig.playerColor || foeCiv === S.civ) fcol = '#b03a2e';
+        skirmishConfig.mapChoice29 = pr.map || 'river'; skirmishConfig.mapType = pr.map || 'river'; skirmishConfig.mapSize = 'medium';
+        skirmishConfig.trade50 = 'none'; let fcol = C.COLORS[foeCiv] || '#b03a2e'; const rgb = h => { h = String(h).replace('#', ''); if (h.length === 3) h = h.replace(/./g, '$&$&'); return [0, 2, 4].map(i => parseInt(h.substr(i, 2), 16) || 0); }; const cd = (a, b) => { const x = rgb(a), y = rgb(b); return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]); }; if (cd(fcol, skirmishConfig.playerColor) < 150 || foeCiv === S.civ) fcol = cd('#b03a2e', skirmishConfig.playerColor) > 150 ? '#b03a2e' : '#e8e0d0';
         skirmishConfig.bots = [{ civ: foeCiv, team: 2, color: fcol, diff: 'moderate' }];
         window.CS_PAUSE = false; try { paused22 = false; } catch (x) { }
         startSkirmishBattle();
@@ -108,6 +119,8 @@
         ['player', 'bot_1'].forEach(o => { const F = factions[o]; if (F) { Object.keys(F.resources).forEach(k => F.resources[k] = 0); } });
         const cx = MAP_WIDTH / 2, cy = MAP_HEIGHT / 2, gap = Math.min(MAP_WIDTH * .26, 940);
         resourcesList = resourcesList.filter(r => r.type === 'wood' && !(Math.abs(r.x - cx) < gap + 700 && Math.abs(r.y - cy) < 1250 && ((r.x * 7 + r.y * 13) % 10) < 8));
+        // the field of battle is dry ground: no lake or river inside the arena where the two armies march, so nobody piles up on a shore
+        try { const TS = TILE_SIZE, c0 = Math.max(0, Math.floor((cx - gap - 1500) / TS)), c1 = Math.min(MAP_COLS - 1, Math.ceil((cx + gap + 1500) / TS)), r0 = Math.max(0, Math.floor((cy - 1700) / TS)), r1 = Math.min(MAP_ROWS - 1, Math.ceil((cy + 1700) / TS)); for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) if (mapGrid[r] && (mapGrid[r][c] === TERRAIN.WATER || mapGrid[r][c] === TERRAIN.SAND)) mapGrid[r][c] = TERRAIN.GRASS; if (window.tcache21) tcache21.clear(); resourcesList = resourcesList.filter(r => !(r.x > cx - gap - 1500 && r.x < cx + gap + 1500 && r.y > cy - 1700 && r.y < cy + 1700 && r.type !== 'wood')); } catch (x) { console.warn('arena', x); }
         const attOwner = defending ? 'bot_1' : 'player', defOwner = defending ? 'player' : 'bot_1';
         const siege = !!e.siege; const lvl = Math.max(1, Math.min(3, (e.walls || 0) + (e.lvl >= 3 ? 1 : 0) || 1));
         let attPlan = plan(e.att.sq), defPlan = plan(e.def.sq);
@@ -118,7 +131,7 @@
         let Dp;
         if (siege && fort) {
             // defenders stand inside the walls in blocks; any that do not fit wait behind the keep
-            const inside = []; const blocks = [[fort.x0 + 150, cy - 220], [fort.x0 + 150, cy + 220], [fort.x0 + 440, cy - 220], [fort.x0 + 440, cy + 220]];
+            const inside = []; const blocks = [[fort.x0 + 130, cy - 300], [fort.x0 + 130, cy + 300], [fort.x0 + 400, cy - 300], [fort.x0 + 400, cy + 300], [fort.x0 + 400, cy], [fort.x0 + 130, cy]];
             Dp = new Map(); let bi = 0, extra = 0;
             defPlan.slice().sort((a, b) => (a.cls === 'siege') - (b.cls === 'siege')).forEach(d => { if (bi < blocks.length) { Dp.set(d, [blocks[bi][0] + 160, blocks[bi][1]]); bi++; } else { Dp.set(d, [fort.x0 + fort.w + 220 + Math.floor(extra / 3) * 300, cy + ((extra % 3) - 1) * 450]); extra++; } });
         } else Dp = layout(defPlan, -1, defX, cy, true);
@@ -201,36 +214,114 @@
     // ---- the enemy commander: moves whole divisions as blocks, then lets them fight
     function bucket() { const m = {}; for (const u of units) if (u.div52 && u.hp > 0) (m[u.div52] = m[u.div52] || []).push(u); return m; }
     const cen = a => { let x = 0, y = 0; a.forEach(u => { x += u.x; y += u.y; }); return { x: x / a.length, y: y / a.length }; };
+    // ---- the enemy commander (Beta 0.4.9: a real one).  It never waits around: divisions advance together, archers stop at range and step back
+    //      from men who reach them, cavalry runs down the flanks to hit archers and engines, engines batter the gate, and a garrison
+    //      behind walls sallies out when the enemy reaches the wall, the gate is breached, or the odds turn in its favour.
     function think(bk) {
-        const all = Object.values(DIV).filter(d => bk[d.id]); all.forEach(d => { d.c = cen(bk[d.id]); d.alive = bk[d.id].length; d.bearer = bk[d.id].reduce((b, u) => (!b || u.x * d.dir > b.x * d.dir || (u.x === b.x && u.id < b.id)) ? u : b, null).id; });
+        const all = Object.values(DIV).filter(d => bk[d.id]);
+        all.forEach(d => { d.c = cen(bk[d.id]); d.alive = bk[d.id].length; d.bearer = bk[d.id].reduce((b, u) => (!b || u.x * d.dir > b.x * d.dir || (u.x === b.x && u.id < b.id)) ? u : b, null).id; });
         const ai = all.filter(d => d.owner === 'bot_1'), foe = all.filter(d => d.owner === 'player');
         if (!ai.length || !foe.length) return;
-        const attacker = id => id === B.attOwner;
+        const attOf = d => d.owner === B.attOwner, D = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
         const gate = B.fort && B.fort.gate && B.fort.gate.hp > 0 ? B.fort.gate : null;
         const targetsB = buildings.filter(b => b.owner === B.defOwner && b.hp > 0);
+        const aiN = ai.reduce((s, d) => s + d.alive, 0), foeN = foe.reduce((s, d) => s + d.alive, 0);
+        const fortC = B.fort ? { x: B.fort.x0 + B.fort.w / 2, y: B.fort.y0 + B.fort.h / 2 } : null;
+        const foeInf = foe.filter(f => f.cls === 'inf');
+        const T = B.t;
+        const order = (u, t) => { u.state = 'attacking'; u.targetEntityId = t.id; u.targetPos = null; };
+        const alive = t => t && t.hp > 0;
+        const curT = u => u.targetEntityId != null ? (units.find(x => x.id === u.targetEntityId) || buildings.find(x => x.id === u.targetEntityId)) : null;
+        const march = (d, mem, tx, ty, back) => {
+            const dd = Math.hypot(tx - d.c.x, ty - d.c.y) || 1; const bx = tx - (tx - d.c.x) / dd * (back || 0), by = ty - (ty - d.c.y) / dd * (back || 0);
+            if (d.g && !d.g.dead) { d.g.dest = { x: bx, y: by }; d.g.head = { x: (tx - d.c.x) / dd, y: (ty - d.c.y) / dd }; }
+            else mem.forEach(u => { if (u.state !== 'attacking') { u.state = 'moving'; u.targetPos = { x: bx, y: by }; u.targetEntityId = null; } });
+        };
+        // a division's own pool of targets: the soldiers of enemy divisions close by
+        const poolNear = (d, r) => { const out = []; foe.forEach(f => { if (D(f.c, d.c) < r + 150) bk[f.id].forEach(u => out.push(u)); }); return out; };
+        const nearestIn = (u, pool) => { let b = null, bd = 1e9; for (let i = 0; i < pool.length; i++) { const t = pool[i]; const dd = (t.x - u.x) * (t.x - u.x) + (t.y - u.y) * (t.y - u.y); if (dd < bd) { bd = dd; b = t; } } return b; };
+        // has the line of battle met?
+        const contact = ai.some(d => d.cls === 'inf' && d.engaged) || foe.some(f => ai.some(d => D(f.c, d.c) < 420));
+        if (contact) B.contact = true;
         ai.forEach(d => {
-            const mem = bk[d.id]; let best = null, bd = 1e9; foe.forEach(f => { let dd = Math.hypot(f.c.x - d.c.x, f.c.y - d.c.y); if (d.cls === 'cav' && (f.cls === 'rng' || f.cls === 'siege')) dd *= .55; if (dd < bd) { bd = dd; best = f; } });
-            const att = attacker(d.owner), closest = bd;
-            if (d.cls === 'siege') { // engines go for the walls and towers
-                let tb = null, td = 1e9; targetsB.forEach(b => { const dd = Math.hypot(b.x - d.c.x, b.y - d.c.y) - (b.type === 'palisade_gate' ? 220 : 0); if (dd < td) { td = dd; tb = b; } });
-                mem.forEach(u => { if (u.state === 'attacking' && u.targetEntityId != null) { const t = buildings.find(x => x.id === u.targetEntityId) || units.find(x => x.id === u.targetEntityId); if (t && t.hp > 0) return; } const t = tb || best && units.find(x => x.div52 === best.id && x.hp > 0); if (t) { u.state = 'attacking'; u.targetEntityId = t.id; u.targetPos = null; } });
+            const mem = bk[d.id], att = attOf(d), ud = UDEF(d.t);
+            let best = null, bs = 1e9, bd = 1e9;
+            foe.forEach(f => { const dd = D(f.c, d.c); let w = 1;
+                if (d.cls === 'cav' && (f.cls === 'rng' || f.cls === 'siege')) w = .55; else if (d.cls === 'inf' && f.cls === 'siege') w = .7; else if (d.cls === 'rng' && f.cls === 'inf') w = .9;
+                if (f.alive < Math.max(6, f.men0 * .25)) w *= .8;
+                if (dd * w < bs) { bs = dd * w; best = f; bd = dd; } });
+            const closest = bd;
+            // ---------------------------------------------------------- siege engines
+            if (d.cls === 'siege') {
+                if (!att && !B.fort) return;
+                let tb = null, td = 1e9; targetsB.forEach(b => { const dd = Math.hypot(b.x - d.c.x, b.y - d.c.y) - (b.type === 'palisade_gate' ? 260 : b.type === 'watch_tower' ? 80 : 0); if (dd < td) { td = dd; tb = b; } });
+                const escortAhead = foeInf.length && foe.some(f => f.cls === 'inf' && f.c.x * d.dir < d.c.x * d.dir - 60);
+                if (att && T < 14 && !B.contact) { const inf = ai.filter(x => x.cls === 'inf'); if (inf.length) { const ix = Math.max(...inf.map(x => x.c.x * d.dir)); if (d.c.x * d.dir > ix - 100) return; } }
+                mem.forEach(u => { const t0 = curT(u); if (u.state === 'attacking' && alive(t0)) return; const t = tb || (best && nearestIn(u, bk[best.id])); if (t) order(u, t); });
                 return;
             }
-            const engage = d.cls === 'rng' ? 420 : d.cls === 'cav' ? 520 : 300;
-            const hold = !att && closest > (B.siege ? 360 : 640) && B.t < (B.siege ? 99999 : 100);                 // defenders wait for the enemy to come
-            if (closest <= engage || d.engaged) {
-                d.engaged = closest <= engage * 1.6;
-                mem.forEach(u => { if (u.state === 'attacking' && u.targetEntityId != null) { const t = units.find(x => x.id === u.targetEntityId) || buildings.find(x => x.id === u.targetEntityId); if (t && t.hp > 0) return; } const t = findNearestEnemy(u.x, u.y, u.owner, 600); if (t) { u.state = 'attacking'; u.targetEntityId = t.id; u.targetPos = null; } });
-            } else if (!hold) {
-                // march as a block toward the nearest enemy division (or the gate when a wall is in the way)
-                let tx = best.c.x, ty = best.c.y;
-                if (B.siege && att && gate && best.c.x > B.fort.x0 - 40) { tx = gate.x - 160; ty = gate.y; if (d.c.x > gate.x - 200) { tx = best.c.x; ty = best.c.y; } }
-                const dd = Math.hypot(tx - d.c.x, ty - d.c.y) || 1;
-                if (d.g && !d.g.dead) { d.g.dest = { x: tx - (tx - d.c.x) / dd * (d.cls === 'rng' ? 300 : 0), y: ty - (ty - d.c.y) / dd * (d.cls === 'rng' ? 300 : 0) }; d.g.head = { x: (tx - d.c.x) / dd, y: (ty - d.c.y) / dd }; }
-                else mem.forEach(u => { if (u.state !== 'attacking') { u.state = 'moving'; u.targetPos = { x: tx, y: ty }; u.targetEntityId = null; } });
+            // ---------------------------------------------------------- a garrison behind walls
+            if (B.siege && !att) {
+                const inFort = fortC && foe.some(f => f.c.x > B.fort.x0 && f.c.x < B.fort.x0 + B.fort.w && Math.abs(f.c.y - fortC.y) < B.fort.h / 2);
+                const nearWall = fortC && foe.some(f => f.cls !== 'rng' && D(f.c, fortC) < B.fort.w / 2 + 360);
+                const breach = !gate || (B.fort.gate && B.fort.gate.hp < B.fort.gate.maxHp * .5);
+                const strong = aiN > foeN * 1.15 && T > 20;
+                const sally = inFort || breach || nearWall || strong || T > 150;
+                if (!sally && !d.sallied) return;                       // stand fast behind the wall and shoot whatever comes in range
+                d.sallied = d.cls !== 'rng' || d.sallied || inFort;
             }
+            // ---------------------------------------------------------- field behaviour
+            const engage = d.cls === 'rng' ? 400 : d.cls === 'cav' ? 600 : 320;
+            if (closest <= engage) d.engaged = true; else if (closest > engage * 1.9) d.engaged = false;
+            if (d.engaged) {
+                const pool = poolNear(d, 900);
+                mem.forEach(u => {
+                    const t0 = curT(u);
+                    if (u.kite52 && T - u.kite52 < 2.2) return;                    // still stepping back
+                    // archers & skirmishers: step back from anyone who reaches them (one hop at a time)
+                    if ((d.cls === 'rng' || ud.isRanged) && pool.length && !(UDEF(u.type).isSiege)) {
+                        const n = nearestIn(u, pool);
+                        if (n && Math.hypot(n.x - u.x, n.y - u.y) < 85 && (u.hp > u.maxHp * .35 || true) && (!u.kiteN52 || T - u.kiteT52 > 6 || u.kiteN52 < 2)) {
+                            if (!u.kiteT52 || T - u.kiteT52 > 6) u.kiteN52 = 0; u.kiteN52++; u.kiteT52 = T; u.kite52 = T;
+                            const bx = u.x - (n.x - u.x) / (Math.hypot(n.x - u.x, n.y - u.y) || 1) * 150 + d.dir * -20, by = u.y - (n.y - u.y) / (Math.hypot(n.x - u.x, n.y - u.y) || 1) * 150;
+                            u.state = 'moving'; u.targetPos = { x: Math.max(80, Math.min(MAP_WIDTH - 80, bx)), y: Math.max(80, Math.min(MAP_HEIGHT - 80, by)) }; u.targetEntityId = null; return;
+                        }
+                    }
+                    if (u.state === 'attacking' && alive(t0) && Math.hypot(t0.x - u.x, t0.y - u.y) < 700) {
+                        // cavalry drop a bruiser for a juicy archer within reach
+                        if (d.cls !== 'cav' || !t0.div52 || (DIV[t0.div52] && (DIV[t0.div52].cls === 'rng' || DIV[t0.div52].cls === 'siege'))) return;
+                    }
+                    let t = null;
+                    if (d.cls === 'cav') { const sub = pool.filter(x => { const q = DIV[x.div52]; return q && (q.cls === 'rng' || q.cls === 'siege') && Math.hypot(x.x - u.x, x.y - u.y) < 900; }); t = nearestIn(u, sub); }
+                    if (!t) t = nearestIn(u, pool);
+                    if (!t) { const o = findNearestEnemy(u.x, u.y, u.owner, 1600); t = o; }
+                    if (t) order(u, t);
+                });
+                return;
+            }
+            // ---------------------------------------------------------- not in contact yet: move
+            if (d.cls === 'cav') {
+                const ready = T > 16 || B.contact;
+                if (!ready) return;
+                // run down the wing in our own lane until level with the target, then turn in
+                const tg = best, dxl = (tg.c.x - d.c.x) * d.dir;
+                if (dxl > 700 && Math.abs(d.c.y - tg.c.y) > 260) { march(d, mem, d.c.x + d.dir * 560, d.c.y + (tg.c.y > d.c.y ? 40 : -40)); return; }
+                march(d, mem, tg.c.x, tg.c.y); return;
+            }
+            let tx = best.c.x, ty = best.c.y;
+            if (B.siege && att && gate && best.c.x > B.fort.x0 - 40) { tx = gate.x - 170; ty = gate.y; if (d.c.x > gate.x - 210) { tx = best.c.x; ty = best.c.y; } }
+            if (d.cls === 'rng') { const ours = ai.filter(x => x.cls === 'inf' && x.alive > 4); if (ours.length && closest > 700) { const fx = Math.max(...ours.map(x => x.c.x * d.dir)) * d.dir; const lag = Math.abs(d.c.x - fx); if ((d.c.x - fx) * d.dir > 40) { march(d, mem, d.c.x - d.dir * 10, d.c.y); return; } } }
+            march(d, mem, tx, ty, d.cls === 'rng' ? 330 : 0);
         });
-        // a lone engine or soldier with nothing to do attacks whatever is nearest
+        // stragglers: anybody standing around with nothing to do hits the nearest enemy (garrisons excepted)
+        ai.forEach(d => {
+            if (d.cls === 'siege' || (B.siege && !attOf(d) && !d.sallied)) return;
+            bk[d.id].forEach(u => {
+                if (u.state === 'idle' && !u.noAuto22) { const t = nearestIn(u, bk[(foe.reduce((b, f) => (!b || D(f.c, u) < D(b.c, u)) ? f : b, null) || {}).id] || []); if (t) order(u, t); }
+                // stuck? (moving but not getting anywhere for a few rounds)
+                if (u.state === 'moving') { const m = u.stk52; if (m && Math.hypot(u.x - m.x, u.y - m.y) < 6) { m.n++; if (m.n >= 3) { const t = findNearestEnemy(u.x, u.y, u.owner, 2500); if (t) order(u, t); else u.state = 'idle'; u.stk52 = null; } } else u.stk52 = { x: u.x, y: u.y, n: 0 }; } else u.stk52 = null;
+            });
+        });
     }
 
     // ---- hooks into the game
