@@ -295,6 +295,8 @@
         if (at.tag && at.fx === undefined) { const tu = units.find(u => u.tag33 === at.tag); if (tu) return { x: tu.x + (at.dx || 0), y: tu.y + (at.dy || 0) }; }
         if (at === 'etc') { const t = tcOf(resolveOwner('enemy')); return t ? { x: t.x, y: t.y } : { x: MAP_WIDTH / 2, y: MAP_HEIGHT / 2 }; }
         if (typeof at === 'string' && at.startsWith('edge')) { const k = at.split(':')[1] || 'n', pt = tcOf('player'); const sx = k === 'e' ? MAP_WIDTH - 90 : k === 'w' ? 90 : (pt ? pt.x : MAP_WIDTH / 2), sy = k === 'n' ? 90 : k === 's' ? MAP_HEIGHT - 90 : (pt ? pt.y : MAP_HEIGHT / 2); return { x: sx, y: sy }; }
+        if (at.lerp) { const a = place(at.lerp[0]), b = place(at.lerp[1]), dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy) || 1; return { x: a.x + dx * at.t - dy / L * (at.perp || 0) + (at.dx || 0), y: a.y + dy * at.t + dx / L * (at.perp || 0) + (at.dy || 0) }; }
+        if (at.from) { const a = place(at.from); return { x: a.x + (at.dx || 0), y: a.y + (at.dy || 0) }; }
         if (at.fx !== undefined) return { x: at.fx * MAP_WIDTH, y: at.fy * MAP_HEIGHT };
         return { x: MAP_WIDTH / 2, y: MAP_HEIGHT / 2 };
     }
@@ -318,10 +320,12 @@
             if (bd.line) { const k = n > 1 ? i / (n - 1) - .5 : 0, g = bd.gap || 80; x = c.x + Math.cos(bd.line) * k * g * n; y = c.y + Math.sin(bd.line) * k * g * n; }
             else if (n > 1 && bd.r) { const a = i / n * 6.283 + (bd.rot || 0); x = c.x + Math.cos(a) * bd.r; y = c.y + Math.sin(a) * bd.r * .8; }
             else { x = c.x; y = c.y; }
-            let ok = false; for (let tr = 0; tr < 14 && !ok; tr++) { const xx = x + (tr ? (Math.random() - .5) * 40 * tr : 0), yy = y + (tr ? (Math.random() - .5) * 40 * tr : 0); let blocked = false; try { blocked = isBlockedForUnit(xx, yy, owner); } catch (e) { } if (!blocked) { x = xx; y = yy; ok = true; } }
+            let ok = false; for (let tr = 0; tr < 60 && !ok; tr++) { const xx = x + (tr ? (Math.random() - .5) * 17 * tr : 0), yy = y + (tr ? (Math.random() - .5) * 17 * tr : 0); let blocked = false; try { blocked = isBlockedForUnit(xx, yy, owner); } catch (e) { } if (!blocked) { x = xx; y = yy; ok = true; } }
+            if (!ok) continue;
+            if (bd.safe) { const an = RUN && RUN.anchor; if (buildings.some(q => (q.owner === 'player' || isAllied(q.owner, 'player')) && Math.hypot(q.x - x, q.y - y) < 470) || (an && Math.hypot(an.x - x, an.y - y) < 420) || units.some(q => q.owner === 'player' && Math.hypot(q.x - x, q.y - y) < 330)) continue; }
             const b = createBuilding(bd.type, owner, Math.max(60, Math.min(MAP_WIDTH - 60, x)), Math.max(60, Math.min(MAP_HEIGHT - 60, y)), true);
             if (bd.hpMul) { b.maxHp *= bd.hpMul; b.hp = b.maxHp; } if (bd.tag) b.tag33 = bd.tag; buildings.push(b); out.push(b);
-            if (bd.garrison) { const gl = Array.isArray(bd.garrison[0]) ? bd.garrison : [bd.garrison]; gl.forEach(([t, k]) => { for (let j = 0; j < k; j++) { const u = createUnit(t, owner, b.x + (Math.random() - .5) * 120, b.y + 60 + Math.random() * 60); if (bd.guard) u.amb33 = { id: bd.tag || ('g' + b.id), r: bd.guard, msg: false }; units.push(u); } }); }
+            if (bd.garrison) { const gfn = () => { const gl = Array.isArray(bd.garrison[0]) ? bd.garrison : [bd.garrison]; gl.forEach(([t, k]) => { for (let j = 0; j < k; j++) { const u = createUnit(t, owner, b.x + (Math.random() - .5) * 120, b.y + 60 + Math.random() * 60); if (bd.guard) u.amb33 = { id: bd.tag || ('g' + b.id), r: bd.guard, msg: false }; units.push(u); } }); }; if (bd.lazy && RUN) (RUN.lazy = RUN.lazy || []).push({ x: b.x, y: b.y, r: bd.lazy, fn: gfn }); else gfn(); }
         }
         try { updatePopCaps(); } catch (e) { } return out;
     }
@@ -381,7 +385,7 @@
             case 'survive': return RUN.t >= o.secs;
             case 'train': return count({ type: o.unit, owner: 'player' }) >= o.n;
             case 'army': return count({ type: 'military', owner: 'player' }) >= o.n;
-            case 'kills': return RUN.kills >= o.n || (enemyIds().length > 0 && !units.some(u => enemyIds().includes(u.owner)) && !buildings.some(b => enemyIds().includes(b.owner) && b.type === 'town_center'));
+            case 'kills': if (o.rel) { RUN.kb = RUN.kb || {}; if (RUN.kb[o.id] === undefined) RUN.kb[o.id] = RUN.kills; return RUN.kills - RUN.kb[o.id] >= o.n; } return RUN.kills >= o.n || (enemyIds().length > 0 && !units.some(u => enemyIds().includes(u.owner)) && !buildings.some(b => enemyIds().includes(b.owner) && b.type === 'town_center'));
             case 'build': return buildings.filter(b => b.owner === 'player' && b.built && b.type === o.building).length >= o.n;
             case 'age': return factions.player.age >= o.age;
             case 'resource': return (factions.player.resources[o.res] || 0) >= o.n;
@@ -390,7 +394,7 @@
             case 'holdFor': return RUN.doneAt && RUN.doneAt[o.after] !== undefined && RUN.t - RUN.doneAt[o.after] >= o.secs;
             case 'landed': return units.filter(u => u.owner === 'player' && !u.naval).length >= o.n;
             case 'explore': return Object.keys(RUN.visited || {}).filter(k => (o.sites || []).some(s => s.id === k)).length >= (o.n || (o.sites || []).length);
-            case 'destroyTag': return !buildings.some(b => b.tag33 === o.tag) && !!(RUN.bTagSeen && RUN.bTagSeen[o.tag]);
+            case 'destroyTag': return !buildings.some(b => b.tag33 === o.tag) && (!!(RUN.bTagSeen && RUN.bTagSeen[o.tag]) || RUN.t > 6);
             case 'hold': return !!(RUN.holdT && RUN.holdT[o.id] >= o.secs);
             case 'killTag': return !!RUN.tagSeen[o.tag] && !units.some(u => u.tag33 === o.tag);
             case 'found': { const p = o.at ? place(o.at) : null; return buildings.some(b => b.owner === 'player' && b.built && b.type === o.building && (!p || Math.hypot(b.x - p.x, b.y - p.y) < (o.r || 300))); }
@@ -403,7 +407,7 @@
         try {
             if (o.type === 'train') extra = ` (${Math.min(o.n, count({ type: o.unit, owner: 'player' }))}/${o.n})`;
             else if (o.type === 'army') extra = ` (${Math.min(o.n, count({ type: 'military', owner: 'player' }))}/${o.n})`;
-            else if (o.type === 'kills') extra = ` (${Math.min(o.n, RUN.kills)}/${o.n})`;
+            else if (o.type === 'kills') extra = o.rel ? ` (${Math.min(o.n, RUN.kills - ((RUN.kb && RUN.kb[o.id]) || RUN.kills))}/${o.n})` : ` (${Math.min(o.n, RUN.kills)}/${o.n})`;
             else if (o.type === 'build') extra = ` (${Math.min(o.n, buildings.filter(b => b.owner === 'player' && b.built && b.type === o.building).length)}/${o.n})`;
             else if (o.type === 'hold') { const l = Math.max(0, o.secs - ((RUN.holdT && RUN.holdT[o.id]) || 0)); extra = ` (${Math.floor(l / 60)}:${String(Math.floor(l % 60)).padStart(2, '0')})`; }
             else if (o.type === 'destroyTag') { const k = buildings.filter(b => b.tag33 === o.tag).length; extra = k ? ` (${k} left)` : ''; }
@@ -423,7 +427,8 @@
             if (a.spawn) spawn(a.spawn);
             if (a.build) (Array.isArray(a.build) ? a.build : [a.build]).forEach(buildStructs);
             if (a.ship) spawnShip(a.ship);
-            if (a.ambush) spawnAmbush(a.ambush);
+            if (a.boost) { const bo = resolveOwner(a.boost.owner); buildings.filter(b => b.owner === bo && (!a.boost.type || b.type === a.boost.type)).forEach(b => { b.maxHp *= a.boost.mul; b.hp = b.maxHp; }); }
+            if (a.ambush) { if (a.ambush.lazy && RUN) { const lp0 = place(a.ambush.at); (RUN.lazy = RUN.lazy || []).push({ x: lp0.x, y: lp0.y, r: a.ambush.lazy, fn: () => spawnAmbush(a.ambush) }); } else spawnAmbush(a.ambush); }
             if (a.attack) { const o = resolveOwner(a.attack.owner || 'enemy'); const l = units.filter(u => u.owner === o && mil(u)); sendAttack(l.slice(0, a.attack.n || l.length), a.attack.to || 'ptc'); }
             if (a.obj) { RUN.objs.push(Object.assign({ id: 'x' + RUN.objs.length }, a.obj)); }
             if (a.objDone) RUN.done[a.objDone] = true;
@@ -464,6 +469,7 @@
                 if (best) { u.state = 'attacking'; u.targetEntityId = best.id; }
             });
         }
+        if (RUN.lazy && RUN.lazy.length) RUN.lazy = RUN.lazy.filter(L => { if (myMen.some(u => Math.hypot(u.x - L.x, u.y - L.y) < L.r)) { try { L.fn(); } catch (e) { } return false; } return true; });
         // 0.4.12: tagged buildings seen, and 'hold this ground' timers
         RUN.bTagSeen = RUN.bTagSeen || {}; RUN.holdT = RUN.holdT || {}; buildings.forEach(b => { if (b.tag33) RUN.bTagSeen[b.tag33] = true; });
         RUN.objs.forEach(o => { if (o.type !== 'hold' || RUN.done[o.id] || (o.after && !RUN.done[o.after])) return; const p = place(o.at), r = o.r || 240; const mine = myMen.some(u => Math.hypot(u.x - p.x, u.y - p.y) < r), foe = units.some(u => enemyIds().includes(u.owner) && mil(u) && Math.hypot(u.x - p.x, u.y - p.y) < r * (o.clear || 1)); if (mine && !foe) RUN.holdT[o.id] = (RUN.holdT[o.id] || 0) + .5; else if (o.reset !== false && foe) RUN.holdT[o.id] = Math.max(0, (RUN.holdT[o.id] || 0) - .5); });
@@ -566,7 +572,7 @@
     if (!wireMenu()) { let n = 0; const iv = setInterval(() => { if (wireMenu() || ++n > 40) clearInterval(iv); }, 250); }
     // coming back after "retry" / "campaign menu"
     try { const o = JSON.parse(sessionStorage.getItem('aok_camp_open') || 'null'); if (o) { sessionStorage.removeItem('aok_camp_open'); setTimeout(() => { selCamp = o.cid; if (o.view === 'brief') viewBrief(CAMPAIGNS[o.cid], o.mi); else viewList(); }, 900); } } catch (e) { }
-    window.CAMP33 = { viewList, viewBrief, startMission, paintScene, spawn, runActions, state: () => RUN, save: () => SAVE };
+    window.CAMP33 = { place, viewList, viewBrief, startMission, paintScene, spawn, runActions, state: () => RUN, save: () => SAVE };
 
     // ---- campaign grace: the AI may not launch its first waves before the difficulty's grace period
     try { if (window.AI29 && AI29.canAttack) { const _ca = AI29.canAttack; AI29.canAttack = function (fac, st) { if (RUN && !RUN.ended && window.CAMPGRACE33 && gameTime < window.CAMPGRACE33 && fac.id !== 'player') return false; return _ca.call(this, fac, st); }; } } catch (e) { console.warn('grace33', e); }
