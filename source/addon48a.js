@@ -162,6 +162,7 @@
         const _bk = bakeChunk21;
         bakeChunk21 = function (cx, cy) {
             const cv = _bk(cx, cy);
+            if (window.GROUND57 && window.GROUND57.on) return cv;
             try {
                 if (!cv || !cv.getContext || cv.__p48) return cv; cv.__p48 = 1;
                 const g = cv.getContext('2d'), k = cv.width / 480, R = (a, b) => hash2(cx * 131 + a, cy * 97 + b, 48);

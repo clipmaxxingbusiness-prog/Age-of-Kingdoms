@@ -13,7 +13,7 @@
     const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
     // ------------------------------------------------------------------ 1. terrain relief + ground detail (baked into the terrain chunks)
-    const RP = { bias: 146, amp: 100, gain: 140, w1: 0.62, w2: 0.30, w3: 0.08, f1: 0.0013, f2: 0.0036, f3: 0.011 };
+    const RP = { bias: 146, amp: 40, gain: 110, w1: 0.62, w2: 0.30, w3: 0.08, f1: 0.0013, f2: 0.0036, f3: 0.011 };
     window.FX27.RP = RP;
     function H27(x, y) { return RP.w1 * vn21(x * RP.f1 + 7.3, y * RP.f1 + 2.1) + RP.w2 * vn21(x * RP.f2 + 31, y * RP.f2 + 9) + RP.w3 * vn21(x * RP.f3 + 3, y * RP.f3 + 55); }
     const LX = -0.58, LY = -0.66, LZ = 0.48;                 // light comes from the top-left
@@ -38,7 +38,7 @@
             d[o] = d[o + 1] = d[o + 2] = g; d[o + 3] = 255;
             // broad colour drift: lush / dry patches
             const lush = vn21(wx * 0.0042 + 90, wy * 0.0042 + 40), dry = vn21(wx * 0.011 + 5, wy * 0.011 + 77);
-            const a = (0.10 + 0.08 * Math.abs(lush - 0.5) * 2) * land;
+            const a = (0.05 + 0.04 * Math.abs(lush - 0.5) * 2) * land;
             if (lush > 0.55) { td[o] = 40; td[o + 1] = 105; td[o + 2] = 40; td[o + 3] = (lush - 0.55) * 2.2 * 255 * a * 3; }
             else if (dry > 0.62) { td[o] = 200; td[o + 1] = 175; td[o + 2] = 80; td[o + 3] = (dry - 0.62) * 2.6 * 255 * a * 3; }
             else td[o + 3] = 0;
@@ -104,7 +104,7 @@
     const _bc27 = bakeChunk21;
     bakeChunk21 = function (cx, cy) {
         const cv = _bc27(cx, cy);
-        try { reliefChunk(cv, cx, cy); decalChunk(cv, cx, cy); } catch (e) { console.warn('terrain27', e); }
+        try { reliefChunk(cv, cx, cy); if (!(window.GROUND57 && window.GROUND57.on)) decalChunk(cv, cx, cy); } catch (e) { console.warn('terrain27', e); }
         return cv;
     };
     window.FX27.rebake = function () { try { tcache21.clear(); } catch (e) { } };

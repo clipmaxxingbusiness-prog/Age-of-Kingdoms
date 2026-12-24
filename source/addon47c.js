@@ -29,7 +29,7 @@
                 if (t0 !== T.GRASS && !(t0 === T.SAND && oasis)) continue;
                 const kind = rnd(ci, rj, 321 + k), R = 45 + rnd(ci, rj, 331 + k) * 85;
                 const col = kind < 0.3 ? P.light : kind < 0.62 ? P.dark : kind < 0.82 ? P.warm : P.dirt;
-                const gr = g.createRadialGradient(x - ox, y - oy, 0, x - ox, y - oy, R); gr.addColorStop(0, rgba(col)); gr.addColorStop(0.55, rgba(col, col[3] * 0.55)); gr.addColorStop(1, rgba(col, 0));
+                const gr = g.createRadialGradient(x - ox, y - oy, 0, x - ox, y - oy, R); gr.addColorStop(0, rgba(col, col[3] * 0.4)); gr.addColorStop(0.55, rgba(col, col[3] * 0.22)); gr.addColorStop(1, rgba(col, 0));
                 g.fillStyle = gr; g.save(); g.translate(x - ox, y - oy); g.scale(1, 0.72 + rnd(ci, rj, 341 + k) * 0.5); g.translate(-(x - ox), -(y - oy)); g.fillRect(x - ox - R, y - oy - R * 1.6, R * 2, R * 3.2); g.restore();
             }
         }
@@ -75,7 +75,7 @@
         return cv;
     }
     const _bk = bakeChunk21;
-    bakeChunk21 = function (cx, cy) { const cv = _bk(cx, cy); try { return decorate(cv, cx, cy); } catch (e) { console.warn('tex47', e); return cv; } };
+    bakeChunk21 = function (cx, cy) { const cv = _bk(cx, cy); if (window.GROUND57 && window.GROUND57.on) return cv; try { return decorate(cv, cx, cy); } catch (e) { console.warn('tex47', e); return cv; } };
     window.TEX47 = { decorate, PAL };
 
     // ------------------------------------------------------------------ smoother hills: a few more blur passes after the map is made
