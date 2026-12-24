@@ -119,7 +119,7 @@
         ['player', 'bot_1'].forEach(o => { const F = factions[o]; if (F) { Object.keys(F.resources).forEach(k => F.resources[k] = 0); } });
         const cx = MAP_WIDTH / 2, cy = MAP_HEIGHT / 2, gap = Math.min(MAP_WIDTH * .26, 940);
         resourcesList = resourcesList.filter(r => r.type === 'wood' && !(Math.abs(r.x - cx) < gap + 700 && Math.abs(r.y - cy) < 1250 && ((r.x * 7 + r.y * 13) % 10) < 8));
-        try { terrain52(pr.map || 'river', !!e.siege, cx, cy, gap); } catch (x) { console.warn('terrain52', x); }
+        try { terrain52(pr.map || 'river', !!e.siege, cx, cy, gap); } catch (x) { console.warn('terrain52', x); } try { window.RELAX60 && RELAX60(); } catch (x) { }
         const attOwner = defending ? 'bot_1' : 'player', defOwner = defending ? 'player' : 'bot_1';
         const siege = !!e.siege; const lvl = Math.max(1, Math.min(3, (e.walls || 0) + (e.lvl >= 3 ? 1 : 0) || 1));
         let attPlan = plan(e.att.sq), defPlan = plan(e.def.sq);

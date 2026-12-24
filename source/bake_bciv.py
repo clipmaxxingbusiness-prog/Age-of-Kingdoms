@@ -4,6 +4,7 @@ sys.path.insert(0, '/home/claude/work/prev3d')
 cid = sys.argv[1]; only = sys.argv[2].split(',') if len(sys.argv) > 2 and sys.argv[2] != 'all' else None
 import civs, looks, bpal, bskin, civ_misc, civ_tc, civ_mil, civ_milp
 looks.attach()
+import civ_afr; civ_afr.install()
 import bake, bake_b, bake_w, bld, bld_a, bld_b, bld_c
 OUTD = os.environ.get('BAKE_OUT') or f'/home/claude/work/spr_{cid}'; os.makedirs(OUTD, exist_ok=True)
 for m in (bake, bake_b, bake_w): m.OUT = OUTD
@@ -46,7 +47,7 @@ if __name__ == '__main__':
             try: bake_b.bake_building(k)
             except Exception as ex:
                 import traceback; traceback.print_exc(); print('FAIL', k, ex, flush=True)
-    if not (cid in ('goths', 'franks') and not only):
+    if not (cid in ('goths', 'franks') and not only) and not os.environ.get('NOWALLS'):
         for k, (fn, size, step) in bake_w.SETS.items():
             try: bake_w.bake_set(k, fn, size, step)
             except Exception as ex: print('FAIL wall', k, ex, flush=True)

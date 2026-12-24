@@ -458,7 +458,7 @@ kbd{background:#1a1109!important;border:1px solid var(--bz)!important;border-rad
                 Gather resources, forge steel, claim sacred relics, and conquer rival kingdoms.
             </p>
             <p class="mt-auto pt-6 font-ui text-[10px] text-amber-300/50 tracking-widest uppercase">
-                Private School Project • Beta 0.4.10
+                Private School Project • Beta 0.4.11
             </p>
         </div>
 
@@ -11685,7 +11685,7 @@ updateUnits = function (dt) {
 </script>
 <script>
 // ======================================================================
-// Beta 0.4.10 — rounder art (smooth blobs, softer pines), AI difficulty levels, fixed-size civ info box
+// Beta 0.4.11 — rounder art (smooth blobs, softer pines), AI difficulty levels, fixed-size civ info box
 // ======================================================================
 // ---- smooth organic outlines: every blob is a closed curve through its points, not a polygon
 blob = function (cx, cy, rad, id, n, jit) {
@@ -11769,7 +11769,7 @@ function fitCivInfo26(info) {
 </script>
 <script>
 // ======================================================================
-// Beta 0.4.10 — INSTANT MUSIC: try to start the moment the page loads; if the browser blocks it, the very first click / key / touch starts it
+// Beta 0.4.11 — INSTANT MUSIC: try to start the moment the page loads; if the browser blocks it, the very first click / key / touch starts it
 // ======================================================================
 (function () {
     const SE = SoundEngine; let started = false, armed = false, banner = null;
@@ -15608,7 +15608,7 @@ const swordOne = r => `<g transform="rotate(${r} 18 18)"><path d="M18 3.6 L20.4 
     <div class="b" data-go="civs">${SV.shield}<span>Civilizations<small>All ${emblemCivs.length} peoples, units and wonders</small></span></div>
     <div class="b" data-go="set">${SV.gear}<span>Settings<small>Sound, graphics, comforts</small></span></div>
   </div>
-  <div class="foot"><span>Beta 0.4.10</span><span>A student project</span></div>
+  <div class="foot"><span>Beta 0.4.11</span><span>A student project</span></div>
 </div>
 <div class="tip"><b>Did you know?</b><span></span></div>
 <div class="strip"></div>`;
@@ -21085,7 +21085,7 @@ ${cloth ? '' : pole}
         if (isWall ? false : !isValidBuildLocation(c.x, c.y, def.size)) { showToast('You cannot build there.', 'red'); return; }
         const cost = bldCost(c.type, 'player'); if (!canAfford('player', cost)) { showToast('Not enough resources to build that.', 'red'); return; }
         spendResources('player', cost);
-        const bld = createBuilding(c.type, 'player', c.x, c.y, false); if (c.ang !== undefined && c.ang !== null) bld.ang = c.ang; if (c.flip) bld.flip = 1; buildings.push(bld);
+        const bld = createBuilding(c.type, 'player', c.x, c.y, false); if (c.ang !== undefined && c.ang !== null) bld.ang = c.ang; if (c.rot !== undefined) bld.rot = c.rot & 3; else if (c.flip) bld.rot = 1; buildings.push(bld);
         (c.builders || []).map(findEnt).filter(v => v && v.owner === 'player' && v.entityType === 'unit' && UNIT_DEFS[v.type].canBuild).forEach(v => {
             if (!v.buildQueue) v.buildQueue = [];
             if (v.state === 'building' && v.targetEntityId) v.buildQueue.push(bld.id); else { v.state = 'building'; v.targetEntityId = bld.id; }
@@ -21294,7 +21294,7 @@ ${cloth ? '' : pole}
             const b = cb.apply(this, arguments);
             if (MP.guest && MP.guestSetup && G && owner === 'player' && built === false) {
                 b.id = --G.ghostSeq; b.ghost38 = true;
-                send({ t: 'call', fn: 'build38', args: [{ type, x, y, ang: b.ang === undefined ? null : b.ang, flip: (typeof buildPlacementType !== 'undefined' && buildPlacementType === type && window.PLACEFLIP58) ? 1 : 0, builders: selectedEntities.filter(s => s.entityType === 'unit' && s.owner === 'player' && s.id > 0 && UNIT_DEFS[s.type].canBuild).map(s => s.id) }], sel: [] });
+                send({ t: 'call', fn: 'build38', args: [{ type, x, y, ang: b.ang === undefined ? null : b.ang, flip: (typeof buildPlacementType !== 'undefined' && buildPlacementType === type && window.PLACEFLIP58) ? 1 : 0, rot: (typeof buildPlacementType !== 'undefined' && buildPlacementType === type) ? ((window.PLACEFLIP58 | 0) & 3) : 0, builders: selectedEntities.filter(s => s.entityType === 'unit' && s.owner === 'player' && s.id > 0 && UNIT_DEFS[s.type].canBuild).map(s => s.id) }], sel: [] });
                 G.ghosts.push(b); b.until = now() + 1500; b.x = x; b.y = y;
             }
             return b;
@@ -24327,7 +24327,7 @@ footer.medieval-panel>div:nth-child(3){display:flex!important}
 
     const map = document.createElement('div'); map.className = 'map51'; const cv = document.createElement('canvas'); map.appendChild(cv); root.insertBefore(map, root.firstChild);
     const logo = root.querySelector('.logo'); const logo51 = document.createElement('div'); logo51.className = 'logo51';
-    logo51.innerHTML = '<div class="age">EMPIRES AT WAR:</div><div class="king">Medieval</div><div class="sub"><i></i><span>BETA 0.4.10</span><i></i></div>'; root.appendChild(logo51); if (logo) logo.style.display = 'none';
+    logo51.innerHTML = '<div class="age">EMPIRES AT WAR:</div><div class="king">Medieval</div><div class="sub"><i></i><span>BETA 0.4.11</span><i></i></div>'; root.appendChild(logo51); if (logo) logo.style.display = 'none';
     const tag = root.querySelector('.tag'); if (tag) tag.remove();
 
     // gold gradient-map filter (turns any coloured crest into relief gold)
@@ -26462,7 +26462,7 @@ const OUTER = P([-5.4, 36, -6.2, 36.4, -7.4, 37.1, -8.9, 37, -8.9, 38.4, -9.4, 3
         ['player', 'bot_1'].forEach(o => { const F = factions[o]; if (F) { Object.keys(F.resources).forEach(k => F.resources[k] = 0); } });
         const cx = MAP_WIDTH / 2, cy = MAP_HEIGHT / 2, gap = Math.min(MAP_WIDTH * .26, 940);
         resourcesList = resourcesList.filter(r => r.type === 'wood' && !(Math.abs(r.x - cx) < gap + 700 && Math.abs(r.y - cy) < 1250 && ((r.x * 7 + r.y * 13) % 10) < 8));
-        try { terrain52(pr.map || 'river', !!e.siege, cx, cy, gap); } catch (x) { console.warn('terrain52', x); }
+        try { terrain52(pr.map || 'river', !!e.siege, cx, cy, gap); } catch (x) { console.warn('terrain52', x); } try { window.RELAX60 && RELAX60(); } catch (x) { }
         const attOwner = defending ? 'bot_1' : 'player', defOwner = defending ? 'player' : 'bot_1';
         const siege = !!e.siege; const lvl = Math.max(1, Math.min(3, (e.walls || 0) + (e.lvl >= 3 ? 1 : 0) || 1));
         let attPlan = plan(e.att.sq), defPlan = plan(e.def.sq);
@@ -27154,7 +27154,7 @@ const OUTER = P([-5.4, 36, -6.2, 36.4, -7.4, 37.1, -8.9, 37, -8.9, 38.4, -9.4, 3
         // fields: rows of crops on the far side
         const fx = 4, fy = 44; ctx.fillStyle = 'rgba(96,70,40,.55)'; ctx.beginPath(); ctx.ellipse(fx, fy, 30, 11, 0, 0, 7); ctx.fill(); for (let r = 0; r < 4; r++) for (let c = 0; c < 6; c++) { const px = fx - 22 + c * 8.8 + (r % 2) * 2, py = fy - 7 + r * 4.4; ctx.strokeStyle = '#4f7a2e'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(px, py + 2); ctx.lineTo(px - 1.4, py - 3); ctx.moveTo(px, py + 2); ctx.lineTo(px + 1.6, py - 3.4); ctx.stroke(); }
         // the huts (back to front)
-        huts.slice().sort((a, b) => a[1] - b[1]).forEach(([x, y], i) => HUTS[kind](x, y, 1.0 + (i % 3) * .07, wall, roof, s.id * 10 + i));
+        huts.slice().sort((a, b) => a[1] - b[1]).forEach(([x, y], i) => { const sc = 1.0 + (i % 3) * .07; if (!(window.SPR55 && SPR55.natHut && SPR55.natHut(kind, reg, x, y, sc))) HUTS[kind](x, y, sc, wall, roof, s.id * 10 + i); });
         // fire pit, logs, flames, smoke
         const px = -30, py = 20; ctx.fillStyle = '#3d352e'; for (let k = 0; k < 9; k++) { const a = k * .7; ctx.beginPath(); ctx.ellipse(px + Math.cos(a) * 9, py + Math.sin(a) * 4.4, 2.8, 2.1, 0, 0, 7); ctx.fill(); ctx.strokeStyle = OUT; ctx.lineWidth = .7; ctx.stroke(); }
         ctx.strokeStyle = '#4a3220'; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(px - 6, py + 2); ctx.lineTo(px + 6, py - 2); ctx.moveTo(px - 5, py - 2); ctx.lineTo(px + 6, py + 2); ctx.stroke();
@@ -27585,6 +27585,7 @@ window.SPR55_DATA=window.SPR55_DATA||{};Object.assign(window.SPR55_DATA,{"donkey
 </script>
 <script>
 window.SPR56_PACKS={"armenians":1,"athenians":1,"aztecs":1,"bengalis":1,"berbers":1,"bohemians":1,"britons":1,"bulgarians":1,"burgundians":1,"burmese":1,"byzantines":1,"carthaginians":1,"catalans":1,"celts":1,"chinese":1,"cumans":1,"danes":1,"dravidians":1,"ethiopians":1,"franks":1,"georgians":1,"goths":1,"gurjaras":1,"huns":1,"incas":1,"indians":1,"italians":1,"japanese":1,"jurchens":1,"khitans":1,"khmer":1,"koreans":1,"lithuanians":1,"magyars":1,"malay":1,"malians":1,"mapuche":1,"mayans":1,"mongols":1,"muisca":1,"numidians":1,"papal":1,"persians":1,"poles":1,"portuguese":1,"romans":1,"saracens":1,"saxons":1,"shu":1,"sicilians":1,"slavs":1,"spanish":1,"spartans":1,"syracusans":1,"taino":1,"tatars":1,"teutons":1,"tupi":1,"turks":1,"varangians":1,"vietnamese":1,"vikings":1,"wei":1,"wu":1};
+window.SPR56_BP={"armenians":1,"athenians":1,"aztecs":1,"bengalis":1,"berbers":1,"bohemians":1,"britons":1,"bulgarians":1,"burgundians":1,"burmese":1,"byzantines":1,"carthaginians":1,"catalans":1,"celts":1,"chinese":1,"cumans":1,"danes":1,"dravidians":1,"ethiopians":1,"franks":1,"georgians":1,"goths":1,"gurjaras":1,"huns":1,"incas":1,"indians":1,"italians":1,"japanese":1,"jurchens":1,"khitans":1,"khmer":1,"koreans":1,"lithuanians":1,"magyars":1,"malay":1,"malians":1,"mapuche":1,"mayans":1,"mongols":1,"muisca":1,"numidians":1,"papal":1,"persians":1,"poles":1,"portuguese":1,"romans":1,"saracens":1,"saxons":1,"shu":1,"sicilians":1,"slavs":1,"spanish":1,"spartans":1,"syracusans":1,"taino":1,"tatars":1,"teutons":1,"tupi":1,"turks":1,"varangians":1,"vietnamese":1,"vikings":1,"wei":1,"wu":1};
 
 </script>
 <script>
@@ -27708,7 +27709,12 @@ window.SPR56_PACKS={"armenians":1,"athenians":1,"aztecs":1,"bengalis":1,"berbers
     S.need = function (civ) {
         if (!PACKS[civ] || loaded[civ] || loading[civ]) return;
         loading[civ] = 1; const sc = document.createElement('script'); sc.async = true; sc.src = 'packs/' + civ + '.js?v=' + (window.SPR56_V || 1);
-        sc.onload = () => { loaded[civ] = 1; }; sc.onerror = () => { loading[civ] = 2; console.warn('sprite pack missing for', civ); };
+        sc.onload = () => {
+            // 0.4.10: the building sprites (straight + diagonal views, newest art) come in their own file and are loaded after the units so they win
+            if (window.SPR56_BP && window.SPR56_BP[civ]) { const sb = document.createElement('script'); sb.async = true; sb.src = 'packs/' + civ + '_b.js?v=' + (window.SPR56_V || 1); sb.onload = sb.onerror = () => { loaded[civ] = 1; }; document.head.appendChild(sb); }
+            else loaded[civ] = 1;
+        };
+        sc.onerror = () => { loading[civ] = 2; console.warn('sprite pack missing for', civ); };
         document.head.appendChild(sc);
     };
     const ok56 = civ => !PACKS[civ] || loaded[civ];
@@ -27847,37 +27853,59 @@ window.SPR56_PACKS={"armenians":1,"athenians":1,"aztecs":1,"bengalis":1,"berbers
     // used by the debug / test pages: draw one sprite anywhere
     S.debugDraw = function (key, anim, frame, dir, mir, col, x, y, k) { const set = getSet(key); if (!set || !set.ready) return false; return blit(set, col, set.meta.anims[anim][frame][dir], dir, mir, x, y, k || S.scale); };
 
+
+    // ---- 0.4.10: 3D huts for the native villages (packs/natives60.js, shared by all civs)
+    { const sc = document.createElement('script'); sc.async = true; sc.src = 'packs/natives60.js?v=' + (window.SPR56_V || 1); sc.onerror = () => console.warn('natives60 missing'); document.head.appendChild(sc); }
+    S.natHut = function (kind, reg, x, y, sc) {
+        const set = getSet('nat/' + kind + '_' + reg); if (!set || !set.ready) return false;
+        const fr = set.meta.fr[0], k = set.meta.k * (sc || 1), dw = fr[2] * k, dh = fr[3] * k;
+        ctx.save(); ctx.translate(x, y + 4); ctx.fillStyle = 'rgba(0,0,0,.20)'; ctx.beginPath(); ctx.ellipse(0, 1, dw * 0.46, dh * 0.13, 0, 0, 7); ctx.fill();
+        ctx.drawImage(set.base, fr[0], fr[1], fr[2], fr[3], -fr[4] * k, -fr[5] * k, dw, dh); ctx.restore(); return true;
+    };
     // ------------------------------------------------------------------ buildings
     const BMAP = { house: 'b_house', mill: 'b_mill', lumber_camp: 'b_lumber', mining_camp: 'b_mining', market: 'b_market', blacksmith: 'b_blacksmith', town_center: 'b_town_center', barracks: 'b_barracks',
         archery_range: 'b_archery', stable: 'b_stable', siege_workshop: 'b_siege_ws', watch_tower: 'b_tower', monastery: 'b_monastery', university: 'b_university', castle: 'b_castle', dock: 'b_dock',
         tavern: 'b_tavern', outpost: 'b_outpost', trade_post: 'b_trade_post', wonder: 'b_wonder', farm: 'b_farm' };
-    function bkey(b) { const f = factions[b.owner]; if (!f || PRE[f.civ] === undefined) return null; if (PACKS[f.civ]) { S.need(f.civ); if (!loaded[f.civ]) return null; } const k = BMAP[b.type]; if (!k) return null; const pre = PRE[f.civ]; if (pre && D()[pre + k]) return pre + k; return D()[k] ? k : null; }
+    // 0.4.10: every building has four looks: 0 = straight, 1 = straight and mirrored, 2 = diagonal, 3 = diagonal and mirrored (b.rot; old saves only know b.flip)
+    function brot(b) { if (b.rot !== undefined && b.rot !== null) return b.rot & 3; return b.flip ? 3 : 0; }
+    S.brot = brot;
+    function bbase(b) { const f = factions[b.owner]; if (!f || PRE[f.civ] === undefined) return null; if (PACKS[f.civ]) { S.need(f.civ); if (!loaded[f.civ]) return null; } const k = BMAP[b.type]; if (!k) return null; return { k, pre: PRE[f.civ] }; }
+    function bview(b) {
+        const q = bbase(b); if (!q) return null; const r = brot(b), d = D();
+        if (r < 2) { const ks = (q.pre || '') + q.k + '_s'; if (d[ks]) return { key: ks, mir: r === 1, straight: true }; }
+        const kd = (q.pre || '') + q.k; if (d[kd]) return { key: kd, mir: r === 1 || r === 3, straight: false }; return d[q.k] ? { key: q.k, mir: r === 1 || r === 3, straight: false } : null;
+    }
+    S.bview = bview;
+    function bkey(b) { const v = bview(b); return v ? v.key : null; }
     S.bkey = bkey;
     S.bwants = function (b) { if (!S.on) return false; return !!bkey(b); };
     S.bscale = 1.5;
     const NOSC = { farm: 1 };
     S.drawB = function (b) {
         if (!S.bwants(b)) return false;
-        const set = getSet(bkey(b)); if (!set || !set.ready) return false;
+        const vw = bview(b); if (!vw) return false; const set = getSet(vw.key); if (!set || !set.ready) return false;
         const f = factions[b.owner] || factions.player, im = tinted(set, f.color); if (!im) return false;
         const fr = set.meta.fr[0], k = set.meta.k, half = b.size / 2;
         const sel = (typeof selectedEntities !== 'undefined') && SEL51.has(b.id);
         const p = b.built ? 1 : Math.max(0.12, Math.min(1, (b.buildProgress || 0) / (b.buildTime || 1)));
         const bsc = NOSC[b.type] ? 1 : S.bscale;
-        ctx.save(); ctx.translate(b.x, b.y); ctx.scale(bsc, bsc); if (b.flip) ctx.scale(-1, 1);
+        ctx.save(); ctx.translate(b.x, b.y); ctx.scale(bsc, bsc); if (vw.mir) ctx.scale(-1, 1);
         // soft ground shadow
         if (b.type !== 'farm') { const g = ctx.createRadialGradient(half * 0.2, half * 0.25, half * 0.3, half * 0.2, half * 0.25, half * 1.5); g.addColorStop(0, 'rgba(10,8,4,0.40)'); g.addColorStop(1, 'rgba(10,8,4,0)');
         ctx.save(); ctx.scale(1, 0.62); ctx.fillStyle = g; ctx.fillRect(-half * 1.8, -half * 1.8 + half * 0.4, half * 3.6, half * 3.6); ctx.restore(); }
         if (sel) {
             ctx.strokeStyle = isAllied(b.owner, 'player') ? '#4ade80' : '#ef4444'; ctx.lineWidth = 2.5; ctx.beginPath();
-            ctx.moveTo(0, -half * 0.9 - 4); ctx.lineTo(half * 1.18 + 4, 0); ctx.lineTo(0, half * 0.9 + 4); ctx.lineTo(-half * 1.18 - 4, 0); ctx.closePath(); ctx.stroke();
+            if (vw.straight) { const rw = half * 1.02 + 4, rh = half * 0.62 + 3; ctx.moveTo(-rw, -rh); ctx.lineTo(rw, -rh); ctx.lineTo(rw, rh); ctx.lineTo(-rw, rh); ctx.closePath(); }
+            else { ctx.moveTo(0, -half * 0.9 - 4); ctx.lineTo(half * 1.18 + 4, 0); ctx.lineTo(0, half * 0.9 + 4); ctx.lineTo(-half * 1.18 - 4, 0); ctx.closePath(); }
+            ctx.stroke();
         }
         const dw = fr[2] * k, dh = fr[3] * k, x0 = -fr[4] * k, y0 = -fr[5] * k;
         if (!b.built) {
             ctx.save(); ctx.beginPath(); ctx.rect(x0 - 2, y0 + dh * (1 - p), dw + 4, dh * p + 2); ctx.clip(); ctx.globalAlpha = 0.9;
             ctx.drawImage(im, fr[0], fr[1], fr[2], fr[3], x0, y0, dw, dh); ctx.restore();
             ctx.strokeStyle = '#d97706'; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); ctx.beginPath();
-            ctx.moveTo(0, -half * 0.9); ctx.lineTo(half * 1.18, 0); ctx.lineTo(0, half * 0.9); ctx.lineTo(-half * 1.18, 0); ctx.closePath(); ctx.stroke(); ctx.setLineDash([]);
+            if (vw.straight) { const rw = half * 1.02, rh = half * 0.62; ctx.moveTo(-rw, -rh); ctx.lineTo(rw, -rh); ctx.lineTo(rw, rh); ctx.lineTo(-rw, rh); ctx.closePath(); } else { ctx.moveTo(0, -half * 0.9); ctx.lineTo(half * 1.18, 0); ctx.lineTo(0, half * 0.9); ctx.lineTo(-half * 1.18, 0); ctx.closePath(); }
+            ctx.stroke(); ctx.setLineDash([]);
         } else ctx.drawImage(im, fr[0], fr[1], fr[2], fr[3], x0, y0, dw, dh);
         ctx.restore();
         if (b.hp < b.maxHp || !b.built) {
@@ -28191,7 +28219,7 @@ window.SPR56_PACKS={"armenians":1,"athenians":1,"aztecs":1,"bengalis":1,"berbers
 // ======================================================================
 (function () {
     'use strict';
-    window.PLACEFLIP58 = 0;
+    window.PLACEFLIP58 = 0;        // kept for old code: now 0..3 = straight, straight mirrored, diagonal, diagonal mirrored
     const isWallish = t => { try { const d = BUILDING_DEFS[t]; return !!(d && (d.isWall || d.isGate)) || /palisade|wall|gate/.test(t); } catch (e) { return false; } };
     // wheel while a building is being placed: turn it around instead of zooming
     window.addEventListener('wheel', e => {
@@ -28199,19 +28227,19 @@ window.SPR56_PACKS={"armenians":1,"athenians":1,"aztecs":1,"bengalis":1,"berbers
             if (!gameStarted || !buildPlacementType || isWallish(buildPlacementType) || e.target !== canvas) return;
             e.preventDefault(); e.stopImmediatePropagation();
             if (window.__flip58t && performance.now() - window.__flip58t < 120) return; window.__flip58t = performance.now();
-            window.PLACEFLIP58 = window.PLACEFLIP58 ? 0 : 1;
-            if (typeof showToast === 'function' && !window.__flipHint58) { window.__flipHint58 = 1; showToast('Scroll wheel turns the building around.', 'amber'); }
+            window.PLACEFLIP58 = ((window.PLACEFLIP58 | 0) + (e.deltaY > 0 ? 1 : 3)) & 3;
+            if (typeof showToast === 'function' && !window.__flipHint58) { window.__flipHint58 = 1; showToast('Scroll wheel (or R) turns the building: straight, mirrored, diagonal.', 'amber'); }
         } catch (x) { }
     }, { capture: true, passive: false });
     // R does the same (laptops, trackpads)
-    window.addEventListener('keydown', e => { try { if ((e.key === 'r' || e.key === 'R') && gameStarted && buildPlacementType && !isWallish(buildPlacementType) && !e.ctrlKey && !e.metaKey && !/INPUT|TEXTAREA/.test((e.target || {}).tagName || '')) { window.PLACEFLIP58 = window.PLACEFLIP58 ? 0 : 1; } } catch (x) { } });
+    window.addEventListener('keydown', e => { try { if ((e.key === 'r' || e.key === 'R') && gameStarted && buildPlacementType && !isWallish(buildPlacementType) && !e.ctrlKey && !e.metaKey && !/INPUT|TEXTAREA/.test((e.target || {}).tagName || '')) { window.PLACEFLIP58 = ((window.PLACEFLIP58 | 0) + 1) & 3; } } catch (x) { } });
     // the foundation remembers which way it faces; the computer players get a random facing so their towns do not look like clones
     const _cb = createBuilding;
     createBuilding = function (type, owner, x, y, built) {
         const b = _cb.apply(this, arguments);
         try {
-            if (owner === 'player' && built === false && buildPlacementType === type && window.PLACEFLIP58) b.flip = 1;
-            else if (owner !== 'player' && !isWallish(type)) { const h = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453; if (h - Math.floor(h) > 0.5) b.flip = 1; }
+            if (owner === 'player' && built === false && buildPlacementType === type) b.rot = window.PLACEFLIP58 | 0;
+            else if (owner !== 'player' && !isWallish(type)) { const h = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453, u = h - Math.floor(h); b.rot = u < 0.46 ? 0 : u < 0.92 ? 1 : u < 0.96 ? 2 : 3; }
         } catch (e) { }
         return b;
     };
@@ -28222,7 +28250,7 @@ window.SPR56_PACKS={"armenians":1,"athenians":1,"aztecs":1,"bengalis":1,"berbers
         try {
             if (!gameStarted || !buildPlacementType || isWallish(buildPlacementType) || !window.SPR55 || !SPR55.drawB) return;
             const def = BUILDING_DEFS[buildPlacementType]; if (!def) return;
-            const fake = { type: buildPlacementType, owner: 'player', x: mouseWorld.x, y: mouseWorld.y, size: def.size, built: true, id: -7, hp: 1, maxHp: 1, flip: window.PLACEFLIP58 ? 1 : 0 };
+            const fake = { type: buildPlacementType, owner: 'player', x: mouseWorld.x, y: mouseWorld.y, size: def.size, built: true, id: -7, hp: 1, maxHp: 1, rot: window.PLACEFLIP58 | 0 };
             ctx.save(); ctx.scale(cameraZoom, cameraZoom); ctx.translate(-camera.x, -camera.y); ctx.globalAlpha = 0.62; SPR55.drawB(fake); ctx.restore();
         } catch (e) { try { ctx.restore(); } catch (x) { } }
     };
@@ -28248,6 +28276,53 @@ window.SPR56_PACKS={"armenians":1,"athenians":1,"aztecs":1,"bengalis":1,"berbers
   };
   const fix = () => { const b = document.getElementById('musicHint27'); if (b && !b.dataset.m59) { b.dataset.m59 = 1; b.style.top = '14px'; b.style.left = 'auto'; b.style.right = '18px'; b.style.transform = 'none'; } };
   new MutationObserver(fix).observe(document.documentElement, { childList: true, subtree: true });
+})();
+
+</script>
+<script>
+// ======================================================================
+// Beta 0.4.10 - trees, bushes and mines no longer sit on top of each other
+// A small relaxation pass right after a map is made: anything closer than its own size is nudged apart (never into water, cliffs or fords).
+// It runs the same way on every computer, so multiplayer maps stay identical.
+// ======================================================================
+(function () {
+    'use strict';
+    window.RELAX60 = function () {
+        try {
+            const R = { wood: 1.12, food: 1.0, gold: 1.0, stone: 1.0 };
+            const list = resourcesList.filter(r => R[r.type] && r.amount > 0); if (list.length < 2) return 0;
+            const TS = TILE_SIZE, ROWS = MAP_ROWS, COLS = MAP_COLS;
+            const rad = r => (r.radius || 16) * R[r.type] * 1.06;
+            const ok = (x, y) => { const c = (x / TS) | 0, rr = (y / TS) | 0; if (rr < 1 || c < 1 || rr >= ROWS - 1 || c >= COLS - 1) return false; const t = mapGrid[rr][c]; if (t === TERRAIN.WATER || t === TERRAIN.CLIFF) return false; try { if (typeof FORD34 !== 'undefined' && FORD34.has(rr * COLS + c)) return false; } catch (e) { } return true; };
+            let total = 0;
+            for (let it = 0; it < 12; it++) {
+                const grid = new Map(), key = (a, b) => a * 100003 + b;
+                list.forEach((r, i) => { const k = key((r.x / 48) | 0, (r.y / 48) | 0); let g = grid.get(k); if (!g) grid.set(k, g = []); g.push(i); });
+                let moved = 0;
+                for (let i = 0; i < list.length; i++) {
+                    const a = list[i], cx = (a.x / 48) | 0, cy = (a.y / 48) | 0;
+                    for (let gx = cx - 1; gx <= cx + 1; gx++) for (let gy = cy - 1; gy <= cy + 1; gy++) {
+                        const g = grid.get(key(gx, gy)); if (!g) continue;
+                        for (const j of g) {
+                            if (j <= i) continue; const b = list[j], min = rad(a) + rad(b);
+                            let dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy); if (d >= min) continue;
+                            if (d < 0.01) { const an = (i * 2.399) % 6.283; dx = Math.cos(an); dy = Math.sin(an); d = 0.01; }
+                            const push = (min - d) / 2 + 0.25, ux = dx / d, uy = dy / d;
+                            const ax = a.x - ux * push, ay = a.y - uy * push, bx = b.x + ux * push, by = b.y + uy * push;
+                            const oa = ok(ax, ay), ob = ok(bx, by);
+                            if (oa && ob) { a.x = ax; a.y = ay; b.x = bx; b.y = by; moved++; }
+                            else if (oa) { a.x = a.x - ux * (push * 2 + 0.2); a.y = a.y - uy * (push * 2 + 0.2); if (!ok(a.x, a.y)) { a.x = ax; a.y = ay; } moved++; }
+                            else if (ob) { b.x = b.x + ux * (push * 2 + 0.2); b.y = b.y + uy * (push * 2 + 0.2); if (!ok(b.x, b.y)) { b.x = bx; b.y = by; } moved++; }
+                        }
+                    }
+                }
+                total += moved; if (!moved) break;
+            }
+            return total;
+        } catch (e) { console.warn('relax60', e); return 0; }
+    };
+    const _ss = startSkirmishBattle;
+    startSkirmishBattle = function () { const r = _ss.apply(this, arguments); try { RELAX60(); } catch (e) { } return r; };
 })();
 
 </script>

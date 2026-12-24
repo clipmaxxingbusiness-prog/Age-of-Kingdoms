@@ -44,7 +44,12 @@
     S.need = function (civ) {
         if (!PACKS[civ] || loaded[civ] || loading[civ]) return;
         loading[civ] = 1; const sc = document.createElement('script'); sc.async = true; sc.src = 'packs/' + civ + '.js?v=' + (window.SPR56_V || 1);
-        sc.onload = () => { loaded[civ] = 1; }; sc.onerror = () => { loading[civ] = 2; console.warn('sprite pack missing for', civ); };
+        sc.onload = () => {
+            // 0.4.10: the building sprites (straight + diagonal views, newest art) come in their own file and are loaded after the units so they win
+            if (window.SPR56_BP && window.SPR56_BP[civ]) { const sb = document.createElement('script'); sb.async = true; sb.src = 'packs/' + civ + '_b.js?v=' + (window.SPR56_V || 1); sb.onload = sb.onerror = () => { loaded[civ] = 1; }; document.head.appendChild(sb); }
+            else loaded[civ] = 1;
+        };
+        sc.onerror = () => { loading[civ] = 2; console.warn('sprite pack missing for', civ); };
         document.head.appendChild(sc);
     };
     const ok56 = civ => !PACKS[civ] || loaded[civ];
@@ -183,37 +188,59 @@
     // used by the debug / test pages: draw one sprite anywhere
     S.debugDraw = function (key, anim, frame, dir, mir, col, x, y, k) { const set = getSet(key); if (!set || !set.ready) return false; return blit(set, col, set.meta.anims[anim][frame][dir], dir, mir, x, y, k || S.scale); };
 
+
+    // ---- 0.4.10: 3D huts for the native villages (packs/natives60.js, shared by all civs)
+    { const sc = document.createElement('script'); sc.async = true; sc.src = 'packs/natives60.js?v=' + (window.SPR56_V || 1); sc.onerror = () => console.warn('natives60 missing'); document.head.appendChild(sc); }
+    S.natHut = function (kind, reg, x, y, sc) {
+        const set = getSet('nat/' + kind + '_' + reg); if (!set || !set.ready) return false;
+        const fr = set.meta.fr[0], k = set.meta.k * (sc || 1), dw = fr[2] * k, dh = fr[3] * k;
+        ctx.save(); ctx.translate(x, y + 4); ctx.fillStyle = 'rgba(0,0,0,.20)'; ctx.beginPath(); ctx.ellipse(0, 1, dw * 0.46, dh * 0.13, 0, 0, 7); ctx.fill();
+        ctx.drawImage(set.base, fr[0], fr[1], fr[2], fr[3], -fr[4] * k, -fr[5] * k, dw, dh); ctx.restore(); return true;
+    };
     // ------------------------------------------------------------------ buildings
     const BMAP = { house: 'b_house', mill: 'b_mill', lumber_camp: 'b_lumber', mining_camp: 'b_mining', market: 'b_market', blacksmith: 'b_blacksmith', town_center: 'b_town_center', barracks: 'b_barracks',
         archery_range: 'b_archery', stable: 'b_stable', siege_workshop: 'b_siege_ws', watch_tower: 'b_tower', monastery: 'b_monastery', university: 'b_university', castle: 'b_castle', dock: 'b_dock',
         tavern: 'b_tavern', outpost: 'b_outpost', trade_post: 'b_trade_post', wonder: 'b_wonder', farm: 'b_farm' };
-    function bkey(b) { const f = factions[b.owner]; if (!f || PRE[f.civ] === undefined) return null; if (PACKS[f.civ]) { S.need(f.civ); if (!loaded[f.civ]) return null; } const k = BMAP[b.type]; if (!k) return null; const pre = PRE[f.civ]; if (pre && D()[pre + k]) return pre + k; return D()[k] ? k : null; }
+    // 0.4.10: every building has four looks: 0 = straight, 1 = straight and mirrored, 2 = diagonal, 3 = diagonal and mirrored (b.rot; old saves only know b.flip)
+    function brot(b) { if (b.rot !== undefined && b.rot !== null) return b.rot & 3; return b.flip ? 3 : 0; }
+    S.brot = brot;
+    function bbase(b) { const f = factions[b.owner]; if (!f || PRE[f.civ] === undefined) return null; if (PACKS[f.civ]) { S.need(f.civ); if (!loaded[f.civ]) return null; } const k = BMAP[b.type]; if (!k) return null; return { k, pre: PRE[f.civ] }; }
+    function bview(b) {
+        const q = bbase(b); if (!q) return null; const r = brot(b), d = D();
+        if (r < 2) { const ks = (q.pre || '') + q.k + '_s'; if (d[ks]) return { key: ks, mir: r === 1, straight: true }; }
+        const kd = (q.pre || '') + q.k; if (d[kd]) return { key: kd, mir: r === 1 || r === 3, straight: false }; return d[q.k] ? { key: q.k, mir: r === 1 || r === 3, straight: false } : null;
+    }
+    S.bview = bview;
+    function bkey(b) { const v = bview(b); return v ? v.key : null; }
     S.bkey = bkey;
     S.bwants = function (b) { if (!S.on) return false; return !!bkey(b); };
     S.bscale = 1.5;
     const NOSC = { farm: 1 };
     S.drawB = function (b) {
         if (!S.bwants(b)) return false;
-        const set = getSet(bkey(b)); if (!set || !set.ready) return false;
+        const vw = bview(b); if (!vw) return false; const set = getSet(vw.key); if (!set || !set.ready) return false;
         const f = factions[b.owner] || factions.player, im = tinted(set, f.color); if (!im) return false;
         const fr = set.meta.fr[0], k = set.meta.k, half = b.size / 2;
         const sel = (typeof selectedEntities !== 'undefined') && selectedEntities.some(e => e.id === b.id);
         const p = b.built ? 1 : Math.max(0.12, Math.min(1, (b.buildProgress || 0) / (b.buildTime || 1)));
         const bsc = NOSC[b.type] ? 1 : S.bscale;
-        ctx.save(); ctx.translate(b.x, b.y); ctx.scale(bsc, bsc); if (b.flip) ctx.scale(-1, 1);
+        ctx.save(); ctx.translate(b.x, b.y); ctx.scale(bsc, bsc); if (vw.mir) ctx.scale(-1, 1);
         // soft ground shadow
         if (b.type !== 'farm') { const g = ctx.createRadialGradient(half * 0.2, half * 0.25, half * 0.3, half * 0.2, half * 0.25, half * 1.5); g.addColorStop(0, 'rgba(10,8,4,0.40)'); g.addColorStop(1, 'rgba(10,8,4,0)');
         ctx.save(); ctx.scale(1, 0.62); ctx.fillStyle = g; ctx.fillRect(-half * 1.8, -half * 1.8 + half * 0.4, half * 3.6, half * 3.6); ctx.restore(); }
         if (sel) {
             ctx.strokeStyle = isAllied(b.owner, 'player') ? '#4ade80' : '#ef4444'; ctx.lineWidth = 2.5; ctx.beginPath();
-            ctx.moveTo(0, -half * 0.9 - 4); ctx.lineTo(half * 1.18 + 4, 0); ctx.lineTo(0, half * 0.9 + 4); ctx.lineTo(-half * 1.18 - 4, 0); ctx.closePath(); ctx.stroke();
+            if (vw.straight) { const rw = half * 1.02 + 4, rh = half * 0.62 + 3; ctx.moveTo(-rw, -rh); ctx.lineTo(rw, -rh); ctx.lineTo(rw, rh); ctx.lineTo(-rw, rh); ctx.closePath(); }
+            else { ctx.moveTo(0, -half * 0.9 - 4); ctx.lineTo(half * 1.18 + 4, 0); ctx.lineTo(0, half * 0.9 + 4); ctx.lineTo(-half * 1.18 - 4, 0); ctx.closePath(); }
+            ctx.stroke();
         }
         const dw = fr[2] * k, dh = fr[3] * k, x0 = -fr[4] * k, y0 = -fr[5] * k;
         if (!b.built) {
             ctx.save(); ctx.beginPath(); ctx.rect(x0 - 2, y0 + dh * (1 - p), dw + 4, dh * p + 2); ctx.clip(); ctx.globalAlpha = 0.9;
             ctx.drawImage(im, fr[0], fr[1], fr[2], fr[3], x0, y0, dw, dh); ctx.restore();
             ctx.strokeStyle = '#d97706'; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); ctx.beginPath();
-            ctx.moveTo(0, -half * 0.9); ctx.lineTo(half * 1.18, 0); ctx.lineTo(0, half * 0.9); ctx.lineTo(-half * 1.18, 0); ctx.closePath(); ctx.stroke(); ctx.setLineDash([]);
+            if (vw.straight) { const rw = half * 1.02, rh = half * 0.62; ctx.moveTo(-rw, -rh); ctx.lineTo(rw, -rh); ctx.lineTo(rw, rh); ctx.lineTo(-rw, rh); ctx.closePath(); } else { ctx.moveTo(0, -half * 0.9); ctx.lineTo(half * 1.18, 0); ctx.lineTo(0, half * 0.9); ctx.lineTo(-half * 1.18, 0); ctx.closePath(); }
+            ctx.stroke(); ctx.setLineDash([]);
         } else ctx.drawImage(im, fr[0], fr[1], fr[2], fr[3], x0, y0, dw, dh);
         ctx.restore();
         if (b.hp < b.maxHp || !b.built) {
