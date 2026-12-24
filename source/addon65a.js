@@ -109,6 +109,7 @@
         lastTap = { t: now, x, y };
         let cmd = myUnits.length > 0 && !own;
         if (own && own.b && myUnits.length > 0 && (!own.b.built || own.b.hp < own.b.maxHp) && myUnits.some(q => UNIT_DEFS[q.type].canBuild)) cmd = true;     // repair / help build
+        if (window.FIRE65 && FIRE65.armed) cmd = false;       // aiming artillery: a tap is the target
         fx(x, y);
         if (cmd) { mev('mousedown', x, y, 2); mev('mouseup', x, y, 2); }
         else { mev('mousedown', x, y, 0); mev('mouseup', x, y, 0); }
