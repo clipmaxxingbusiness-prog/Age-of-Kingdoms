@@ -15,5 +15,14 @@
         try { location.reload(); } catch (e) { }
     });
     document.body.appendChild(chip);
-    setInterval(() => { const m = document.getElementById('main-menu-overlay'); chip.style.display = (m && getComputedStyle(m).display !== 'none') ? 'block' : 'none'; }, 400);
+    let sp = null;
+    setInterval(() => {
+        const m = document.getElementById('main-menu-overlay'); let show = !!(m && getComputedStyle(m).display !== 'none');
+        if (show) {      // only on the first menu screen (the one with Single Player), not in the setup screens
+            if (!sp || !sp.isConnected) sp = [...m.querySelectorAll('*')].find(e => e.children.length < 3 && /^\s*single player\s*$/i.test(e.textContent || '')) || null;
+            show = !!(sp && sp.getBoundingClientRect().width > 0);
+        }
+        chip.style.display = show ? 'block' : 'none';
+        if (window.MOBILE65) { chip.style.left = 'auto'; chip.style.right = '10px'; chip.style.bottom = '8px'; chip.style.maxWidth = '210px'; chip.style.padding = '5px 8px'; chip.style.fontSize = '11px'; const d = chip.querySelector('div'); if (d) d.style.display = 'none'; }
+    }, 400);
 })();
