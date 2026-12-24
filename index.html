@@ -458,7 +458,7 @@ kbd{background:#1a1109!important;border:1px solid var(--bz)!important;border-rad
                 Gather resources, forge steel, claim sacred relics, and conquer rival kingdoms.
             </p>
             <p class="mt-auto pt-6 font-ui text-[10px] text-amber-300/50 tracking-widest uppercase">
-                Private School Project • Beta 0.4.11
+                Private School Project • Beta 0.4.12
             </p>
         </div>
 
@@ -11685,7 +11685,7 @@ updateUnits = function (dt) {
 </script>
 <script>
 // ======================================================================
-// Beta 0.4.11 — rounder art (smooth blobs, softer pines), AI difficulty levels, fixed-size civ info box
+// Beta 0.4.12 — rounder art (smooth blobs, softer pines), AI difficulty levels, fixed-size civ info box
 // ======================================================================
 // ---- smooth organic outlines: every blob is a closed curve through its points, not a polygon
 blob = function (cx, cy, rad, id, n, jit) {
@@ -11769,7 +11769,7 @@ function fitCivInfo26(info) {
 </script>
 <script>
 // ======================================================================
-// Beta 0.4.11 — INSTANT MUSIC: try to start the moment the page loads; if the browser blocks it, the very first click / key / touch starts it
+// Beta 0.4.12 — INSTANT MUSIC: try to start the moment the page loads; if the browser blocks it, the very first click / key / touch starts it
 // ======================================================================
 (function () {
     const SE = SoundEngine; let started = false, armed = false, banner = null;
@@ -15608,7 +15608,7 @@ const swordOne = r => `<g transform="rotate(${r} 18 18)"><path d="M18 3.6 L20.4 
     <div class="b" data-go="civs">${SV.shield}<span>Civilizations<small>All ${emblemCivs.length} peoples, units and wonders</small></span></div>
     <div class="b" data-go="set">${SV.gear}<span>Settings<small>Sound, graphics, comforts</small></span></div>
   </div>
-  <div class="foot"><span>Beta 0.4.11</span><span>A student project</span></div>
+  <div class="foot"><span>Beta 0.4.12</span><span>A student project</span></div>
 </div>
 <div class="tip"><b>Did you know?</b><span></span></div>
 <div class="strip"></div>`;
@@ -24327,7 +24327,7 @@ footer.medieval-panel>div:nth-child(3){display:flex!important}
 
     const map = document.createElement('div'); map.className = 'map51'; const cv = document.createElement('canvas'); map.appendChild(cv); root.insertBefore(map, root.firstChild);
     const logo = root.querySelector('.logo'); const logo51 = document.createElement('div'); logo51.className = 'logo51';
-    logo51.innerHTML = '<div class="age">EMPIRES AT WAR:</div><div class="king">Medieval</div><div class="sub"><i></i><span>BETA 0.4.11</span><i></i></div>'; root.appendChild(logo51); if (logo) logo.style.display = 'none';
+    logo51.innerHTML = '<div class="age">EMPIRES AT WAR:</div><div class="king">Medieval</div><div class="sub"><i></i><span>BETA 0.4.12</span><i></i></div>'; root.appendChild(logo51); if (logo) logo.style.display = 'none';
     const tag = root.querySelector('.tag'); if (tag) tag.remove();
 
     // gold gradient-map filter (turns any coloured crest into relief gold)
@@ -25543,7 +25543,7 @@ const OUTER = P([-5.4, 36, -6.2, 36.4, -7.4, 37.1, -8.9, 37, -8.9, 38.4, -9.4, 3
     const COLORS = { celts: '#2f9e5a', saxons: '#c0392b', britons: '#e0e0e0', franks: '#2c5fd4', burgundians: '#8a3fc0', teutons: '#4a4a52', bohemians: '#e8a0b8', poles: '#e8e8d0', lithuanians: '#2b6a4a', magyars: '#b0302e', bulgarians: '#4e9a2a', danes: '#d6402e', vikings: '#2a8ad0', varangians: '#69b6c9', slavs: '#c8a028', cumans: '#d4a45a', mongols: '#2a3a8a', persians: '#26a7a0', georgians: '#f0e0e0', armenians: '#9c4a1a', turks: '#d4572a', byzantines: '#7a2a8a', saracens: '#2f8a3a', portuguese: '#1a7a8a', spanish: '#d8b020', catalans: '#e8c000', berbers: '#a36a2a', italians: '#3aa6d8', papal: '#f5d040', sicilians: '#d8886a' };
 
     // ------------------------------------------------------------------ small helpers
-    const LS = 'eaw_grand52_v1';
+    let LS = 'eaw_grand52_v1';
     const clone = o => JSON.parse(JSON.stringify(o));
     const rnd = () => Math.random();
     // the campaign is set in the year 1190 (the Third Crusade): peoples are shown by the realm they ruled then
@@ -25593,23 +25593,25 @@ const OUTER = P([-5.4, 36, -6.2, 36.4, -7.4, 37.1, -8.9, 37, -8.9, 38.4, -9.4, 3
     // ------------------------------------------------------------------ new game
     A.newGame = function (civ, opts) {
         opts = opts || {};
-        S = { v: 1, civ, diff: opts.diff || 'normal', goal: opts.goal || 24, turn: 1, year: 1190, nsq: 1, prov: {}, fac: {}, log: [], pending: null, queue: null, over: null, hist: [], mongol: 0, news: [] };
+        const CF = A.cfg || {}; S = { v: 1, camp: A.camp || 'europe', civ, diff: opts.diff || 'normal', goal: opts.goal || 24, turn: 1, year: CF.year || 1190, nsq: 1, prov: {}, fac: {}, log: [], pending: null, queue: null, over: null, hist: [], mongol: CF.noMongolEvent ? 1 : 0, news: [] };
         PR.forEach(r => { const id = r[0]; S.prov[id] = { owner: r[5], lvl: r[6] >= 3 ? 2 : 1, b: { farm: 0, market: 0, barracks: r[6] >= 3 ? 1 : 0, walls: r[6] >= 2 ? 1 : 0 }, army: null }; });
         const civs = [...new Set(PR.map(r => r[5]).filter(Boolean))];
         civs.forEach(c => { S.fac[c] = { gold: c === civ ? 1500 : 1100 + Math.floor(rnd() * 500), alive: true, rel: {}, ai: c !== civ, grace: 0 }; });
         civs.forEach(a => civs.forEach(b => { if (a !== b) S.fac[a].rel[b] = 'peace'; }));
         WARS0.forEach(([a, b]) => { if (S.fac[a] && S.fac[b]) { S.fac[a].rel[b] = 'war'; S.fac[b].rel[a] = 'war'; } });
-        S.fac.mongols && civs.forEach(c => { if (c !== 'mongols') { S.fac.mongols.rel[c] = 'peace'; S.fac[c].rel.mongols = 'peace'; } });
+        !CF.noMongolEvent && S.fac.mongols && civs.forEach(c => { if (c !== 'mongols') { S.fac.mongols.rel[c] = 'peace'; S.fac[c].rel.mongols = 'peace'; } });
         // garrisons
         IDS.forEach(id => { const p = S.prov[id], r = BYID[id], n = r.tier === 3 ? 5 : r.tier === 2 ? 3 : 2; const c = p.owner; const sq = [];
             const types = c ? roster(c, S.year, p.b.barracks) : ['militia', 'spearman', 'archer'];
             for (let i = 0; i < n + (c ? 0 : 1); i++) { const t = types[Math.floor(rnd() * Math.min(types.length, i < 2 ? 2 : types.length))]; sq.push(newSq(t, c)); }
             if (c === 'mongols') for (let i = 0; i < 3; i++) sq.push(newSq('mangudai' in UNIT_DEFS ? 'mangudai' : 'cavalry_archer', c));
             p.army = { civ: c || 'rebels', sq }; });
-        S.log.push('The year is 1190. Your realm awaits, ' + civName(civ) + '.');
+        S.log.push('The year is ' + S.year + '. Your realm awaits, ' + civName(civ) + '.');
         save(); emit('new'); return S;
     };
     A.loadGame = () => { const t = load(); if (t && t.v === 1 && !t.over) { S = t; emit('load'); return S; } return null; };
+    A.setLS = v => { LS = v; };
+    A.hasSaveKey = k => { try { const t = JSON.parse(localStorage.getItem(k)); return !!(t && t.v === 1 && !t.over); } catch (e) { return false; } };
     A.hasSave = () => { const t = load(); return !!(t && t.v === 1 && !t.over); };
 
     // ------------------------------------------------------------------ rules
@@ -25818,6 +25820,141 @@ const OUTER = P([-5.4, 36, -6.2, 36.4, -7.4, 37.1, -8.9, 37, -8.9, 38.4, -9.4, 3
 
 </script>
 <script>
+// =====================================================================
+// 0.4.12 — TWO GRAND CAMPAIGNS: "Europe & the Near East" (1190) and "Asia" (1200).
+//   The campaign engine (addon53a/b/c) is shared; this file holds the Asia province table and swaps the data in place.
+// =====================================================================
+(function () {
+    'use strict';
+    const C = window.CAMP52; if (!C) return;
+    const EU = { PR: C.PR.map(r => r.slice()), WARS0: C.WARS0.map(a => a.slice()), SEA: C.SEA_LINKS.map(a => a.slice()) };
+    const COL0 = Object.assign({}, C.COLORS), NAME0 = Object.assign({}, C.NAME52);
+    // ---------------------------------------------------------------- ASIA, 1200
+    // id, name, city, lon, lat, owner, tier(1-3), look, battle map
+    const AS = [
+        // Japan (Kamakura shogunate)
+        ['kyushu', 'Kyushu', 'Dazaifu', 130.6, 33.3, 'japanese', 2, 'grn', 'coast'],
+        ['chugoku', 'Chugoku', 'Yamaguchi', 132.4, 34.7, 'japanese', 1, 'grn', 'mountain'],
+        ['kinai', 'Kinai', 'Kyoto', 135.7, 34.9, 'japanese', 3, 'grn', 'river'],
+        ['chubu', 'Chubu', 'Matsumoto', 137.6, 36.3, 'japanese', 1, 'nth', 'mountain'],
+        ['kanto', 'Kanto', 'Kamakura', 139.6, 35.7, 'japanese', 3, 'grn', 'plains'],
+        ['tohoku', 'Tohoku', 'Hiraizumi', 140.8, 39.3, 'japanese', 2, 'nth', 'woodland'],
+        ['ezo', 'Ezo', 'Matsumae', 141.6, 43.0, null, 1, 'sno', 'snow'],
+        // Korea (Goryeo)
+        ['pyongan', 'Pyongan', 'Pyongyang', 125.8, 39.3, 'koreans', 2, 'grn', 'river'],
+        ['gyeonggi', 'Gyeonggi', 'Kaesong', 127.0, 37.6, 'koreans', 3, 'grn', 'plains'],
+        ['gyeongsang', 'Gyeongsang', 'Gyeongju', 128.8, 35.9, 'koreans', 2, 'grn', 'coast'],
+        ['hamgyong', 'Hamgyong', 'Hamhung', 128.0, 40.6, 'koreans', 1, 'nth', 'mountain'],
+        // Manchuria and the Jin empire
+        ['shangjing', 'Shangjing', 'Huining', 126.9, 45.3, 'jurchens', 2, 'nth', 'woodland'],
+        ['liaodong', 'Liaodong', 'Liaoyang', 123.2, 41.3, 'jurchens', 2, 'grn', 'plains'],
+        ['zhongdu', 'Zhongdu', 'Beijing', 116.4, 39.9, 'jurchens', 3, 'grn', 'plains'],
+        ['hebei', 'Hebei', 'Daming', 115.2, 36.9, 'jurchens', 2, 'grn', 'plains'],
+        ['shandong', 'Shandong', 'Jinan', 117.1, 36.6, 'jurchens', 2, 'grn', 'plains'],
+        ['henan', 'Henan', 'Kaifeng', 114.3, 34.8, 'jurchens', 3, 'grn', 'river'],
+        ['shanxi', 'Shanxi', 'Taiyuan', 112.5, 37.9, 'jurchens', 2, 'med', 'mountain'],
+        ['guanzhong', 'Guanzhong', "Chang'an", 108.9, 34.3, 'jurchens', 2, 'med', 'river'],
+        // Xi Xia, Tibet, Dali
+        ['xixia', 'Xi Xia', 'Xingqing', 106.2, 38.5, null, 2, 'des', 'steppe'],
+        ['hexi', 'Hexi', 'Liangzhou', 102.6, 37.9, null, 1, 'des', 'oasis'],
+        ['qinghai', 'Amdo', 'Qinghai Lake', 99.5, 35.8, null, 1, 'sno', 'mountain'],
+        ['tibet', 'Tibet', 'Lhasa', 91.1, 29.7, null, 2, 'sno', 'mountain'],
+        ['dali', 'Dali', 'Dali', 100.2, 25.7, null, 2, 'grn', 'mountain'],
+        // Southern Song
+        ['sichuan', 'Sichuan', 'Chengdu', 104.1, 30.7, 'chinese', 3, 'grn', 'river'],
+        ['jinghu', 'Jinghu', 'Wuchang', 114.3, 30.6, 'chinese', 2, 'grn', 'river'],
+        ['huainan', 'Huainan', 'Yangzhou', 119.4, 32.4, 'chinese', 2, 'grn', 'river'],
+        ['linan', "Lin'an", "Lin'an", 120.2, 30.2, 'chinese', 3, 'grn', 'coast'],
+        ['jiangxi', 'Jiangxi', 'Nanchang', 115.9, 28.7, 'chinese', 2, 'grn', 'woodland'],
+        ['hunan', 'Hunan', 'Tanzhou', 112.9, 28.2, 'chinese', 2, 'grn', 'river'],
+        ['fujian', 'Fujian', 'Fuzhou', 119.3, 26.1, 'chinese', 2, 'grn', 'coast'],
+        ['guangdong', 'Guangdong', 'Guangzhou', 113.3, 23.1, 'chinese', 2, 'grn', 'coast'],
+        ['guangxi', 'Guangxi', 'Guilin', 109.8, 25.3, 'chinese', 1, 'grn', 'mountain'],
+        // the steppe
+        ['khamag', 'Khamag Mongol', 'Burkhan Khaldun', 108.8, 48.6, 'mongols', 2, 'ste', 'steppe'],
+        ['onon', 'Onon', 'Delüün Boldog', 112.6, 49.6, 'mongols', 1, 'ste', 'steppe'],
+        ['tatar', 'Tatar Steppe', 'Buir Nur', 117.6, 47.6, 'tatars', 2, 'ste', 'steppe'],
+        ['keraite', 'Keraite Lands', 'Orkhon', 103.6, 47.4, null, 2, 'ste', 'steppe'],
+        ['naiman', 'Naiman Lands', 'Altai', 92.6, 47.4, null, 2, 'ste', 'steppe'],
+        ['merkit', 'Merkit Taiga', 'Selenga', 106.8, 51.8, null, 1, 'nth', 'woodland'],
+        ['gobi', 'Gobi', 'Ongud', 111.8, 42.6, null, 1, 'des', 'steppe'],
+        // Kara-Khitai, Khwarezm, Ghur
+        ['balasagun', 'Semirechye', 'Balasagun', 75.3, 42.7, 'khitans', 3, 'ste', 'steppe'],
+        ['kashgar', 'Kashgaria', 'Kashgar', 76.0, 39.5, 'khitans', 2, 'des', 'oasis'],
+        ['almaliq', 'Ili', 'Almaliq', 81.0, 44.0, 'khitans', 1, 'ste', 'steppe'],
+        ['turfan', 'Uyghuria', 'Turfan', 89.2, 42.9, 'khitans', 1, 'des', 'oasis'],
+        ['transoxiana', 'Transoxiana', 'Samarkand', 67.0, 39.7, 'turks', 3, 'des', 'oasis'],
+        ['khwarezm', 'Khwarezm', 'Urgench', 62.8, 41.8, 'turks', 2, 'des', 'oasis'],
+        ['herat', 'Herat', 'Herat', 62.2, 34.4, 'persians', 2, 'des', 'oasis'],
+        ['ghazni', 'Ghazni', 'Ghazni', 68.4, 33.5, 'persians', 3, 'des', 'mountain'],
+        ['punjab', 'Punjab', 'Lahore', 74.3, 31.5, 'persians', 2, 'med', 'river'],
+        // India
+        ['sindh', 'Sindh', 'Multan', 71.5, 29.6, 'indians', 1, 'des', 'oasis'],
+        ['delhi', 'Delhi', 'Delhi', 77.2, 28.6, 'indians', 3, 'med', 'plains'],
+        ['kannauj', 'Kannauj', 'Kannauj', 79.9, 27.0, 'indians', 2, 'grn', 'river'],
+        ['rajputana', 'Rajputana', 'Ajmer', 74.6, 26.5, 'gurjaras', 2, 'des', 'plains'],
+        ['gujarat', 'Gujarat', 'Anhilwara', 72.4, 23.8, 'gurjaras', 2, 'med', 'plains'],
+        ['malwa', 'Malwa', 'Ujjain', 75.8, 23.2, 'gurjaras', 1, 'med', 'plains'],
+        ['bihar', 'Bihar', 'Pataliputra', 85.1, 25.6, 'bengalis', 2, 'grn', 'river'],
+        ['bengal', 'Bengal', 'Nadia', 88.6, 23.6, 'bengalis', 3, 'grn', 'river'],
+        ['kamarupa', 'Kamarupa', 'Guwahati', 91.7, 26.2, null, 1, 'nth', 'woodland'],
+        ['orissa', 'Orissa', 'Cuttack', 85.8, 20.5, 'dravidians', 2, 'grn', 'coast'],
+        ['maharashtra', 'Maharashtra', 'Devagiri', 75.3, 19.9, 'dravidians', 2, 'med', 'plains'],
+        ['telangana', 'Telangana', 'Warangal', 79.6, 18.0, 'dravidians', 2, 'med', 'plains'],
+        ['karnataka', 'Karnataka', 'Dwarasamudra', 76.0, 13.0, 'dravidians', 2, 'med', 'mountain'],
+        ['tamil', 'Tamilakam', 'Thanjavur', 79.1, 10.8, 'dravidians', 3, 'grn', 'coast'],
+        // South-east Asia
+        ['pagan', 'Pagan', 'Bagan', 94.9, 21.2, 'burmese', 3, 'med', 'river'],
+        ['pegu', 'Pegu', 'Pegu', 96.4, 17.3, 'burmese', 1, 'grn', 'coast'],
+        ['shan', 'Shan Hills', 'Kengtung', 99.6, 21.2, null, 1, 'nth', 'mountain'],
+        ['sukhothai', 'Siam', 'Sukhothai', 100.0, 17.0, 'khmer', 2, 'grn', 'plains'],
+        ['angkor', 'Angkor', 'Angkor', 103.9, 13.4, 'khmer', 3, 'grn', 'river'],
+        ['isan', 'Isan', 'Vimayapura', 102.3, 15.6, 'khmer', 1, 'med', 'plains'],
+        ['mekong', 'Mekong Delta', 'Prey Nokor', 106.5, 10.9, 'khmer', 1, 'grn', 'coast'],
+        ['champa', 'Champa', 'Vijaya', 109.0, 13.8, null, 2, 'grn', 'coast'],
+        ['daiviet', 'Dai Viet', 'Thang Long', 105.8, 21.0, 'vietnamese', 3, 'grn', 'river'],
+        ['nghe', 'Nghe An', 'Vinh', 105.4, 18.8, 'vietnamese', 1, 'grn', 'woodland'],
+        ['peninsula', 'Malay Peninsula', 'Ligor', 100.1, 8.4, 'malay', 2, 'grn', 'coast'],
+        ['sumatra', 'Sumatra', 'Kota Cina', 98.7, 3.4, 'malay', 2, 'grn', 'woodland'],
+        ['luzon', 'Luzon', 'Manila', 121.0, 14.6, null, 1, 'grn', 'coast']
+    ];
+    const AS_WARS = [['jurchens', 'chinese'], ['mongols', 'tatars'], ['jurchens', 'tatars'], ['persians', 'turks'], ['turks', 'khitans'], ['indians', 'bengalis'], ['indians', 'gurjaras'], ['khmer', 'vietnamese'], ['dravidians', 'gurjaras'], ['burmese', 'khmer']];
+    const AS_SEA = [['kyushu', 'gyeongsang'], ['chugoku', 'gyeongsang'], ['kyushu', 'fujian'], ['kyushu', 'linan'], ['tohoku', 'ezo'], ['gyeonggi', 'shandong'], ['pyongan', 'shandong'], ['liaodong', 'shandong'], ['guangdong', 'champa'], ['guangdong', 'daiviet'],
+        ['peninsula', 'sumatra'], ['mekong', 'peninsula'], ['pegu', 'peninsula'], ['bengal', 'orissa'], ['orissa', 'pegu'], ['tamil', 'sumatra'], ['gujarat', 'maharashtra'], ['luzon', 'fujian'], ['luzon', 'champa'], ['luzon', 'guangdong'], ['kinai', 'chugoku'], ['kanto', 'tohoku']];
+    const AS_COL = { japanese: '#d9d9d9', koreans: '#2f6fb5', chinese: '#e0b030', jurchens: '#2d7a6a', khitans: '#7a5aa8', mongols: '#4aa3c8', tatars: '#9a6b3c', turks: '#c94a3a', persians: '#3f9a4a', indians: '#e2762b', gurjaras: '#b5c93a', bengalis: '#d4568a', dravidians: '#8a2f2f', burmese: '#c9a227', khmer: '#3a8f6a', vietnamese: '#b04ab0', malay: '#2aa8a0' };
+    const AS_NAME = { japanese: 'Kamakura Japan', koreans: 'Goryeo', chinese: 'Southern Song', jurchens: 'Jin Dynasty', khitans: 'Kara-Khitai', mongols: 'The Mongols', tatars: 'Tatar Confederation', turks: 'Khwarezmian Empire', persians: 'Ghurid Sultanate', indians: 'Delhi Sultanate', gurjaras: 'Chaulukya & Chauhan Rajputs', bengalis: 'Sena Bengal', dravidians: 'Southern Kingdoms', burmese: 'Pagan Kingdom', khmer: 'Khmer Empire', vietnamese: 'Dai Viet', malay: 'Srivijaya' };
+    const AS_RIV = ['103.5,36.1 105.5,37.8 108.0,40.7 110.5,40.5 111.0,38.0 110.6,35.0 114.0,34.8 116.5,35.7 118.8,37.5', '104.0,28.8 106.5,29.6 109.0,30.8 111.5,30.5 114.3,30.6 116.5,30.0 119.0,32.1 121.8,31.6', '110.5,23.2 113.0,23.1 113.6,22.4',
+        '101.5,21.0 102.5,18.0 104.8,15.0 105.8,12.2 106.5,10.4', '96.0,25.5 95.5,22.0 95.0,19.5 95.2,16.5', '78.5,30.5 80.0,27.0 83.5,25.4 86.5,25.5 88.5,24.5 90.3,22.5', '73.5,35.0 72.0,33.0 71.0,30.0 69.5,26.0 67.5,24.3',
+        '71.5,37.5 66.5,37.8 63.5,39.5 62.0,42.0', '119.0,53.0 125.0,52.5 131.0,48.8 135.0,48.0', '119.5,43.5 122.0,43.2 122.6,41.0', '74.0,19.8 77.0,18.8 80.5,17.9 82.2,16.7', '74.0,17.5 77.0,16.2 80.5,16.0', '76.0,12.4 78.0,11.2 79.8,11.0', '77.0,22.5 73.0,21.9',
+        '107.0,33.0 111.0,32.3 114.2,30.6', '100.0,50.0 104.0,50.5 107.0,51.8', '76.5,39.5 83.0,41.0 87.0,41.0', '111.0,50.0 116.0,48.5 120.5,47.5'];
+    const AS_SEAN = [['PACIFIC OCEAN', 143, 27, 1.0], ['SEA OF JAPAN', 134.5, 40.5, .35], ['YELLOW SEA', 123.5, 35.5, .25], ['EAST CHINA SEA', 126.5, 28.5, .35], ['SOUTH CHINA SEA', 114, 12, .55], ['BAY OF BENGAL', 87.5, 13, .55], ['ARABIAN SEA', 66.5, 17, .5], ['INDIAN OCEAN', 79, 1.5, .8], ['GULF OF SIAM', 101.5, 9.6, .14]];
+    const AS_MNT = [{ n: 10, p: [104, 20.5, 105.5, 17.5, 107.5, 14.5] }, { n: 9, p: [73.6, 19.5, 75.2, 15, 76.6, 10.8] }, { n: 10, p: [120.5, 52, 121.2, 48, 121.5, 44.5] }, { n: 7, p: [128.4, 40, 128.8, 37.8, 129.2, 35.6] }, { n: 7, p: [137.3, 37, 137.8, 35.6] }, { n: 8, p: [98, 28.5, 99.5, 25.5, 101, 23] }];
+    const CAMPS = {
+        europe: { id: 'europe', title: 'Europe & the Near East', blurb: '1190 · the Third Crusade. The Mongols ride out of the steppe around 1219.', ls: 'eaw_grand52_v1', year: 1190, PR: EU.PR, WARS0: EU.WARS0, SEA: EU.SEA, COLORS: {}, NAME: {}, view: null, noMongolEvent: false, mongolsPlayable: false, defaultCiv: 'franks' },
+        asia: { id: 'asia', title: 'Asia', blurb: '1200 · Shoguns in Japan, Jin against Song, and a young Temujin gathers the steppe tribes. Play as the Japanese, the Mongols and more.', ls: 'eaw_grand52_asia_v1', year: 1200, PR: AS, WARS0: AS_WARS, SEA: AS_SEA, COLORS: AS_COL, NAME: AS_NAME,
+            view: { L0: 62, L1: 148, LAT0: -1, LAT1: 56, rm: 112, keep: /^$/, rivers: AS_RIV, seaNames: AS_SEAN, mounts: AS_MNT }, noMongolEvent: true, mongolsPlayable: true, defaultCiv: 'japanese',
+            intro: 'The year is 1200. The Kamakura shoguns rule Japan, the Jin and the Song fight over China, and on the steppe a young chieftain called Temujin is gathering the tribes. Choose a realm and conquer Asia, province by province.' }
+    };
+    C.camps = CAMPS; C.camp = 'europe'; C.cfg = CAMPS.europe; C.view = null;
+    function setCamp(id) {
+        const cf = CAMPS[id] || CAMPS.europe; id = cf.id;
+        C.PR.length = 0; cf.PR.forEach(r => C.PR.push(r.slice()));
+        C.WARS0.length = 0; cf.WARS0.forEach(r => C.WARS0.push(r.slice())); C.SEA_LINKS.length = 0; cf.SEA.forEach(r => C.SEA_LINKS.push(r.slice()));
+        Object.keys(C.BYID).forEach(k => delete C.BYID[k]); C.IDS.length = 0;
+        C.PR.forEach((r, i) => { C.BYID[r[0]] = { id: r[0], name: r[1], city: r[2], lon: r[3], lat: r[4], start: r[5], tier: r[6], look: r[7], map: r[8], i }; C.IDS.push(r[0]); });
+        Object.keys(C.COLORS).forEach(k => delete C.COLORS[k]); Object.assign(C.COLORS, COL0, cf.COLORS);
+        Object.keys(C.NAME52).forEach(k => delete C.NAME52[k]); Object.assign(C.NAME52, NAME0, cf.NAME);
+        C.camp = id; C.cfg = cf; C.view = cf.view; C.setLS(cf.ls);
+        try { C.setAdj([]); } catch (e) { }
+        try { localStorage.setItem('eaw_camp61', id); } catch (e) { }
+        return cf;
+    }
+    C.setCamp = setCamp;
+    try { const k = localStorage.getItem('eaw_camp61'); if (k && CAMPS[k] && k !== 'europe') setCamp(k); } catch (e) { }
+})();
+
+</script>
+<script>
 // ======================================================================
 // Beta 0.3.0 — Grand Campaign, part B: the painted map of the old world (Atlantic to Khorasan).
 //   land, sea and relief are painted from coordinates; provinces are cut out of the land around their cities.
@@ -25825,7 +25962,7 @@ const OUTER = P([-5.4, 36, -6.2, 36.4, -7.4, 37.1, -8.9, 37, -8.9, 38.4, -9.4, 3
 (function () {
     'use strict';
     const C = window.CAMP52, G = window.__GEO52; if (!C || !G) return;
-    const L0 = -13, L1 = 62, LAT1 = 66.5, LAT0 = 26, W = 1360, H = 1064, KX = W / (L1 - L0), KY = H / (LAT1 - LAT0);
+    let L0 = -13, L1 = 62, LAT1 = 66.5, LAT0 = 26; const W = 1360, H = 1064; let KX = W / (L1 - L0), KY = H / (LAT1 - LAT0);
     const px = (lon, lat) => [(lon - L0) * KX, (LAT1 - lat) * KY];
     // ---- noise
     function hash(x, y, s) { let h = (Math.floor(x * 1000) * 374761393 + Math.floor(y * 1000) * 668265263 + s * 2147483647) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
@@ -25841,7 +25978,8 @@ const OUTER = P([-5.4, 36, -6.2, 36.4, -7.4, 37.1, -8.9, 37, -8.9, 38.4, -9.4, 3
     function path(ctx, pts) { ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); }
     const BIO = { grn: [112, 142, 72], nth: [80, 110, 68], med: [162, 150, 92], ste: [172, 162, 100], des: [208, 184, 132], sno: [168, 182, 176] };
 
-    const M = window.MAP52 = { W, H, KX, KY, px, Q: ((navigator.deviceMemory || 8) >= 8 && (navigator.hardwareConcurrency || 4) >= 6) ? 3 : 2, ready: false, seeds: [], idh: null, hw: W / 2, hh: H / 2 };
+    const M = window.MAP52 = { W, H, KX, KY, px, Q: ((navigator.deviceMemory || 8) >= 8 && (navigator.hardwareConcurrency || 4) >= 6) ? 3 : 2, ready: false, seeds: [], idh: null, hw: W / 2, hh: H / 2, view: null };
+    M.setView = v => { v = v || {}; L0 = v.L0 !== undefined ? v.L0 : -13; L1 = v.L1 !== undefined ? v.L1 : 62; LAT0 = v.LAT0 !== undefined ? v.LAT0 : 26; LAT1 = v.LAT1 !== undefined ? v.LAT1 : 66.5; KX = W / (L1 - L0); KY = H / (LAT1 - LAT0); M.KX = KX; M.KY = KY; M.view = v; M.ready = false; M.borders = null; M.terrain = null; };
     // ================================================================== smooth vector borders (0.3.2)
     // The province map is a half-resolution picture, so borders traced from its pixels look like stairs. Here the boundaries between
     // neighbouring provinces are chained into polylines and rounded off, so they can be stroked sharply at any zoom.
@@ -25886,7 +26024,7 @@ const OUTER = P([-5.4, 36, -6.2, 36.4, -7.4, 37.1, -8.9, 37, -8.9, 38.4, -9.4, 3
         // ---- seeds and the province map (half resolution)
         const seeds = C.PR.map(r => { const p = px(r[3], r[4]); return { id: r[0], x: p[0], y: p[1], look: r[7] }; }); M.seeds = seeds;
         const id = new Uint8Array(hw * hh).fill(255), bio = new Float32Array(hw * hh * 3), dist = new Float32Array(hw * hh);
-        const NS = seeds.length, RM = 108 * 108 / 4;     // in half-res units squared: (108px/2)^2
+        const NS = seeds.length, RM = (((M.view && M.view.rm) || 108) ** 2) / 4;     // in half-res units squared: (108px/2)^2
         const sx = seeds.map(s => s.x / 2), sy = seeds.map(s => s.y / 2), sc = seeds.map(s => BIO[s.look]);
         for (let y = 0; y < hh; y++) for (let x = 0; x < hw; x++) {
             const i = y * hw + x; if (!land[i]) continue;
@@ -25915,7 +26053,7 @@ const OUTER = P([-5.4, 36, -6.2, 36.4, -7.4, 37.1, -8.9, 37, -8.9, 38.4, -9.4, 3
         // ---- height: noise + mountain ranges
         const ht = new Float32Array(hw * hh);
         for (let y = 0; y < hh; y++) for (let x = 0; x < hw; x++) ht[y * hw + x] = fbm(x / 34, y / 34, 31, 5) * .62 + fbm(x / 90, y / 90, 41, 3) * .22;
-        G.MOUNTS.forEach(m => { const pts = []; for (let i = 0; i < m.p.length; i += 2) pts.push(px(m.p[i], m.p[i + 1])); for (let s = 0; s < pts.length - 1; s++) { const a = pts[s], b = pts[s + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(2, Math.floor(L / 6)); for (let q = 0; q <= n; q++) { const cx = (mix(a[0], b[0], q / n)) / 2 + (hi(s, q, 3) - .5) * 5, cy = (mix(a[1], b[1], q / n)) / 2 + (hi(s, q, 4) - .5) * 5, sg = 8 + hi(q, s, 5) * 4, R = Math.ceil(sg * 2.3); for (let yy = -R; yy <= R; yy++) for (let xx = -R; xx <= R; xx++) { const X = Math.round(cx) + xx, Y = Math.round(cy) + yy; if (X < 0 || Y < 0 || X >= hw || Y >= hh) continue; ht[Y * hw + X] += .10 * Math.exp(-(xx * xx + yy * yy) / (2 * sg * sg)) * (.5 + m.n / 40); } } } });
+        G.MOUNTS.concat((M.view && M.view.mounts) || []).forEach(m => { const pts = []; for (let i = 0; i < m.p.length; i += 2) pts.push(px(m.p[i], m.p[i + 1])); for (let s = 0; s < pts.length - 1; s++) { const a = pts[s], b = pts[s + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(2, Math.floor(L / 6)); for (let q = 0; q <= n; q++) { const cx = (mix(a[0], b[0], q / n)) / 2 + (hi(s, q, 3) - .5) * 5, cy = (mix(a[1], b[1], q / n)) / 2 + (hi(s, q, 4) - .5) * 5, sg = 8 + hi(q, s, 5) * 4, R = Math.ceil(sg * 2.3); for (let yy = -R; yy <= R; yy++) for (let xx = -R; xx <= R; xx++) { const X = Math.round(cx) + xx, Y = Math.round(cy) + yy; if (X < 0 || Y < 0 || X >= hw || Y >= hh) continue; ht[Y * hw + X] += .10 * Math.exp(-(xx * xx + yy * yy) / (2 * sg * sg)) * (.5 + m.n / 40); } } } });
         // ---- sea depth from a blurred land mask
         let bl = new Float32Array(hw * hh); for (let i = 0; i < bl.length; i++) bl[i] = land[i];
         const box = (src, r) => { const out = new Float32Array(src.length), tmp = new Float32Array(src.length); for (let y = 0; y < hh; y++) { let s = 0; for (let x = -r; x <= r; x++) s += src[y * hw + cl(x, 0, hw - 1)]; for (let x = 0; x < hw; x++) { tmp[y * hw + x] = s / (2 * r + 1); s += src[y * hw + cl(x + r + 1, 0, hw - 1)] - src[y * hw + cl(x - r, 0, hw - 1)]; } } for (let x = 0; x < hw; x++) { let s = 0; for (let y = -r; y <= r; y++) s += tmp[cl(y, 0, hh - 1) * hw + x]; for (let y = 0; y < hh; y++) { out[y * hw + x] = s / (2 * r + 1); s += tmp[cl(y + r + 1, 0, hh - 1) * hw + x] - tmp[cl(y - r, 0, hh - 1) * hw + x]; } } return out; };
@@ -25959,11 +26097,11 @@ const OUTER = P([-5.4, 36, -6.2, 36.4, -7.4, 37.1, -8.9, 37, -8.9, 38.4, -9.4, 3
         const isLandPx = (x, y) => { const hx = (x / 2) | 0, hy = (y / 2) | 0; return hx >= 0 && hy >= 0 && hx < hw && hy < hh && land[hy * hw + hx]; };
         for (let i = 0; i < 9000; i++) { const x = rr() * W, y = rr() * H; if (!isLandPx(x, y)) continue; const k = ((y / 2) | 0) * hw + ((x / 2) | 0); const gg = bio[k * 3 + 1], rr0 = bio[k * 3]; if (gg < 100 || rr0 > 120 || ht[k] > .62) continue; if (fbm(x / 60, y / 60, 91, 3) < .52) continue; const s = 2.2 + rr() * 2.4; T.fillStyle = `rgba(${28 + rr() * 22 | 0},${70 + rr() * 30 | 0},${34 + rr() * 16 | 0},.9)`; T.beginPath(); T.ellipse(x, y, s, s * .85, 0, 0, 7); T.fill(); T.fillStyle = 'rgba(160,200,100,.28)'; T.beginPath(); T.ellipse(x - s * .3, y - s * .3, s * .4, s * .3, 0, 0, 7); T.fill(); }
         // ---- rivers (Beta 0.4.9): drawn on the land only, thin at the spring and wider towards the sea; each one is pushed a little past its mouth so it always meets the coast
-        { const RV = [], KEEP = /^(danube|rhine|rhone|loire|seine|elbe|vistula|dnieper|don|volga|po|ebro|tagus|nile|euphrates|tigris)$/;
+        { const RV = [], KEEP = (M.view && M.view.keep) || /^(danube|rhine|rhone|loire|seine|elbe|vistula|dnieper|don|volga|po|ebro|tagus|nile|euphrates|tigris)$/;
           try { ((window.GEO36 && window.GEO36.rivers) || []).forEach(r => { if (KEEP.test(r.name)) RV.push(r.pts); }); } catch (e) { }
           const XY = q => q.trim().split(/\s+/).map(z => z.split(',').map(Number));
-          [`-3.2,41.9 -5.0,41.6 -6.8,41.2 -8.8,41.15`, `-2.9,37.9 -4.5,37.95 -6.0,37.4 -6.35,36.8`, `0.7,42.8 1.2,43.6 0.5,44.4 -0.3,44.9 -0.9,45.4`, `16.9,50.2 17.0,51.0 15.5,52.3 14.5,53.5 14.3,54.1`,
-            `24.0,49.2 26.0,48.6 28.0,48.1 29.9,46.3`, `13.0,47.8 15.0,47.2 17.0,45.9 19.0,45.3`, `21.0,48.2 20.6,46.9 20.3,45.6`, `6.2,48.6 6.5,50.0 7.1,50.9`, `1.5,43.0 2.2,44.0 3.0,44.9`].forEach(q => RV.push(XY(q)));
+          ((M.view && M.view.rivers) || [`-3.2,41.9 -5.0,41.6 -6.8,41.2 -8.8,41.15`, `-2.9,37.9 -4.5,37.95 -6.0,37.4 -6.35,36.8`, `0.7,42.8 1.2,43.6 0.5,44.4 -0.3,44.9 -0.9,45.4`, `16.9,50.2 17.0,51.0 15.5,52.3 14.5,53.5 14.3,54.1`,
+            `24.0,49.2 26.0,48.6 28.0,48.1 29.9,46.3`, `13.0,47.8 15.0,47.2 17.0,45.9 19.0,45.3`, `21.0,48.2 20.6,46.9 20.3,45.6`, `6.2,48.6 6.5,50.0 7.1,50.9`, `1.5,43.0 2.2,44.0 3.0,44.9`]).forEach(q => RV.push(XY(q)));
           T.save(); T.lineCap = 'round'; T.lineJoin = 'round';
           RV.forEach((pts0, ri) => {
             if (!pts0 || pts0.length < 2) return; const pts = pts0.map(q => px(q[0], q[1]));
@@ -25979,11 +26117,11 @@ const OUTER = P([-5.4, 36, -6.2, 36.4, -7.4, 37.1, -8.9, 37, -8.9, 38.4, -9.4, 3
           });
           T.restore(); }
         // ---- painted mountains along the ranges
-        G.MOUNTS.forEach((m, mi) => { const pts = []; for (let i = 0; i < m.p.length; i += 2) pts.push(px(m.p[i], m.p[i + 1])); let total = 0; for (let s = 0; s < pts.length - 1; s++) total += Math.hypot(pts[s + 1][0] - pts[s][0], pts[s + 1][1] - pts[s][1]); const n = Math.max(3, Math.min(60, Math.round(total / 9)));
+        G.MOUNTS.concat((M.view && M.view.mounts) || []).forEach((m, mi) => { const pts = []; for (let i = 0; i < m.p.length; i += 2) pts.push(px(m.p[i], m.p[i + 1])); let total = 0; for (let s = 0; s < pts.length - 1; s++) total += Math.hypot(pts[s + 1][0] - pts[s][0], pts[s + 1][1] - pts[s][1]); const n = Math.max(3, Math.min(60, Math.round(total / 9)));
             const list = []; for (let q = 0; q < n; q++) { let d = q / (n - 1) * total, s = 0; while (s < pts.length - 2 && d > Math.hypot(pts[s + 1][0] - pts[s][0], pts[s + 1][1] - pts[s][1])) { d -= Math.hypot(pts[s + 1][0] - pts[s][0], pts[s + 1][1] - pts[s][1]); s++; } const L = Math.hypot(pts[s + 1][0] - pts[s][0], pts[s + 1][1] - pts[s][1]) || 1, t = d / L; list.push([mix(pts[s][0], pts[s + 1][0], t) + (hi(q, mi, 1) - .5) * 12, mix(pts[s][1], pts[s + 1][1], t) + (hi(q, mi, 2) - .5) * 12, 7 + hi(q, mi, 3) * 9 + m.n * .25]); }
             list.sort((a, b) => a[1] - b[1]).forEach(([x, y, s]) => { if (!isLandPx(x, y)) return; T.fillStyle = 'rgba(40,30,20,.22)'; T.beginPath(); T.ellipse(x + s * .2, y + 1, s * 1.1, s * .3, 0, 0, 7); T.fill(); T.beginPath(); T.moveTo(x - s, y); T.lineTo(x - s * .1, y - s * 1.25); T.lineTo(x + s * .15, y - s * .9); T.lineTo(x + s * .55, y - s * 1.1); T.lineTo(x + s, y); T.closePath(); const g = T.createLinearGradient(x - s, 0, x + s, 0); g.addColorStop(0, '#d9d0b8'); g.addColorStop(.52, '#a79c82'); g.addColorStop(.53, '#6f6552'); g.addColorStop(1, '#4a4234'); T.fillStyle = g; T.fill(); T.strokeStyle = 'rgba(40,30,18,.6)'; T.lineWidth = .8; T.stroke(); T.beginPath(); T.moveTo(x - s * .35, y - s * .78); T.lineTo(x - s * .1, y - s * 1.25); T.lineTo(x + s * .15, y - s * .9); T.lineTo(x - s * .02, y - s * .72); T.closePath(); T.fillStyle = 'rgba(255,255,255,.88)'; T.fill(); }); });
         // ---- sea names
-        const SEAN = [['ATLANTIC OCEAN', -9, 47.5, 1.0], ['MEDITERRANEAN SEA', 16, 34.2, .55], ['BLACK SEA', 34, 43.1, .35], ['NORTH SEA', 2.5, 55.3, .4], ['BALTIC SEA', 19.5, 57.2, .3], ['CASPIAN', 51, 41.5, .25], ['RED SEA', 38.5, 27.4, .12], ['NORWEGIAN SEA', 4, 64.8, .5]];
+        const SEAN = (M.view && M.view.seaNames) || [['ATLANTIC OCEAN', -9, 47.5, 1.0], ['MEDITERRANEAN SEA', 16, 34.2, .55], ['BLACK SEA', 34, 43.1, .35], ['NORTH SEA', 2.5, 55.3, .4], ['BALTIC SEA', 19.5, 57.2, .3], ['CASPIAN', 51, 41.5, .25], ['RED SEA', 38.5, 27.4, .12], ['NORWEGIAN SEA', 4, 64.8, .5]];
         T.textAlign = 'center'; T.textBaseline = 'middle'; SEAN.forEach(([t, lo, la, k]) => { const p = px(lo, la); T.save(); T.translate(p[0], p[1]); T.rotate(-.06); T.font = 'italic 400 ' + (10.5 + k * 7) + 'px "IM Fell English SC", Georgia, serif'; T.fillStyle = 'rgba(214,236,242,.46)'; T.letterSpacing = (3 + k * 6) + 'px'; T.fillText(t, 0, 0); T.restore(); });
         // ---- the dim edge of the world
         const v = T.createRadialGradient(W / 2, H / 2, H * .42, W / 2, H / 2, H * .86); v.addColorStop(0, 'rgba(10,8,4,0)'); v.addColorStop(.7, 'rgba(10,8,4,.18)'); v.addColorStop(1, 'rgba(10,8,4,.7)'); T.fillStyle = v; T.fillRect(0, 0, W, H);
@@ -26086,7 +26224,7 @@ const OUTER = P([-5.4, 36, -6.2, 36.4, -7.4, 37.1, -8.9, 37, -8.9, 38.4, -9.4, 3
 <div class="panel" id="pl52"></div><div class="panel" id="pr52"></div><div class="hint52" id="hint52"></div><div class="tt52" id="tt52"></div><div class="md52" id="md52"></div>`;
     document.body.appendChild(root);
     const v52 = $('#v52'), mw = $('#mw52'), cT = $('#cT52'), cO = $('#cO52'), cH = $('#cH52'), mk = $('#mk52'), md = $('#md52'), tt = $('#tt52');
-    let S = null, sel = null, armySel = new Set(), cam = { x: 0, y: 0, k: 1 }, painted = false, ready = false;
+    let S = null, sel = null, armySel = new Set(), cam = { x: 0, y: 0, k: 1 }, painted = false, paintedCamp = null, ready = false;
     const W = M.W, H = M.H;
     const Q = M.Q || 1; [cT, cO, cH].forEach(c => { c.width = W * Q; c.height = H * Q; c.style.width = W + 'px'; c.style.height = H + 'px'; });
     mw.style.width = W + 'px'; mw.style.height = H + 'px';
@@ -26197,9 +26335,9 @@ const OUTER = P([-5.4, 36, -6.2, 36.4, -7.4, 37.1, -8.9, 37, -8.9, 38.4, -9.4, 3
             [['farm', 'Farms', '+22% income'], ['market', 'Market', '+28% income'], ['barracks', 'Barracks', 'better troops'], ['walls', 'Walls', 'defence in siege']].forEach(([k, n, d]) => { const lv = p.b[k], cost = C.buildCost(sel, k); h += `<div class="row52"><div><b>${n}</b> <span class="lv">${'■'.repeat(lv)}<span style="opacity:.25">${'■'.repeat(3 - lv)}</span></span><br><small>${d}</small></div><span class="sp"></span>${cost == null ? '<small>' + (lv >= 3 ? 'finest' : 'upgrade town') + '</small>' : `<span class="btn52 sm ${S.fac[S.civ].gold < cost ? 'dis' : ''}" data-b="${k}">${cost}</span>`}</div>`; });
             const uc = C.upgradeCost(sel); h += `<div class="row52"><div><b>Settlement</b><br><small>more income, bigger buildings</small></div><span class="sp"></span>${uc == null ? '<small>greatest</small>' : `<span class="btn52 sm ${S.fac[S.civ].gold < uc ? 'dis' : ''}" data-u="1">${uc}</span>`}</div>`;
             h += `<h3>Raise a division</h3>`;
-            C.roster(S.civ, S.year, p.b.barracks).forEach(t => { const c = C.price(t); h += `<div class="row52 hit ${S.fac[S.civ].gold < c ? 'mv' : ''}" data-r="${t}">${unitIcon(t)}<div><b>${esc(uname(t))}</b><br><small>${C.fullMen(t)} men</small></div><span class="sp"></span><b style="color:#ffe08a">${c}</b></div>`; });
-            if (p.b.barracks < 3) h += `<small>Barracks level ${p.b.barracks}: more kinds of troops open at levels 2 and 3.</small>`;
-        } else if (a) { h += `<h3>Garrison</h3>`; a.sq.slice(0, 10).forEach(q => { h += `<div class="row52">${unitIcon(q.t)}<div>${esc(uname(q.t))}<br><small>${C.men(q)} men</small></div><span class="sp"></span><span class="lv">${stars(q.xp || 0)}</span></div>`; }); if (a.sq.length > 10) h += `<small>…and ${a.sq.length - 10} more</small>`; }
+            C.roster(S.civ, S.year, p.b.barracks).forEach(t => { const c = C.price(t); h += `<div class="row52 hit ${S.fac[S.civ].gold < c ? 'mv' : ''}" data-r="${t}">${unitIcon(t)}<div><b>${esc(window.CAMPUNAME61 ? CAMPUNAME61(t, S.civ) : uname(t))}</b><br><small>${C.fullMen(t)} men</small></div><span class="sp"></span><b style="color:#ffe08a">${c}</b></div>`; });
+            h += `<small>Barracks ${window.CAMPTIERTEXT61 ? CAMPTIERTEXT61(p.b.barracks) : 'level ' + p.b.barracks} (the best barracks in your realm sets your army's grade).</small>`;
+        } else if (a) { h += `<h3>Garrison</h3>`; a.sq.slice(0, 10).forEach(q => { h += `<div class="row52">${unitIcon(q.t)}<div>${esc(window.CAMPUNAME61 ? CAMPUNAME61(q.t, a.civ) : uname(q.t))}<br><small>${C.men(q)} men</small></div><span class="sp"></span><span class="lv">${stars(q.xp || 0)}</span></div>`; }); if (a.sq.length > 10) h += `<small>…and ${a.sq.length - 10} more</small>`; }
         el.innerHTML = h;
         el.querySelectorAll('[data-b]').forEach(b => b.onclick = () => { const r2 = C.build(S.civ, sel, b.dataset.b); if (r2 !== 'ok') toast(r2); refresh(); });
         const u = el.querySelector('[data-u]'); if (u) u.onclick = () => { const r2 = C.upgrade(S.civ, sel); if (r2 !== 'ok') toast(r2); refresh(); };
@@ -26294,15 +26432,15 @@ const OUTER = P([-5.4, 36, -6.2, 36.4, -7.4, 37.1, -8.9, 37, -8.9, 38.4, -9.4, 3
 
     // ------------------------------------------------------------------ starting a campaign
     function ensureMap(cb) {
-        if (painted) { try { fit(); } catch (e) { } cb(); return; } const bx = modal('<h1>Unrolling the map…</h1><p>The cartographers are at work.</p>'); root.classList.add('on');
-        setTimeout(() => { try { cT.getContext('2d').drawImage(M.paint(), 0, 0); painted = true; } catch (e) { console.error('map52', e); } try { fit(); } catch (e) { } closeModal(); cb(); }, 60);
+        if (painted && paintedCamp === C.camp) { try { fit(); } catch (e) { } cb(); return; } painted = false; const bx = modal('<h1>Unrolling the map…</h1><p>The cartographers are at work.</p>'); root.classList.add('on');
+        setTimeout(() => { try { M.setView && M.setView(C.view); cT.getContext('2d').clearRect(0, 0, cT.width, cT.height); cT.getContext('2d').drawImage(M.paint(), 0, 0); painted = true; paintedCamp = C.camp; M.borders = null; try { cH.getContext('2d').clearRect(0, 0, cH.width, cH.height); } catch (e) { } } catch (e) { console.error('map52', e); } try { fit(); } catch (e) { } closeModal(); cb(); }, 60);
     }
     function chooseView() {
-        const civs = [...new Set(C.PR.map(r => r[5]).filter(c => c && c !== 'mongols'))].sort((a, b) => nm(a).localeCompare(nm(b)));
-        let pick = civs.includes('franks') ? 'franks' : civs[0], diff = 'normal', goal = 24;
+        const CF = C.cfg || {}; const civs = [...new Set(C.PR.map(r => r[5]).filter(c => c && (CF.mongolsPlayable || c !== 'mongols')))].sort((a, b) => nm(a).localeCompare(nm(b)));
+        let pick = civs.includes(CF.defaultCiv || 'franks') ? (CF.defaultCiv || 'franks') : civs[0], diff = 'normal', goal = 24;
         const draw = () => {
             const own = C.PR.filter(r => r[5] === pick), land = own.map(r => r[1]).join(', ');
-            modal(`<h1>The Grand Campaign</h1><p>The year is 1190, the Third Crusade. Choose a realm and conquer the old world, province by province. (The Mongols ride out of the steppe around 1219.)</p>
+            modal(`<h1>The Grand Campaign</h1><p>${CF.intro || 'The year is 1190, the Third Crusade. Choose a realm and conquer the old world, province by province. (The Mongols ride out of the steppe around 1219.)'}</p>
 <div class="grid52">${civs.map(c => `<div class="card52 ${c === pick ? 'sel' : ''}" data-c="${c}"><div class="fl">${cflag(c) || ''}</div>${esc(nm(c))}</div>`).join('')}</div>
 <p><b style="font-size:20px;color:#f0d78e">${esc(nm(pick))}</b> — ${own.length} province${own.length > 1 ? 's' : ''}: ${esc(land)}</p>
 <div style="margin:10px 0;display:flex;gap:18px;justify-content:center;flex-wrap:wrap"><label>Difficulty <select id="s-d"><option value="easy">Easy</option><option value="normal" selected>Normal</option><option value="hard">Hard</option></select></label><label>To win, hold <select id="s-g"><option value="16">16 provinces (short)</option><option value="24" selected>24 provinces</option><option value="34">34 provinces (long)</option></select></label></div>
@@ -26314,15 +26452,16 @@ const OUTER = P([-5.4, 36, -6.2, 36.4, -7.4, 37.1, -8.9, 37, -8.9, 38.4, -9.4, 3
         draw();
     }
     function enterMap(fresh, back) {
-        S = C.state(); sel = null; armySel.clear(); root.classList.add('on'); ready = true; document.body.classList.add('camp52on');
+        S = C.state(); try { if (S && !S.over && !C.owned(S.civ).length) { S.over = 'lose'; C.save(); } } catch (x) { } sel = null; armySel.clear(); root.classList.add('on'); ready = true; document.body.classList.add('camp52on');
         fit(); const mine = C.owned(S.civ); let cap = mine[0]; mine.forEach(i => { if (C.BYID[i].tier > C.BYID[cap].tier) cap = i; }); centerOn(cap); refresh(); setHint();
         if (S.pending && !S.queue) { S.pending = null; C.save(); }
         if (back) { report(back.report, back.e, () => { if (S.queue) resumeTurn(false); else refresh(); }); return; }
         if (S.queue) { if (S.pending) { const p = S.pending; battleModal(C.engagement(p.att.civ, p.att.from, p.id, p.att.sq.map(q => q.id)), true); } else setTimeout(() => resumeTurn(false), 50); }
-        else if (fresh) { modal(`<h1>${esc(nm(S.civ))}</h1><p>Year 1190. Your people hold ${mine.length} province${mine.length > 1 ? 's' : ''}. Raise divisions in a province, march them against a neighbour and win battles. Take ${S.goal} provinces to win the campaign.</p><p><small>Drag to move the map · wheel to zoom · click a province · right-click a neighbour to march there.</small></p><div style="margin-top:12px"><span class="btn52 red" id="m-ok">To the map</span></div>`); $('#m-ok').onclick = closeModal; }
+        else if (fresh) { modal(`<h1>${esc(nm(S.civ))}</h1><p>Year ${S.year}. Your people hold ${mine.length} province${mine.length > 1 ? 's' : ''}. Raise divisions in a province, march them against a neighbour and win battles. Take ${S.goal} provinces to win the campaign.</p><p><small>Drag to move the map · wheel to zoom · click a province · right-click a neighbour to march there.</small></p><div style="margin-top:12px"><span class="btn52 red" id="m-ok">To the map</span></div>`); $('#m-ok').onclick = closeModal; }
     }
     window.CAMP52UI = {
-        open() { ensureMap(() => { if (C.hasSave()) { const bx = modal(`<h1>The Grand Campaign</h1><p>You have a campaign in progress.</p><div style="margin-top:14px;display:flex;gap:10px;justify-content:center"><span class="btn52 red" id="m-cont">Continue</span><span class="btn52" id="m-new">New campaign</span><span class="btn52" id="m-back">Back</span></div>`); $('#m-cont').onclick = () => { closeModal(); C.loadGame(); enterMap(false); }; $('#m-new').onclick = () => { if (confirm('Start over? The old campaign will be erased.')) { C.clear(); closeModal(); chooseView(); } }; $('#m-back').onclick = () => { closeModal(); root.classList.remove('on'); }; } else chooseView(); }); },
+        open() { const CS = (C.camps || {}); const ids = Object.keys(CS); if (ids.length < 2) return this.open2(); const bx = modal(`<h1>The Grand Campaign</h1><p>Choose your theatre of war.</p><div style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:12px">${ids.map(i => `<div class="card52" data-k="${i}" style="width:250px;padding:14px"><b style="font-size:18px;color:#f0d78e">${CS[i].title}</b><br><small>${CS[i].blurb}</small>${C.hasSaveKey(CS[i].ls) ? '<br><small style="color:#9ad39a">Campaign in progress</small>' : ''}</div>`).join('')}</div><div style="margin-top:14px"><span class="btn52" id="m-back">Back</span></div>`, true); md.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { closeModal(); C.setCamp(b.dataset.k); this.open2(); }); $('#m-back').onclick = () => { closeModal(); root.classList.remove('on'); }; root.classList.add('on'); },
+        open2() { ensureMap(() => { if (C.hasSave()) { const bx = modal(`<h1>The Grand Campaign</h1><p>You have a campaign in progress.</p><div style="margin-top:14px;display:flex;gap:10px;justify-content:center"><span class="btn52 red" id="m-cont">Continue</span><span class="btn52" id="m-new">New campaign</span><span class="btn52" id="m-back">Back</span></div>`); $('#m-cont').onclick = () => { closeModal(); C.loadGame(); enterMap(false); }; $('#m-new').onclick = () => { if (confirm('Start over? The old campaign will be erased.')) { C.clear(); closeModal(); chooseView(); } }; $('#m-back').onclick = () => { closeModal(); root.classList.remove('on'); }; } else chooseView(); }); },
         resume() { ensureMap(() => { if (C.loadGame()) { const back = window.CAMP52_BACK ? window.CAMP52_BACK() : null; enterMap(false, back); } else chooseView(); }); }
     };
     // coming back from a real-time battle (the page is reloaded after each one)
@@ -26460,6 +26599,7 @@ const OUTER = P([-5.4, 36, -6.2, 36.4, -7.4, 37.1, -8.9, 37, -8.9, 38.4, -9.4, 3
         animals = []; selectedEntities = []; try { relics.length = 0; } catch (x) { }
         units = units.filter(u => u.owner !== 'player' && u.owner !== 'bot_1'); buildings = buildings.filter(b => b.owner !== 'player' && b.owner !== 'bot_1');
         ['player', 'bot_1'].forEach(o => { const F = factions[o]; if (F) { Object.keys(F.resources).forEach(k => F.resources[k] = 0); } });
+        try { window.CAMPTIER61 && CAMPTIER61(S, 'player', S.civ); window.CAMPTIER61 && CAMPTIER61(S, 'bot_1', foeCiv); } catch (x) { console.warn('tier61', x); }
         const cx = MAP_WIDTH / 2, cy = MAP_HEIGHT / 2, gap = Math.min(MAP_WIDTH * .26, 940);
         resourcesList = resourcesList.filter(r => r.type === 'wood' && !(Math.abs(r.x - cx) < gap + 700 && Math.abs(r.y - cy) < 1250 && ((r.x * 7 + r.y * 13) % 10) < 8));
         try { terrain52(pr.map || 'river', !!e.siege, cx, cy, gap); } catch (x) { console.warn('terrain52', x); } try { window.RELAX60 && RELAX60(); } catch (x) { }
@@ -26494,24 +26634,30 @@ const OUTER = P([-5.4, 36, -6.2, 36.4, -7.4, 37.1, -8.9, 37, -8.9, 38.4, -9.4, 3
 
     // ---- division cards along the bottom (like Total War) and the banners above the blocks
     const cards = document.createElement('div'); cards.id = 'dv52'; document.body.appendChild(cards);
-    const cst = document.createElement('style'); cst.textContent = `#dv52{position:fixed;left:50%;bottom:274px;transform:translateX(-50%);z-index:38;display:none;gap:6px;max-width:92vw;flex-wrap:wrap;justify-content:center;pointer-events:none}
-#dv52.on{display:flex}#dv52 .cd{pointer-events:auto;cursor:pointer;width:64px;padding:4px 3px 5px;background:linear-gradient(180deg,rgba(46,32,16,.92),rgba(20,13,6,.92));border:1px solid #8a6528;border-radius:4px;text-align:center;color:#f1e2bd;font:700 10px/1.15 'IM Fell English',Georgia,serif;position:relative}
-#dv52 .cd:hover{border-color:#ffe08a}#dv52 .cd.sel{border-color:#ffe08a;box-shadow:0 0 0 1px #ffe08a,0 0 10px rgba(255,224,138,.5)}#dv52 .cd.dead{opacity:.35;pointer-events:none}
-#dv52 .cd .ic{font-size:22px;line-height:26px}#dv52 .cd .hp{height:4px;background:#3b2a14;margin-top:3px;border-radius:2px;overflow:hidden}#dv52 .cd .hp i{display:block;height:100%;background:linear-gradient(90deg,#a8321f,#e6b84a,#4fae4f)}`;
+    const cst = document.createElement('style'); cst.textContent = `#dv52{position:fixed;left:420px;top:640px;width:780px;height:250px;z-index:38;display:none;flex-wrap:wrap;align-content:flex-start;gap:6px;padding:7px 8px;overflow-y:auto;box-sizing:border-box;background:linear-gradient(180deg,rgba(40,28,14,.97),rgba(18,12,6,.97));border:1px solid #8a6528;border-radius:6px;box-shadow:0 0 0 2px #0e0905,0 0 0 3px rgba(122,87,25,.7)}
+#dv52.on{display:flex}#dv52 .cd{cursor:pointer;width:80px;height:112px;padding:2px 2px 3px;background:linear-gradient(180deg,#3b2a14,#1d1409);border:1px solid #8a6528;border-radius:4px;text-align:center;color:#f1e2bd;font:700 10px/1.15 'IM Fell English',Georgia,serif;position:relative;box-sizing:border-box;flex:none}
+#dv52 .cd:hover{border-color:#ffe08a}#dv52 .cd.sel{border-color:#ffe08a;box-shadow:0 0 0 1px #ffe08a,0 0 10px rgba(255,224,138,.55)}#dv52 .cd.dead{opacity:.35;pointer-events:none;filter:grayscale(1)}
+#dv52 .cd .ic{height:62px;margin-bottom:1px;border-radius:3px;background:radial-gradient(ellipse at 50% 90%,rgba(130,160,90,.5),rgba(28,22,10,.95) 72%);overflow:hidden;position:relative}#dv52 .cd .ic canvas{width:100%;height:100%;display:block}#dv52 .cd .ic em{display:block;font-style:normal;font-size:26px;line-height:62px}
+#dv52 .cd .ty{position:absolute;left:2px;top:2px;font-size:11px;line-height:11px;text-shadow:0 0 3px #000}
+#dv52 .cd .nm{display:block;font-size:9.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#dv52 .cd .n{display:block;color:#ffe08a;font-size:10px}
+#dv52 .cd .hp{height:4px;background:#3b2a14;margin-top:2px;border-radius:2px;overflow:hidden}#dv52 .cd .hp i{display:block;height:100%;background:linear-gradient(90deg,#a8321f,#e6b84a,#4fae4f)}`;
     document.head.appendChild(cst);
     const GL = { inf: '🗡️', rng: '🏹', cav: '🐎', siege: '🪵' };
     const UNAME = t => { try { return (UNIT_DEFS[t].name || t); } catch (x) { return t; } };
     function mine() { return Object.values(DIV).filter(d => d.owner === 'player'); }
+    function placeCards() { try { const t = document.getElementById('command-title'), pn = t && t.closest('.vellum-inset'); if (!pn) return; const r = pn.getBoundingClientRect(); if (r.width < 200) return; cards.style.left = r.left + 'px'; cards.style.top = r.top + 'px'; cards.style.width = r.width + 'px'; cards.style.height = r.height + 'px'; } catch (x) { } }
+    window.addEventListener('resize', () => placeCards());
     function buildCards() {
-        cards.innerHTML = mine().map(d => `<div class="cd" data-d="${d.id}"><div class="ic">${GL[d.cls]}</div>${UNAME(d.t).slice(0, 11)}<br><span class="n">${d.men0}</span><div class="hp"><i style="width:100%"></i></div></div>`).join(''); cards.classList.add('on');
+        cards.innerHTML = mine().map(d => `<div class="cd" data-d="${d.id}"><div class="ic"><canvas width="168" height="148"></canvas><em style="display:none">${GL[d.cls]}</em><span class="ty">${GL[d.cls]}</span></div><span class="nm">${(window.UNITNAME30 ? UNITNAME30('player', d.t) : UNAME(d.t))}</span><span class="n">${d.men0}</span><div class="hp"><i style="width:100%"></i></div></div>`).join(''); cards.classList.add('on'); placeCards(); cards.querySelectorAll('.cd').forEach(el => el._tries = 0);
         cards.querySelectorAll('.cd').forEach(el => { el.onclick = ev => selDiv(el.dataset.d, ev.shiftKey); el.ondblclick = () => { const m = aliveOf(el.dataset.d); if (m.length) centerCameraOn(m[0].x, m[0].y); }; });
     }
     const aliveOf = id => { const d = DIV[id]; if (!d) return []; return units.filter(u => u.div52 === id && u.hp > 0); };
     function selDiv(id, add) { const m = aliveOf(id); if (!m.length) return; selectedEntities = add ? selectedEntities.concat(m.filter(u => !selectedEntities.includes(u))) : m; try { updateSelectionUI(); SoundEngine.playSFX('select_unit'); } catch (x) { } }
     function refreshCards() {
+        placeCards();
         const cnt = {}; units.forEach(u => { if (u.div52 && u.hp > 0) cnt[u.div52] = (cnt[u.div52] || 0) + 1; });
         const sel = new Set(selectedEntities.map(u => u.div52).filter(Boolean));
-        cards.querySelectorAll('.cd').forEach(el => { const d = DIV[el.dataset.d], n = cnt[d.id] || 0; el.querySelector('.n').textContent = n + ' / ' + d.men0; el.querySelector('.hp i').style.width = Math.round(100 * n / d.men0) + '%'; el.classList.toggle('dead', !n); el.classList.toggle('sel', sel.has(d.id)); });
+        cards.querySelectorAll('.cd').forEach(el => { const d = DIV[el.dataset.d], n = cnt[d.id] || 0; if (!el._art) { const m = aliveOf(d.id)[0] || units.find(u => u.div52 === d.id); const cv = el.querySelector('canvas'); if (m && window.SPR55 && SPR55.portrait && SPR55.portrait(m, cv)) el._art = 1; else if (++el._tries > 1500) { cv.style.display = 'none'; el.querySelector('em').style.display = 'block'; el._art = 1; } } el.querySelector('.n').textContent = n + ' / ' + d.men0; el.querySelector('.hp i').style.width = Math.round(100 * n / d.men0) + '%'; el.classList.toggle('dead', !n); el.classList.toggle('sel', sel.has(d.id)); });
     }
     // clicking any soldier selects the whole division
     function expandSelection() {
@@ -27868,6 +28014,18 @@ window.SPR56_BP={"armenians":1,"athenians":1,"aztecs":1,"bengalis":1,"berbers":1
         tavern: 'b_tavern', outpost: 'b_outpost', trade_post: 'b_trade_post', wonder: 'b_wonder', farm: 'b_farm' };
     // 0.4.10: every building has four looks: 0 = straight, 1 = straight and mirrored, 2 = diagonal, 3 = diagonal and mirrored (b.rot; old saves only know b.flip)
     function brot(b) { if (b.rot !== undefined && b.rot !== null) return b.rot & 3; return b.flip ? 3 : 0; }
+    // 0.4.12: a unit portrait (front-facing stand frame) painted onto a canvas, used by the battle cards
+    S.portrait = function (u, cv) {
+        try {
+            const key = keyFor(u); if (!key) return false; const set = getSet(key); if (!set || !set.ready) return false;
+            const f = factions[u.owner] || {}; const im = tinted(set, f.color || '#3b82f6'); if (!im) return false;
+            const A = set.meta.anims, row = A.stand && A.stand[0], idx = Array.isArray(row) ? row[0] : (row || 0), fr = set.meta.fr[idx]; if (!fr) return false;
+            const g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height);
+            const sc = Math.min((cv.width - 6) / fr[2], (cv.height - 6) / fr[3], 2.6);
+            const w = fr[2] * sc, h = fr[3] * sc; g.imageSmoothingQuality = 'high';
+            g.drawImage(im, fr[0], fr[1], fr[2], fr[3], (cv.width - w) / 2, cv.height - h - 3, w, h); return true;
+        } catch (e) { return false; }
+    };
     S.brot = brot;
     function bbase(b) { const f = factions[b.owner]; if (!f || PRE[f.civ] === undefined) return null; if (PACKS[f.civ]) { S.need(f.civ); if (!loaded[f.civ]) return null; } const k = BMAP[b.type]; if (!k) return null; return { k, pre: PRE[f.civ] }; }
     function bview(b) {
@@ -28323,6 +28481,41 @@ window.SPR56_BP={"armenians":1,"athenians":1,"aztecs":1,"bengalis":1,"berbers":1
     };
     const _ss = startSkirmishBattle;
     startSkirmishBattle = function () { const r = _ss.apply(this, arguments); try { RELAX60(); } catch (e) { } return r; };
+})();
+
+</script>
+<script>
+// =====================================================================
+// 0.4.12 — Grand campaign: every barracks level upgrades your infantry/cavalry lines
+//   barracks lvl 1: base troops + crossbow/scouts (as before)
+//   barracks lvl 2: Man-at-Arms, Long Swordsman, Pikeman, Light Cavalry, Elite Skirmisher + basic armour/weapon techs
+//   barracks lvl 3: Two-Handed Swordsman, Champion, Halberdier, Hussar, Cavalier, heavy camel/cav-archer + better armour/weapons
+//   (the same rule applies to the enemy, based on their best barracks)
+// =====================================================================
+(function () {
+    'use strict';
+    const T = {
+        2: ['man_at_arms', 'long_swordsman', 'pikeman', 'light_cavalry', 'elite_skirmisher', 'forging', 'scale_mail', 'fletching', 'padded_archer'],
+        3: ['two_handed_swordsman', 'champion', 'halberdier', 'hussar', 'cavalier', 'heavy_camel', 'heavy_cavalry_archer', 'iron_casting', 'chain_mail', 'bodkin_arrow', 'leather_archer', 'bloodlines']
+    };
+    window.CAMPTIER61 = function (S, owner, civ) {
+        const F = factions[owner]; if (!F) return 0; F.upgrades = F.upgrades || {};
+        let lv = 0; const C = window.CAMP52;
+        Object.keys(S.prov).forEach(id => { const p = S.prov[id]; if (p.owner === civ) lv = Math.max(lv, p.b.barracks || 0); });
+        const n = lv >= 3 ? 3 : lv >= 2 ? 2 : 0;
+        for (let t = 2; t <= n; t++) T[t].forEach(k => { if (!RESEARCH_DEFS[k]) return; const d = RESEARCH_DEFS[k]; if (d.hidden || (d.civReq && d.civReq !== civ)) return; try { if (typeof civNoTech17 === 'function' && civNoTech17(civ, k)) return; } catch (e) { } if (d.req && !F.upgrades[d.req]) return; F.upgrades[k] = true; });
+        F.campTier61 = lv; return lv;
+    };
+    const NAMES = { 2: { militia: 'Long Swordsman', spearman: 'Pikeman', scout: 'Light Cavalry', skirmisher: 'Elite Skirmisher' },
+        3: { militia: 'Champion', spearman: 'Halberdier', scout: 'Hussar', skirmisher: 'Elite Skirmisher', knight: 'Cavalier', camel_rider: 'Heavy Camel Rider', cavalry_archer: 'Heavy Cavalry Archer' } };
+    window.CAMPUNAME61 = function (t, civ) {
+        const C = window.CAMP52, S = C && C.S; let lv = 0;
+        if (S) Object.keys(S.prov).forEach(id => { const p = S.prov[id]; if (p.owner === civ) lv = Math.max(lv, p.b.barracks || 0); });
+        const n = lv >= 3 ? 3 : lv >= 2 ? 2 : 0; const nm = n && NAMES[n] && NAMES[n][t];
+        return nm || ((UNIT_DEFS[t] && UNIT_DEFS[t].name) || t);
+    };
+    // describe it in the province panel
+    window.CAMPTIERTEXT61 = lv => lv >= 3 ? 'Level 3: Two-Handed Swordsmen, Champions, Halberdiers, Hussars, Cavaliers and heavy armour.' : lv >= 2 ? 'Level 2: Men-at-Arms, Long Swordsmen, Pikemen, Light Cavalry and better armour. Level 3 gives Champions.' : 'Level 1: basic troops. Level 2 upgrades them to Men-at-Arms and Pikemen.';
 })();
 
 </script>

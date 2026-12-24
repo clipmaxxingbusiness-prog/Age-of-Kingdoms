@@ -36,6 +36,8 @@
 #camp52 #mw52{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
 #camp52 #mw52 canvas{position:absolute;left:0;top:0;pointer-events:none}
 #camp52 #mk52{position:absolute;left:0;top:0;width:100%;height:100%}
+#camp52 .nm52{position:absolute;white-space:nowrap;transform-origin:0 0;transform:translate(calc(var(--ms,1) * -50%),calc(var(--ms,1) * 15px)) scale(var(--ms,1));font:400 11px 'IM Fell English SC',Georgia,serif;letter-spacing:1.2px;color:rgba(46,28,8,.92);text-shadow:0 0 3px rgba(250,240,205,.8),0 0 1px rgba(250,240,205,.9);pointer-events:none}
+#camp52 .nm52.sel{color:#5a0e08}
 #camp52 .ct52{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;transform:scale(var(--ms,1));pointer-events:none;filter:drop-shadow(0 2px 2px rgba(0,0,0,.7))}
 #camp52 .ar52{position:absolute;width:46px;height:34px;margin:-30px 0 0 -4px;transform-origin:4px 30px;transform:scale(var(--ms,1));cursor:pointer;filter:drop-shadow(0 3px 3px rgba(0,0,0,.75))}
 #camp52 .ar52:hover{filter:drop-shadow(0 0 5px #ffe08a)}
@@ -88,7 +90,7 @@
 <div class="panel" id="pl52"></div><div class="panel" id="pr52"></div><div class="hint52" id="hint52"></div><div class="tt52" id="tt52"></div><div class="md52" id="md52"></div>`;
     document.body.appendChild(root);
     const v52 = $('#v52'), mw = $('#mw52'), cT = $('#cT52'), cO = $('#cO52'), cH = $('#cH52'), mk = $('#mk52'), md = $('#md52'), tt = $('#tt52');
-    let S = null, sel = null, armySel = new Set(), cam = { x: 0, y: 0, k: 1 }, painted = false, ready = false;
+    let S = null, sel = null, armySel = new Set(), cam = { x: 0, y: 0, k: 1 }, painted = false, paintedCamp = null, ready = false;
     const W = M.W, H = M.H;
     const Q = M.Q || 1; [cT, cO, cH].forEach(c => { c.width = W * Q; c.height = H * Q; c.style.width = W + 'px'; c.style.height = H + 'px'; });
     mw.style.width = W + 'px'; mw.style.height = H + 'px';
@@ -99,7 +101,7 @@
     function setHint() { const h = $('#hint52'); if (!S) return; h.textContent = sel && S.prov[sel].army && S.prov[sel].army.civ === S.civ ? 'Right-click a neighbouring province to march there  ·  or use the buttons in the army panel' : 'Click a province to see it  ·  drag to move the map  ·  wheel to zoom'; }
 
     // ------------------------------------------------------------------ painting the overlay (owners, borders, names)
-    const NAMEFONT = '600 10.5px "IM Fell English SC", Georgia, serif';
+    const NAMEFONT = '400 10px "IM Fell English SC", Georgia, serif';
     function drawOverlay() {
         if (!S) return; const hw = M.hw, hh = M.hh, id = M.id, o = cO.getContext('2d');
         const im = new ImageData(hw, hh), D = im.data, ids = C.IDS;
@@ -109,18 +111,20 @@
         const put = (x, y, r, g, b, a) => { const k = (y * hw + x) * 4; D[k] = r; D[k + 1] = g; D[k + 2] = b; D[k + 3] = a; };
         for (let y = 0; y < hh; y++) for (let x = 0; x < hw; x++) {
             const a = id[y * hw + x]; if (a >= 254) continue;
-            const c = colOf[a]; let edge = 0, foe = 0;
-            const nb = [x > 0 ? id[y * hw + x - 1] : 255, x < hw - 1 ? id[y * hw + x + 1] : 255, y > 0 ? id[(y - 1) * hw + x] : 255, y < hh - 1 ? id[(y + 1) * hw + x] : 255];
-            for (const n of nb) if (n !== a) { if (n >= 254) edge = Math.max(edge, 2); else if (own[n] !== own[a]) edge = Math.max(edge, 3); else edge = Math.max(edge, 1); }
-            if (edge === 3) put(x, y, c[0] * .75, c[1] * .75, c[2] * .75, 235);
-            else if (edge === 2) put(x, y, c[0] * .55, c[1] * .55, c[2] * .55, 200);
-            else if (edge === 1) put(x, y, 40, 28, 14, 105);
-            else if (a === selIdx) put(x, y, 255, 244, 190, 64); else put(x, y, c[0], c[1], c[2], own[a] === '-' ? 30 : 92);
+            const c = colOf[a];
+            if (a === selIdx) put(x, y, 255, 244, 190, 64); else put(x, y, c[0], c[1], c[2], own[a] === '-' ? 30 : 92);
         }
         o.setTransform(1, 0, 0, 1, 0, 0); o.clearRect(0, 0, W * Q, H * Q); o.setTransform(Q, 0, 0, Q, 0, 0); { const oc = document.createElement('canvas'); oc.width = hw; oc.height = hh; oc.getContext('2d').putImageData(im, 0, 0); o.imageSmoothingEnabled = true; o.imageSmoothingQuality = 'high'; o.drawImage(oc, 0, 0, W, H); }
-        // names
-        o.textAlign = 'center'; o.textBaseline = 'middle'; o.font = NAMEFONT; o.lineJoin = 'round';
-        ids.forEach((pid, i) => { const b = M.bb[i]; if (!b || !b.n) return; const r = C.BYID[pid], t = r.name.toUpperCase(); o.letterSpacing = '1.5px'; const x = M.seeds[i].x, y = M.seeds[i].y + 17; o.strokeStyle = 'rgba(250,240,205,.8)'; o.lineWidth = 3; o.strokeText(t, x, y); o.fillStyle = pid === sel ? '#5a0e08' : '#2e1c08'; o.fillText(t, x, y); });
+        // borders: smooth vector lines (crisp at any zoom)
+        try {
+            const B = M.buildBorders(); o.lineJoin = 'round'; o.lineCap = 'round';
+            const trace = pts => { o.beginPath(); pts.forEach((p, i) => i ? o.lineTo(p[0], p[1]) : o.moveTo(p[0], p[1])); };
+            const kindOf = b => { if (b.b === 254 || b.a === 254) return 'out'; return own[b.a] !== own[b.b] ? 'foe' : 'in'; };
+            B.forEach(b => { const k = kindOf(b); if (k !== 'in') return; trace(b.pts); o.strokeStyle = 'rgba(50,34,16,.42)'; o.lineWidth = 1; o.setLineDash([3.5, 3]); o.stroke(); });
+            o.setLineDash([]);
+            B.forEach(b => { const k = kindOf(b); if (k !== 'out') return; const pi = b.a === 254 ? b.b : b.a, c = colOf[pi] || [90, 80, 60]; trace(b.pts); o.strokeStyle = `rgba(${c[0] * .5 | 0},${c[1] * .5 | 0},${c[2] * .5 | 0},.55)`; o.lineWidth = 1.5; o.stroke(); });
+            B.forEach(b => { const k = kindOf(b); if (k !== 'foe') return; const ca = colOf[b.a], cb = colOf[b.b]; trace(b.pts); o.strokeStyle = 'rgba(36,22,10,.82)'; o.lineWidth = 2.6; o.stroke(); trace(b.pts); o.strokeStyle = `rgba(${(ca[0] + cb[0]) / 2 | 0},${(ca[1] + cb[1]) / 2 | 0},${(ca[2] + cb[2]) / 2 | 0},.9)`; o.lineWidth = 1.1; o.stroke(); });
+        } catch (e) { console.warn('borders54', e); }
         drawMarkers();
     }
     function cityIcon(tier, lvl, own, capital) {
@@ -129,7 +133,7 @@
     }
     function drawMarkers() {
         if (!S) return; let h = ''; const caps = {}; Object.keys(S.fac).forEach(c => { const own = C.owned(c); let best = null; own.forEach(i => { if (!best || C.BYID[i].tier > C.BYID[best].tier) best = i; }); if (best) caps[best] = 1; });
-        C.IDS.forEach((pid, i) => { const p = S.prov[pid], s = M.seeds[i], r = C.BYID[pid]; h += `<div class="ct52" style="left:${s.x}px;top:${s.y}px">${cityIcon(r.tier, p.lvl, p.owner, caps[pid])}</div>`;
+        C.IDS.forEach((pid, i) => { const p = S.prov[pid], s = M.seeds[i], r = C.BYID[pid]; if (M.bb[i] && M.bb[i].n) h += `<div class="nm52${pid === sel ? ' sel' : ''}" style="left:${s.x}px;top:${s.y}px">${esc(r.name.toUpperCase())}</div>`; h += `<div class="ct52" style="left:${s.x}px;top:${s.y}px">${cityIcon(r.tier, p.lvl, p.owner, caps[pid])}</div>`;
             const a = p.army; if (a && a.sq.length) { const mine = a.civ === S.civ, go = mine && a.sq.some(q => !q.mv); h += `<div class="ar52 ${go ? 'go' : ''}" data-p="${pid}" style="left:${s.x}px;top:${s.y}px"><div class="fl">${a.civ === 'rebels' ? rebelFlag() : cflag(a.civ) || ''}</div><div class="n">${a.sq.length}</div></div>`; } });
         mk.innerHTML = h;
     }
@@ -139,14 +143,15 @@
         const hw = M.hw, id = M.id, w = b.x1 - b.x0 + 1, h = b.y1 - b.y0 + 1, im = new ImageData(w, h), D = im.data;
         const c = kind === 'go' ? [255, 90, 60] : kind === 'ok' ? [120, 230, 120] : [255, 240, 170];
         for (let y = b.y0; y <= b.y1; y++) for (let x = b.x0; x <= b.x1; x++) { if (id[y * hw + x] !== i) continue; { const k = ((y - b.y0) * w + (x - b.x0)) * 4; D[k] = c[0]; D[k + 1] = c[1]; D[k + 2] = c[2]; D[k + 3] = 70; } }
-        const t = document.createElement('canvas'); t.width = w; t.height = h; t.getContext('2d').putImageData(im, 0, 0); o.drawImage(t, b.x0 * 2, b.y0 * 2, w * 2, h * 2);
+        const t = document.createElement('canvas'); t.width = w; t.height = h; t.getContext('2d').putImageData(im, 0, 0); o.imageSmoothingQuality = 'high'; o.drawImage(t, b.x0 * 2, b.y0 * 2, w * 2, h * 2);
+        try { const A = C.IDS.indexOf(pid); o.lineJoin = 'round'; o.lineCap = 'round'; M.buildBorders().forEach(bd => { if (bd.a !== A && bd.b !== A) return; o.beginPath(); bd.pts.forEach((p, q) => q ? o.lineTo(p[0], p[1]) : o.moveTo(p[0], p[1])); o.strokeStyle = `rgba(${c[0]},${c[1]},${c[2]},.95)`; o.lineWidth = 3; o.stroke(); o.strokeStyle = 'rgba(30,18,6,.55)'; o.lineWidth = 1; o.stroke(); }); } catch (e) { }
     }
 
     // ------------------------------------------------------------------ camera
-    function applyCam() { mw.style.setProperty('--ms', Math.max(.5, Math.min(1.05, 1 / Math.pow(cam.k, .85))).toFixed(3)); mw.style.transform = `translate(${cam.x}px,${cam.y}px) scale(${cam.k})`; }
-    function fit() { const vw = v52.clientWidth, vh = v52.clientHeight; cam.k = Math.max(vw / W, vh / H); cam.k = Math.min(Math.max(cam.k, .35), 2); cam.x = (vw - W * cam.k) / 2; cam.y = (vh - H * cam.k) / 2; applyCam(); }
-    function clampCam() { const vw = v52.clientWidth, vh = v52.clientHeight, mwid = W * cam.k, mh = H * cam.k; cam.x = mwid <= vw ? (vw - mwid) / 2 : Math.min(40, Math.max(vw - mwid - 40, cam.x)); cam.y = mh <= vh ? (vh - mh) / 2 : Math.min(40, Math.max(vh - mh - 40, cam.y)); }
-    function centerOn(pid) { const i = C.IDS.indexOf(pid), s = M.seeds[i], vw = v52.clientWidth, vh = v52.clientHeight; cam.k = Math.max(cam.k, Math.max(vw / W, vh / H) * 1.25); cam.x = vw / 2 - s.x * cam.k; cam.y = vh / 2 - s.y * cam.k; clampCam(); applyCam(); }
+    function applyCam() { mw.style.setProperty('--ms', Math.max(.12, Math.min(1.05, 1.15 / Math.pow(cam.k, .9))).toFixed(3)); mw.style.transform = `translate(${cam.x}px,${cam.y}px) scale(${cam.k})`; }
+    function fit() { const vw = v52.clientWidth, vh = v52.clientHeight; cam.k = Math.max(vw / W, vh / H); cam.k = Math.min(Math.max(cam.k, .35), 6); cam.x = (vw - W * cam.k) / 2; cam.y = (vh - H * cam.k) / 2; applyCam(); }
+    function clampCam() { const vw = v52.clientWidth, vh = v52.clientHeight, mwid = W * cam.k, mh = H * cam.k; cam.x = mwid <= vw ? (vw - mwid) / 2 : Math.min(0, Math.max(vw - mwid, cam.x)); cam.y = mh <= vh ? (vh - mh) / 2 : Math.min(0, Math.max(vh - mh, cam.y)); }
+    function centerOn(pid) { const i = C.IDS.indexOf(pid), s = M.seeds[i], vw = v52.clientWidth, vh = v52.clientHeight; cam.k = Math.max(cam.k, Math.max(vw / W, vh / H) * 2.1); cam.x = vw / 2 - s.x * cam.k; cam.y = vh / 2 - s.y * cam.k; clampCam(); applyCam(); }
     const toMap = (cx, cy) => { const r = v52.getBoundingClientRect(); return [(cx - r.left - cam.x) / cam.k, (cy - r.top - cam.y) / cam.k]; };
     const provAt = (mx, my) => { const x = Math.floor(mx / 2), y = Math.floor(my / 2); if (x < 0 || y < 0 || x >= M.hw || y >= M.hh) return null; const a = M.id[y * M.hw + x]; return a < 254 ? C.IDS[a] : null; };
     let drag = null, moved = 0;
@@ -156,7 +161,7 @@
         hover(e);
     });
     v52.addEventListener('pointerup', e => { const was = drag; drag = null; v52.classList.remove('drag'); if (was && !moved) { const [mx, my] = toMap(e.clientX, e.clientY); const arm = e.target.closest && e.target.closest('.ar52'); const pid = arm ? arm.dataset.p : provAt(mx, my); if (pid) select(pid); else select(null); } });
-    v52.addEventListener('wheel', e => { e.preventDefault(); const r = v52.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top, k0 = cam.k, k1 = Math.min(2.6, Math.max(Math.max(r.width / W, r.height / H) * .92, k0 * (e.deltaY < 0 ? 1.15 : 1 / 1.15))); cam.x = mx - (mx - cam.x) * k1 / k0; cam.y = my - (my - cam.y) * k1 / k0; cam.k = k1; clampCam(); applyCam(); }, { passive: false });
+    v52.addEventListener('wheel', e => { e.preventDefault(); const r = v52.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top, k0 = cam.k, k1 = Math.min(6, Math.max(Math.max(r.width / W, r.height / H), k0 * (e.deltaY < 0 ? 1.18 : 1 / 1.18))); cam.x = mx - (mx - cam.x) * k1 / k0; cam.y = my - (my - cam.y) * k1 / k0; cam.k = k1; clampCam(); applyCam(); }, { passive: false });
     v52.addEventListener('contextmenu', e => { e.preventDefault(); if (!S || !sel) return; const [mx, my] = toMap(e.clientX, e.clientY), pid = provAt(mx, my); if (pid && pid !== sel) tryMove(sel, pid); });
     addEventListener('resize', () => { if (root.classList.contains('on') && ready) { clampCam(); applyCam(); } });
     let lastHover = null;
@@ -196,9 +201,9 @@
             [['farm', 'Farms', '+22% income'], ['market', 'Market', '+28% income'], ['barracks', 'Barracks', 'better troops'], ['walls', 'Walls', 'defence in siege']].forEach(([k, n, d]) => { const lv = p.b[k], cost = C.buildCost(sel, k); h += `<div class="row52"><div><b>${n}</b> <span class="lv">${'■'.repeat(lv)}<span style="opacity:.25">${'■'.repeat(3 - lv)}</span></span><br><small>${d}</small></div><span class="sp"></span>${cost == null ? '<small>' + (lv >= 3 ? 'finest' : 'upgrade town') + '</small>' : `<span class="btn52 sm ${S.fac[S.civ].gold < cost ? 'dis' : ''}" data-b="${k}">${cost}</span>`}</div>`; });
             const uc = C.upgradeCost(sel); h += `<div class="row52"><div><b>Settlement</b><br><small>more income, bigger buildings</small></div><span class="sp"></span>${uc == null ? '<small>greatest</small>' : `<span class="btn52 sm ${S.fac[S.civ].gold < uc ? 'dis' : ''}" data-u="1">${uc}</span>`}</div>`;
             h += `<h3>Raise a division</h3>`;
-            C.roster(S.civ, S.year, p.b.barracks).forEach(t => { const c = C.price(t); h += `<div class="row52 hit ${S.fac[S.civ].gold < c ? 'mv' : ''}" data-r="${t}">${unitIcon(t)}<div><b>${esc(uname(t))}</b><br><small>${C.fullMen(t)} men</small></div><span class="sp"></span><b style="color:#ffe08a">${c}</b></div>`; });
-            if (p.b.barracks < 3) h += `<small>Barracks level ${p.b.barracks}: more kinds of troops open at levels 2 and 3.</small>`;
-        } else if (a) { h += `<h3>Garrison</h3>`; a.sq.slice(0, 10).forEach(q => { h += `<div class="row52">${unitIcon(q.t)}<div>${esc(uname(q.t))}<br><small>${C.men(q)} men</small></div><span class="sp"></span><span class="lv">${stars(q.xp || 0)}</span></div>`; }); if (a.sq.length > 10) h += `<small>…and ${a.sq.length - 10} more</small>`; }
+            C.roster(S.civ, S.year, p.b.barracks).forEach(t => { const c = C.price(t); h += `<div class="row52 hit ${S.fac[S.civ].gold < c ? 'mv' : ''}" data-r="${t}">${unitIcon(t)}<div><b>${esc(window.CAMPUNAME61 ? CAMPUNAME61(t, S.civ) : uname(t))}</b><br><small>${C.fullMen(t)} men</small></div><span class="sp"></span><b style="color:#ffe08a">${c}</b></div>`; });
+            h += `<small>Barracks ${window.CAMPTIERTEXT61 ? CAMPTIERTEXT61(p.b.barracks) : 'level ' + p.b.barracks} (the best barracks in your realm sets your army's grade).</small>`;
+        } else if (a) { h += `<h3>Garrison</h3>`; a.sq.slice(0, 10).forEach(q => { h += `<div class="row52">${unitIcon(q.t)}<div>${esc(window.CAMPUNAME61 ? CAMPUNAME61(q.t, a.civ) : uname(q.t))}<br><small>${C.men(q)} men</small></div><span class="sp"></span><span class="lv">${stars(q.xp || 0)}</span></div>`; }); if (a.sq.length > 10) h += `<small>…and ${a.sq.length - 10} more</small>`; }
         el.innerHTML = h;
         el.querySelectorAll('[data-b]').forEach(b => b.onclick = () => { const r2 = C.build(S.civ, sel, b.dataset.b); if (r2 !== 'ok') toast(r2); refresh(); });
         const u = el.querySelector('[data-u]'); if (u) u.onclick = () => { const r2 = C.upgrade(S.civ, sel); if (r2 !== 'ok') toast(r2); refresh(); };
@@ -293,15 +298,15 @@
 
     // ------------------------------------------------------------------ starting a campaign
     function ensureMap(cb) {
-        if (painted) { cb(); return; } const bx = modal('<h1>Unrolling the map…</h1><p>The cartographers are at work.</p>'); root.classList.add('on');
-        setTimeout(() => { try { cT.getContext('2d').drawImage(M.paint(), 0, 0); painted = true; } catch (e) { console.error('map52', e); } closeModal(); cb(); }, 60);
+        if (painted && paintedCamp === C.camp) { try { fit(); } catch (e) { } cb(); return; } painted = false; const bx = modal('<h1>Unrolling the map…</h1><p>The cartographers are at work.</p>'); root.classList.add('on');
+        setTimeout(() => { try { M.setView && M.setView(C.view); cT.getContext('2d').clearRect(0, 0, cT.width, cT.height); cT.getContext('2d').drawImage(M.paint(), 0, 0); painted = true; paintedCamp = C.camp; M.borders = null; try { cH.getContext('2d').clearRect(0, 0, cH.width, cH.height); } catch (e) { } } catch (e) { console.error('map52', e); } try { fit(); } catch (e) { } closeModal(); cb(); }, 60);
     }
     function chooseView() {
-        const civs = [...new Set(C.PR.map(r => r[5]).filter(c => c && c !== 'mongols'))].sort((a, b) => nm(a).localeCompare(nm(b)));
-        let pick = civs.includes('franks') ? 'franks' : civs[0], diff = 'normal', goal = 24;
+        const CF = C.cfg || {}; const civs = [...new Set(C.PR.map(r => r[5]).filter(c => c && (CF.mongolsPlayable || c !== 'mongols')))].sort((a, b) => nm(a).localeCompare(nm(b)));
+        let pick = civs.includes(CF.defaultCiv || 'franks') ? (CF.defaultCiv || 'franks') : civs[0], diff = 'normal', goal = 24;
         const draw = () => {
             const own = C.PR.filter(r => r[5] === pick), land = own.map(r => r[1]).join(', ');
-            modal(`<h1>The Grand Campaign</h1><p>The year is 1190, the Third Crusade. Choose a realm and conquer the old world, province by province. (The Mongols ride out of the steppe around 1219.)</p>
+            modal(`<h1>The Grand Campaign</h1><p>${CF.intro || 'The year is 1190, the Third Crusade. Choose a realm and conquer the old world, province by province. (The Mongols ride out of the steppe around 1219.)'}</p>
 <div class="grid52">${civs.map(c => `<div class="card52 ${c === pick ? 'sel' : ''}" data-c="${c}"><div class="fl">${cflag(c) || ''}</div>${esc(nm(c))}</div>`).join('')}</div>
 <p><b style="font-size:20px;color:#f0d78e">${esc(nm(pick))}</b> — ${own.length} province${own.length > 1 ? 's' : ''}: ${esc(land)}</p>
 <div style="margin:10px 0;display:flex;gap:18px;justify-content:center;flex-wrap:wrap"><label>Difficulty <select id="s-d"><option value="easy">Easy</option><option value="normal" selected>Normal</option><option value="hard">Hard</option></select></label><label>To win, hold <select id="s-g"><option value="16">16 provinces (short)</option><option value="24" selected>24 provinces</option><option value="34">34 provinces (long)</option></select></label></div>
@@ -313,15 +318,16 @@
         draw();
     }
     function enterMap(fresh, back) {
-        S = C.state(); sel = null; armySel.clear(); root.classList.add('on'); ready = true; document.body.classList.add('camp52on');
+        S = C.state(); try { if (S && !S.over && !C.owned(S.civ).length) { S.over = 'lose'; C.save(); } } catch (x) { } sel = null; armySel.clear(); root.classList.add('on'); ready = true; document.body.classList.add('camp52on');
         fit(); const mine = C.owned(S.civ); let cap = mine[0]; mine.forEach(i => { if (C.BYID[i].tier > C.BYID[cap].tier) cap = i; }); centerOn(cap); refresh(); setHint();
         if (S.pending && !S.queue) { S.pending = null; C.save(); }
         if (back) { report(back.report, back.e, () => { if (S.queue) resumeTurn(false); else refresh(); }); return; }
         if (S.queue) { if (S.pending) { const p = S.pending; battleModal(C.engagement(p.att.civ, p.att.from, p.id, p.att.sq.map(q => q.id)), true); } else setTimeout(() => resumeTurn(false), 50); }
-        else if (fresh) { modal(`<h1>${esc(nm(S.civ))}</h1><p>Year 1190. Your people hold ${mine.length} province${mine.length > 1 ? 's' : ''}. Raise divisions in a province, march them against a neighbour and win battles. Take ${S.goal} provinces to win the campaign.</p><p><small>Drag to move the map · wheel to zoom · click a province · right-click a neighbour to march there.</small></p><div style="margin-top:12px"><span class="btn52 red" id="m-ok">To the map</span></div>`); $('#m-ok').onclick = closeModal; }
+        else if (fresh) { modal(`<h1>${esc(nm(S.civ))}</h1><p>Year ${S.year}. Your people hold ${mine.length} province${mine.length > 1 ? 's' : ''}. Raise divisions in a province, march them against a neighbour and win battles. Take ${S.goal} provinces to win the campaign.</p><p><small>Drag to move the map · wheel to zoom · click a province · right-click a neighbour to march there.</small></p><div style="margin-top:12px"><span class="btn52 red" id="m-ok">To the map</span></div>`); $('#m-ok').onclick = closeModal; }
     }
     window.CAMP52UI = {
-        open() { ensureMap(() => { if (C.hasSave()) { const bx = modal(`<h1>The Grand Campaign</h1><p>You have a campaign in progress.</p><div style="margin-top:14px;display:flex;gap:10px;justify-content:center"><span class="btn52 red" id="m-cont">Continue</span><span class="btn52" id="m-new">New campaign</span><span class="btn52" id="m-back">Back</span></div>`); $('#m-cont').onclick = () => { closeModal(); C.loadGame(); enterMap(false); }; $('#m-new').onclick = () => { if (confirm('Start over? The old campaign will be erased.')) { C.clear(); closeModal(); chooseView(); } }; $('#m-back').onclick = () => { closeModal(); root.classList.remove('on'); }; } else chooseView(); }); },
+        open() { const CS = (C.camps || {}); const ids = Object.keys(CS); if (ids.length < 2) return this.open2(); const bx = modal(`<h1>The Grand Campaign</h1><p>Choose your theatre of war.</p><div style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:12px">${ids.map(i => `<div class="card52" data-k="${i}" style="width:250px;padding:14px"><b style="font-size:18px;color:#f0d78e">${CS[i].title}</b><br><small>${CS[i].blurb}</small>${C.hasSaveKey(CS[i].ls) ? '<br><small style="color:#9ad39a">Campaign in progress</small>' : ''}</div>`).join('')}</div><div style="margin-top:14px"><span class="btn52" id="m-back">Back</span></div>`, true); md.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { closeModal(); C.setCamp(b.dataset.k); this.open2(); }); $('#m-back').onclick = () => { closeModal(); root.classList.remove('on'); }; root.classList.add('on'); },
+        open2() { ensureMap(() => { if (C.hasSave()) { const bx = modal(`<h1>The Grand Campaign</h1><p>You have a campaign in progress.</p><div style="margin-top:14px;display:flex;gap:10px;justify-content:center"><span class="btn52 red" id="m-cont">Continue</span><span class="btn52" id="m-new">New campaign</span><span class="btn52" id="m-back">Back</span></div>`); $('#m-cont').onclick = () => { closeModal(); C.loadGame(); enterMap(false); }; $('#m-new').onclick = () => { if (confirm('Start over? The old campaign will be erased.')) { C.clear(); closeModal(); chooseView(); } }; $('#m-back').onclick = () => { closeModal(); root.classList.remove('on'); }; } else chooseView(); }); },
         resume() { ensureMap(() => { if (C.loadGame()) { const back = window.CAMP52_BACK ? window.CAMP52_BACK() : null; enterMap(false, back); } else chooseView(); }); }
     };
     // coming back from a real-time battle (the page is reloaded after each one)

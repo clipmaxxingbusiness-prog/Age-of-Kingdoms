@@ -117,6 +117,7 @@
         animals = []; selectedEntities = []; try { relics.length = 0; } catch (x) { }
         units = units.filter(u => u.owner !== 'player' && u.owner !== 'bot_1'); buildings = buildings.filter(b => b.owner !== 'player' && b.owner !== 'bot_1');
         ['player', 'bot_1'].forEach(o => { const F = factions[o]; if (F) { Object.keys(F.resources).forEach(k => F.resources[k] = 0); } });
+        try { window.CAMPTIER61 && CAMPTIER61(S, 'player', S.civ); window.CAMPTIER61 && CAMPTIER61(S, 'bot_1', foeCiv); } catch (x) { console.warn('tier61', x); }
         const cx = MAP_WIDTH / 2, cy = MAP_HEIGHT / 2, gap = Math.min(MAP_WIDTH * .26, 940);
         resourcesList = resourcesList.filter(r => r.type === 'wood' && !(Math.abs(r.x - cx) < gap + 700 && Math.abs(r.y - cy) < 1250 && ((r.x * 7 + r.y * 13) % 10) < 8));
         try { terrain52(pr.map || 'river', !!e.siege, cx, cy, gap); } catch (x) { console.warn('terrain52', x); } try { window.RELAX60 && RELAX60(); } catch (x) { }
@@ -151,24 +152,30 @@
 
     // ---- division cards along the bottom (like Total War) and the banners above the blocks
     const cards = document.createElement('div'); cards.id = 'dv52'; document.body.appendChild(cards);
-    const cst = document.createElement('style'); cst.textContent = `#dv52{position:fixed;left:50%;bottom:274px;transform:translateX(-50%);z-index:38;display:none;gap:6px;max-width:92vw;flex-wrap:wrap;justify-content:center;pointer-events:none}
-#dv52.on{display:flex}#dv52 .cd{pointer-events:auto;cursor:pointer;width:64px;padding:4px 3px 5px;background:linear-gradient(180deg,rgba(46,32,16,.92),rgba(20,13,6,.92));border:1px solid #8a6528;border-radius:4px;text-align:center;color:#f1e2bd;font:700 10px/1.15 'IM Fell English',Georgia,serif;position:relative}
-#dv52 .cd:hover{border-color:#ffe08a}#dv52 .cd.sel{border-color:#ffe08a;box-shadow:0 0 0 1px #ffe08a,0 0 10px rgba(255,224,138,.5)}#dv52 .cd.dead{opacity:.35;pointer-events:none}
-#dv52 .cd .ic{font-size:22px;line-height:26px}#dv52 .cd .hp{height:4px;background:#3b2a14;margin-top:3px;border-radius:2px;overflow:hidden}#dv52 .cd .hp i{display:block;height:100%;background:linear-gradient(90deg,#a8321f,#e6b84a,#4fae4f)}`;
+    const cst = document.createElement('style'); cst.textContent = `#dv52{position:fixed;left:420px;top:640px;width:780px;height:250px;z-index:38;display:none;flex-wrap:wrap;align-content:flex-start;gap:6px;padding:7px 8px;overflow-y:auto;box-sizing:border-box;background:linear-gradient(180deg,rgba(40,28,14,.97),rgba(18,12,6,.97));border:1px solid #8a6528;border-radius:6px;box-shadow:0 0 0 2px #0e0905,0 0 0 3px rgba(122,87,25,.7)}
+#dv52.on{display:flex}#dv52 .cd{cursor:pointer;width:80px;height:112px;padding:2px 2px 3px;background:linear-gradient(180deg,#3b2a14,#1d1409);border:1px solid #8a6528;border-radius:4px;text-align:center;color:#f1e2bd;font:700 10px/1.15 'IM Fell English',Georgia,serif;position:relative;box-sizing:border-box;flex:none}
+#dv52 .cd:hover{border-color:#ffe08a}#dv52 .cd.sel{border-color:#ffe08a;box-shadow:0 0 0 1px #ffe08a,0 0 10px rgba(255,224,138,.55)}#dv52 .cd.dead{opacity:.35;pointer-events:none;filter:grayscale(1)}
+#dv52 .cd .ic{height:62px;margin-bottom:1px;border-radius:3px;background:radial-gradient(ellipse at 50% 90%,rgba(130,160,90,.5),rgba(28,22,10,.95) 72%);overflow:hidden;position:relative}#dv52 .cd .ic canvas{width:100%;height:100%;display:block}#dv52 .cd .ic em{display:block;font-style:normal;font-size:26px;line-height:62px}
+#dv52 .cd .ty{position:absolute;left:2px;top:2px;font-size:11px;line-height:11px;text-shadow:0 0 3px #000}
+#dv52 .cd .nm{display:block;font-size:9.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#dv52 .cd .n{display:block;color:#ffe08a;font-size:10px}
+#dv52 .cd .hp{height:4px;background:#3b2a14;margin-top:2px;border-radius:2px;overflow:hidden}#dv52 .cd .hp i{display:block;height:100%;background:linear-gradient(90deg,#a8321f,#e6b84a,#4fae4f)}`;
     document.head.appendChild(cst);
     const GL = { inf: '🗡️', rng: '🏹', cav: '🐎', siege: '🪵' };
     const UNAME = t => { try { return (UNIT_DEFS[t].name || t); } catch (x) { return t; } };
     function mine() { return Object.values(DIV).filter(d => d.owner === 'player'); }
+    function placeCards() { try { const t = document.getElementById('command-title'), pn = t && t.closest('.vellum-inset'); if (!pn) return; const r = pn.getBoundingClientRect(); if (r.width < 200) return; cards.style.left = r.left + 'px'; cards.style.top = r.top + 'px'; cards.style.width = r.width + 'px'; cards.style.height = r.height + 'px'; } catch (x) { } }
+    window.addEventListener('resize', () => placeCards());
     function buildCards() {
-        cards.innerHTML = mine().map(d => `<div class="cd" data-d="${d.id}"><div class="ic">${GL[d.cls]}</div>${UNAME(d.t).slice(0, 11)}<br><span class="n">${d.men0}</span><div class="hp"><i style="width:100%"></i></div></div>`).join(''); cards.classList.add('on');
+        cards.innerHTML = mine().map(d => `<div class="cd" data-d="${d.id}"><div class="ic"><canvas width="168" height="148"></canvas><em style="display:none">${GL[d.cls]}</em><span class="ty">${GL[d.cls]}</span></div><span class="nm">${(window.UNITNAME30 ? UNITNAME30('player', d.t) : UNAME(d.t))}</span><span class="n">${d.men0}</span><div class="hp"><i style="width:100%"></i></div></div>`).join(''); cards.classList.add('on'); placeCards(); cards.querySelectorAll('.cd').forEach(el => el._tries = 0);
         cards.querySelectorAll('.cd').forEach(el => { el.onclick = ev => selDiv(el.dataset.d, ev.shiftKey); el.ondblclick = () => { const m = aliveOf(el.dataset.d); if (m.length) centerCameraOn(m[0].x, m[0].y); }; });
     }
     const aliveOf = id => { const d = DIV[id]; if (!d) return []; return units.filter(u => u.div52 === id && u.hp > 0); };
     function selDiv(id, add) { const m = aliveOf(id); if (!m.length) return; selectedEntities = add ? selectedEntities.concat(m.filter(u => !selectedEntities.includes(u))) : m; try { updateSelectionUI(); SoundEngine.playSFX('select_unit'); } catch (x) { } }
     function refreshCards() {
+        placeCards();
         const cnt = {}; units.forEach(u => { if (u.div52 && u.hp > 0) cnt[u.div52] = (cnt[u.div52] || 0) + 1; });
         const sel = new Set(selectedEntities.map(u => u.div52).filter(Boolean));
-        cards.querySelectorAll('.cd').forEach(el => { const d = DIV[el.dataset.d], n = cnt[d.id] || 0; el.querySelector('.n').textContent = n + ' / ' + d.men0; el.querySelector('.hp i').style.width = Math.round(100 * n / d.men0) + '%'; el.classList.toggle('dead', !n); el.classList.toggle('sel', sel.has(d.id)); });
+        cards.querySelectorAll('.cd').forEach(el => { const d = DIV[el.dataset.d], n = cnt[d.id] || 0; if (!el._art) { const m = aliveOf(d.id)[0] || units.find(u => u.div52 === d.id); const cv = el.querySelector('canvas'); if (m && window.SPR55 && SPR55.portrait && SPR55.portrait(m, cv)) el._art = 1; else if (++el._tries > 1500) { cv.style.display = 'none'; el.querySelector('em').style.display = 'block'; el._art = 1; } } el.querySelector('.n').textContent = n + ' / ' + d.men0; el.querySelector('.hp i').style.width = Math.round(100 * n / d.men0) + '%'; el.classList.toggle('dead', !n); el.classList.toggle('sel', sel.has(d.id)); });
     }
     // clicking any soldier selects the whole division
     function expandSelection() {

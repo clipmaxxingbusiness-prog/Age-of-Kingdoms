@@ -5,7 +5,7 @@
 (function () {
     'use strict';
     const C = window.CAMP52, G = window.__GEO52; if (!C || !G) return;
-    const L0 = -13, L1 = 62, LAT1 = 66.5, LAT0 = 26, W = 1360, H = 1064, KX = W / (L1 - L0), KY = H / (LAT1 - LAT0);
+    let L0 = -13, L1 = 62, LAT1 = 66.5, LAT0 = 26; const W = 1360, H = 1064; let KX = W / (L1 - L0), KY = H / (LAT1 - LAT0);
     const px = (lon, lat) => [(lon - L0) * KX, (LAT1 - lat) * KY];
     // ---- noise
     function hash(x, y, s) { let h = (Math.floor(x * 1000) * 374761393 + Math.floor(y * 1000) * 668265263 + s * 2147483647) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
@@ -21,7 +21,8 @@
     function path(ctx, pts) { ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); }
     const BIO = { grn: [112, 142, 72], nth: [80, 110, 68], med: [162, 150, 92], ste: [172, 162, 100], des: [208, 184, 132], sno: [168, 182, 176] };
 
-    const M = window.MAP52 = { W, H, KX, KY, px, Q: ((navigator.deviceMemory || 8) >= 8 && (navigator.hardwareConcurrency || 4) >= 6) ? 3 : 2, ready: false, seeds: [], idh: null, hw: W / 2, hh: H / 2 };
+    const M = window.MAP52 = { W, H, KX, KY, px, Q: ((navigator.deviceMemory || 8) >= 8 && (navigator.hardwareConcurrency || 4) >= 6) ? 3 : 2, ready: false, seeds: [], idh: null, hw: W / 2, hh: H / 2, view: null };
+    M.setView = v => { v = v || {}; L0 = v.L0 !== undefined ? v.L0 : -13; L1 = v.L1 !== undefined ? v.L1 : 62; LAT0 = v.LAT0 !== undefined ? v.LAT0 : 26; LAT1 = v.LAT1 !== undefined ? v.LAT1 : 66.5; KX = W / (L1 - L0); KY = H / (LAT1 - LAT0); M.KX = KX; M.KY = KY; M.view = v; M.ready = false; M.borders = null; M.terrain = null; };
     // ================================================================== smooth vector borders (0.3.2)
     // The province map is a half-resolution picture, so borders traced from its pixels look like stairs. Here the boundaries between
     // neighbouring provinces are chained into polylines and rounded off, so they can be stroked sharply at any zoom.
@@ -66,7 +67,7 @@
         // ---- seeds and the province map (half resolution)
         const seeds = C.PR.map(r => { const p = px(r[3], r[4]); return { id: r[0], x: p[0], y: p[1], look: r[7] }; }); M.seeds = seeds;
         const id = new Uint8Array(hw * hh).fill(255), bio = new Float32Array(hw * hh * 3), dist = new Float32Array(hw * hh);
-        const NS = seeds.length, RM = 108 * 108 / 4;     // in half-res units squared: (108px/2)^2
+        const NS = seeds.length, RM = (((M.view && M.view.rm) || 108) ** 2) / 4;     // in half-res units squared: (108px/2)^2
         const sx = seeds.map(s => s.x / 2), sy = seeds.map(s => s.y / 2), sc = seeds.map(s => BIO[s.look]);
         for (let y = 0; y < hh; y++) for (let x = 0; x < hw; x++) {
             const i = y * hw + x; if (!land[i]) continue;
@@ -95,7 +96,7 @@
         // ---- height: noise + mountain ranges
         const ht = new Float32Array(hw * hh);
         for (let y = 0; y < hh; y++) for (let x = 0; x < hw; x++) ht[y * hw + x] = fbm(x / 34, y / 34, 31, 5) * .62 + fbm(x / 90, y / 90, 41, 3) * .22;
-        G.MOUNTS.forEach(m => { const pts = []; for (let i = 0; i < m.p.length; i += 2) pts.push(px(m.p[i], m.p[i + 1])); for (let s = 0; s < pts.length - 1; s++) { const a = pts[s], b = pts[s + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(2, Math.floor(L / 6)); for (let q = 0; q <= n; q++) { const cx = (mix(a[0], b[0], q / n)) / 2 + (hi(s, q, 3) - .5) * 5, cy = (mix(a[1], b[1], q / n)) / 2 + (hi(s, q, 4) - .5) * 5, sg = 8 + hi(q, s, 5) * 4, R = Math.ceil(sg * 2.3); for (let yy = -R; yy <= R; yy++) for (let xx = -R; xx <= R; xx++) { const X = Math.round(cx) + xx, Y = Math.round(cy) + yy; if (X < 0 || Y < 0 || X >= hw || Y >= hh) continue; ht[Y * hw + X] += .10 * Math.exp(-(xx * xx + yy * yy) / (2 * sg * sg)) * (.5 + m.n / 40); } } } });
+        G.MOUNTS.concat((M.view && M.view.mounts) || []).forEach(m => { const pts = []; for (let i = 0; i < m.p.length; i += 2) pts.push(px(m.p[i], m.p[i + 1])); for (let s = 0; s < pts.length - 1; s++) { const a = pts[s], b = pts[s + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(2, Math.floor(L / 6)); for (let q = 0; q <= n; q++) { const cx = (mix(a[0], b[0], q / n)) / 2 + (hi(s, q, 3) - .5) * 5, cy = (mix(a[1], b[1], q / n)) / 2 + (hi(s, q, 4) - .5) * 5, sg = 8 + hi(q, s, 5) * 4, R = Math.ceil(sg * 2.3); for (let yy = -R; yy <= R; yy++) for (let xx = -R; xx <= R; xx++) { const X = Math.round(cx) + xx, Y = Math.round(cy) + yy; if (X < 0 || Y < 0 || X >= hw || Y >= hh) continue; ht[Y * hw + X] += .10 * Math.exp(-(xx * xx + yy * yy) / (2 * sg * sg)) * (.5 + m.n / 40); } } } });
         // ---- sea depth from a blurred land mask
         let bl = new Float32Array(hw * hh); for (let i = 0; i < bl.length; i++) bl[i] = land[i];
         const box = (src, r) => { const out = new Float32Array(src.length), tmp = new Float32Array(src.length); for (let y = 0; y < hh; y++) { let s = 0; for (let x = -r; x <= r; x++) s += src[y * hw + cl(x, 0, hw - 1)]; for (let x = 0; x < hw; x++) { tmp[y * hw + x] = s / (2 * r + 1); s += src[y * hw + cl(x + r + 1, 0, hw - 1)] - src[y * hw + cl(x - r, 0, hw - 1)]; } } for (let x = 0; x < hw; x++) { let s = 0; for (let y = -r; y <= r; y++) s += tmp[cl(y, 0, hh - 1) * hw + x]; for (let y = 0; y < hh; y++) { out[y * hw + x] = s / (2 * r + 1); s += tmp[cl(y + r + 1, 0, hh - 1) * hw + x] - tmp[cl(y - r, 0, hh - 1) * hw + x]; } } return out; };
@@ -139,11 +140,11 @@
         const isLandPx = (x, y) => { const hx = (x / 2) | 0, hy = (y / 2) | 0; return hx >= 0 && hy >= 0 && hx < hw && hy < hh && land[hy * hw + hx]; };
         for (let i = 0; i < 9000; i++) { const x = rr() * W, y = rr() * H; if (!isLandPx(x, y)) continue; const k = ((y / 2) | 0) * hw + ((x / 2) | 0); const gg = bio[k * 3 + 1], rr0 = bio[k * 3]; if (gg < 100 || rr0 > 120 || ht[k] > .62) continue; if (fbm(x / 60, y / 60, 91, 3) < .52) continue; const s = 2.2 + rr() * 2.4; T.fillStyle = `rgba(${28 + rr() * 22 | 0},${70 + rr() * 30 | 0},${34 + rr() * 16 | 0},.9)`; T.beginPath(); T.ellipse(x, y, s, s * .85, 0, 0, 7); T.fill(); T.fillStyle = 'rgba(160,200,100,.28)'; T.beginPath(); T.ellipse(x - s * .3, y - s * .3, s * .4, s * .3, 0, 0, 7); T.fill(); }
         // ---- rivers (Beta 0.4.9): drawn on the land only, thin at the spring and wider towards the sea; each one is pushed a little past its mouth so it always meets the coast
-        { const RV = [], KEEP = /^(danube|rhine|rhone|loire|seine|elbe|vistula|dnieper|don|volga|po|ebro|tagus|nile|euphrates|tigris)$/;
+        { const RV = [], KEEP = (M.view && M.view.keep) || /^(danube|rhine|rhone|loire|seine|elbe|vistula|dnieper|don|volga|po|ebro|tagus|nile|euphrates|tigris)$/;
           try { ((window.GEO36 && window.GEO36.rivers) || []).forEach(r => { if (KEEP.test(r.name)) RV.push(r.pts); }); } catch (e) { }
           const XY = q => q.trim().split(/\s+/).map(z => z.split(',').map(Number));
-          [`-3.2,41.9 -5.0,41.6 -6.8,41.2 -8.8,41.15`, `-2.9,37.9 -4.5,37.95 -6.0,37.4 -6.35,36.8`, `0.7,42.8 1.2,43.6 0.5,44.4 -0.3,44.9 -0.9,45.4`, `16.9,50.2 17.0,51.0 15.5,52.3 14.5,53.5 14.3,54.1`,
-            `24.0,49.2 26.0,48.6 28.0,48.1 29.9,46.3`, `13.0,47.8 15.0,47.2 17.0,45.9 19.0,45.3`, `21.0,48.2 20.6,46.9 20.3,45.6`, `6.2,48.6 6.5,50.0 7.1,50.9`, `1.5,43.0 2.2,44.0 3.0,44.9`].forEach(q => RV.push(XY(q)));
+          ((M.view && M.view.rivers) || [`-3.2,41.9 -5.0,41.6 -6.8,41.2 -8.8,41.15`, `-2.9,37.9 -4.5,37.95 -6.0,37.4 -6.35,36.8`, `0.7,42.8 1.2,43.6 0.5,44.4 -0.3,44.9 -0.9,45.4`, `16.9,50.2 17.0,51.0 15.5,52.3 14.5,53.5 14.3,54.1`,
+            `24.0,49.2 26.0,48.6 28.0,48.1 29.9,46.3`, `13.0,47.8 15.0,47.2 17.0,45.9 19.0,45.3`, `21.0,48.2 20.6,46.9 20.3,45.6`, `6.2,48.6 6.5,50.0 7.1,50.9`, `1.5,43.0 2.2,44.0 3.0,44.9`]).forEach(q => RV.push(XY(q)));
           T.save(); T.lineCap = 'round'; T.lineJoin = 'round';
           RV.forEach((pts0, ri) => {
             if (!pts0 || pts0.length < 2) return; const pts = pts0.map(q => px(q[0], q[1]));
@@ -159,11 +160,11 @@
           });
           T.restore(); }
         // ---- painted mountains along the ranges
-        G.MOUNTS.forEach((m, mi) => { const pts = []; for (let i = 0; i < m.p.length; i += 2) pts.push(px(m.p[i], m.p[i + 1])); let total = 0; for (let s = 0; s < pts.length - 1; s++) total += Math.hypot(pts[s + 1][0] - pts[s][0], pts[s + 1][1] - pts[s][1]); const n = Math.max(3, Math.min(60, Math.round(total / 9)));
+        G.MOUNTS.concat((M.view && M.view.mounts) || []).forEach((m, mi) => { const pts = []; for (let i = 0; i < m.p.length; i += 2) pts.push(px(m.p[i], m.p[i + 1])); let total = 0; for (let s = 0; s < pts.length - 1; s++) total += Math.hypot(pts[s + 1][0] - pts[s][0], pts[s + 1][1] - pts[s][1]); const n = Math.max(3, Math.min(60, Math.round(total / 9)));
             const list = []; for (let q = 0; q < n; q++) { let d = q / (n - 1) * total, s = 0; while (s < pts.length - 2 && d > Math.hypot(pts[s + 1][0] - pts[s][0], pts[s + 1][1] - pts[s][1])) { d -= Math.hypot(pts[s + 1][0] - pts[s][0], pts[s + 1][1] - pts[s][1]); s++; } const L = Math.hypot(pts[s + 1][0] - pts[s][0], pts[s + 1][1] - pts[s][1]) || 1, t = d / L; list.push([mix(pts[s][0], pts[s + 1][0], t) + (hi(q, mi, 1) - .5) * 12, mix(pts[s][1], pts[s + 1][1], t) + (hi(q, mi, 2) - .5) * 12, 7 + hi(q, mi, 3) * 9 + m.n * .25]); }
             list.sort((a, b) => a[1] - b[1]).forEach(([x, y, s]) => { if (!isLandPx(x, y)) return; T.fillStyle = 'rgba(40,30,20,.22)'; T.beginPath(); T.ellipse(x + s * .2, y + 1, s * 1.1, s * .3, 0, 0, 7); T.fill(); T.beginPath(); T.moveTo(x - s, y); T.lineTo(x - s * .1, y - s * 1.25); T.lineTo(x + s * .15, y - s * .9); T.lineTo(x + s * .55, y - s * 1.1); T.lineTo(x + s, y); T.closePath(); const g = T.createLinearGradient(x - s, 0, x + s, 0); g.addColorStop(0, '#d9d0b8'); g.addColorStop(.52, '#a79c82'); g.addColorStop(.53, '#6f6552'); g.addColorStop(1, '#4a4234'); T.fillStyle = g; T.fill(); T.strokeStyle = 'rgba(40,30,18,.6)'; T.lineWidth = .8; T.stroke(); T.beginPath(); T.moveTo(x - s * .35, y - s * .78); T.lineTo(x - s * .1, y - s * 1.25); T.lineTo(x + s * .15, y - s * .9); T.lineTo(x - s * .02, y - s * .72); T.closePath(); T.fillStyle = 'rgba(255,255,255,.88)'; T.fill(); }); });
         // ---- sea names
-        const SEAN = [['ATLANTIC OCEAN', -9, 47.5, 1.0], ['MEDITERRANEAN SEA', 16, 34.2, .55], ['BLACK SEA', 34, 43.1, .35], ['NORTH SEA', 2.5, 55.3, .4], ['BALTIC SEA', 19.5, 57.2, .3], ['CASPIAN', 51, 41.5, .25], ['RED SEA', 38.5, 27.4, .12], ['NORWEGIAN SEA', 4, 64.8, .5]];
+        const SEAN = (M.view && M.view.seaNames) || [['ATLANTIC OCEAN', -9, 47.5, 1.0], ['MEDITERRANEAN SEA', 16, 34.2, .55], ['BLACK SEA', 34, 43.1, .35], ['NORTH SEA', 2.5, 55.3, .4], ['BALTIC SEA', 19.5, 57.2, .3], ['CASPIAN', 51, 41.5, .25], ['RED SEA', 38.5, 27.4, .12], ['NORWEGIAN SEA', 4, 64.8, .5]];
         T.textAlign = 'center'; T.textBaseline = 'middle'; SEAN.forEach(([t, lo, la, k]) => { const p = px(lo, la); T.save(); T.translate(p[0], p[1]); T.rotate(-.06); T.font = 'italic 400 ' + (10.5 + k * 7) + 'px "IM Fell English SC", Georgia, serif'; T.fillStyle = 'rgba(214,236,242,.46)'; T.letterSpacing = (3 + k * 6) + 'px'; T.fillText(t, 0, 0); T.restore(); });
         // ---- the dim edge of the world
         const v = T.createRadialGradient(W / 2, H / 2, H * .42, W / 2, H / 2, H * .86); v.addColorStop(0, 'rgba(10,8,4,0)'); v.addColorStop(.7, 'rgba(10,8,4,.18)'); v.addColorStop(1, 'rgba(10,8,4,.7)'); T.fillStyle = v; T.fillRect(0, 0, W, H);

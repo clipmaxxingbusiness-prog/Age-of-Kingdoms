@@ -1,0 +1,11 @@
+const { chromium } = require('playwright');
+(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1500,height:900}});const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error')errs.push(m.text().slice(0,150))});
+await p.route('**/*',r=>/^(file|data|blob):/.test(r.request().url())?r.continue():r.abort());
+await p.goto('file:///tmp/fin15d/empires.html',{waitUntil:'load'});await p.addStyleTag({path:'/tmp/tw/out.css'});await p.waitForTimeout(1500);
+await p.evaluate(()=>{CAMP52.setCamp('asia');});
+await p.evaluate(()=>{CAMP52UI.open2 ? CAMP52UI.open2() : 0;});
+await p.waitForTimeout(6000);
+console.log(await p.evaluate(()=>{const g=document.querySelector('.card52'); return document.querySelector('#md52')?document.querySelector('#md52').innerText.slice(0,200):'nomodal'}));
+await p.screenshot({path:'/tmp/asia_pick.png'});
+await p.evaluate(()=>{CAMP52.newGame('japanese',{diff:'normal',goal:24});});
+console.log(JSON.stringify(errs.slice(0,5)));await b.close();})();

@@ -139,7 +139,7 @@ const OUTER = P([-5.4, 36, -6.2, 36.4, -7.4, 37.1, -8.9, 37, -8.9, 38.4, -9.4, 3
     const COLORS = { celts: '#2f9e5a', saxons: '#c0392b', britons: '#e0e0e0', franks: '#2c5fd4', burgundians: '#8a3fc0', teutons: '#4a4a52', bohemians: '#e8a0b8', poles: '#e8e8d0', lithuanians: '#2b6a4a', magyars: '#b0302e', bulgarians: '#4e9a2a', danes: '#d6402e', vikings: '#2a8ad0', varangians: '#69b6c9', slavs: '#c8a028', cumans: '#d4a45a', mongols: '#2a3a8a', persians: '#26a7a0', georgians: '#f0e0e0', armenians: '#9c4a1a', turks: '#d4572a', byzantines: '#7a2a8a', saracens: '#2f8a3a', portuguese: '#1a7a8a', spanish: '#d8b020', catalans: '#e8c000', berbers: '#a36a2a', italians: '#3aa6d8', papal: '#f5d040', sicilians: '#d8886a' };
 
     // ------------------------------------------------------------------ small helpers
-    const LS = 'eaw_grand52_v1';
+    let LS = 'eaw_grand52_v1';
     const clone = o => JSON.parse(JSON.stringify(o));
     const rnd = () => Math.random();
     // the campaign is set in the year 1190 (the Third Crusade): peoples are shown by the realm they ruled then
@@ -189,23 +189,25 @@ const OUTER = P([-5.4, 36, -6.2, 36.4, -7.4, 37.1, -8.9, 37, -8.9, 38.4, -9.4, 3
     // ------------------------------------------------------------------ new game
     A.newGame = function (civ, opts) {
         opts = opts || {};
-        S = { v: 1, civ, diff: opts.diff || 'normal', goal: opts.goal || 24, turn: 1, year: 1190, nsq: 1, prov: {}, fac: {}, log: [], pending: null, queue: null, over: null, hist: [], mongol: 0, news: [] };
+        const CF = A.cfg || {}; S = { v: 1, camp: A.camp || 'europe', civ, diff: opts.diff || 'normal', goal: opts.goal || 24, turn: 1, year: CF.year || 1190, nsq: 1, prov: {}, fac: {}, log: [], pending: null, queue: null, over: null, hist: [], mongol: CF.noMongolEvent ? 1 : 0, news: [] };
         PR.forEach(r => { const id = r[0]; S.prov[id] = { owner: r[5], lvl: r[6] >= 3 ? 2 : 1, b: { farm: 0, market: 0, barracks: r[6] >= 3 ? 1 : 0, walls: r[6] >= 2 ? 1 : 0 }, army: null }; });
         const civs = [...new Set(PR.map(r => r[5]).filter(Boolean))];
         civs.forEach(c => { S.fac[c] = { gold: c === civ ? 1500 : 1100 + Math.floor(rnd() * 500), alive: true, rel: {}, ai: c !== civ, grace: 0 }; });
         civs.forEach(a => civs.forEach(b => { if (a !== b) S.fac[a].rel[b] = 'peace'; }));
         WARS0.forEach(([a, b]) => { if (S.fac[a] && S.fac[b]) { S.fac[a].rel[b] = 'war'; S.fac[b].rel[a] = 'war'; } });
-        S.fac.mongols && civs.forEach(c => { if (c !== 'mongols') { S.fac.mongols.rel[c] = 'peace'; S.fac[c].rel.mongols = 'peace'; } });
+        !CF.noMongolEvent && S.fac.mongols && civs.forEach(c => { if (c !== 'mongols') { S.fac.mongols.rel[c] = 'peace'; S.fac[c].rel.mongols = 'peace'; } });
         // garrisons
         IDS.forEach(id => { const p = S.prov[id], r = BYID[id], n = r.tier === 3 ? 5 : r.tier === 2 ? 3 : 2; const c = p.owner; const sq = [];
             const types = c ? roster(c, S.year, p.b.barracks) : ['militia', 'spearman', 'archer'];
             for (let i = 0; i < n + (c ? 0 : 1); i++) { const t = types[Math.floor(rnd() * Math.min(types.length, i < 2 ? 2 : types.length))]; sq.push(newSq(t, c)); }
             if (c === 'mongols') for (let i = 0; i < 3; i++) sq.push(newSq('mangudai' in UNIT_DEFS ? 'mangudai' : 'cavalry_archer', c));
             p.army = { civ: c || 'rebels', sq }; });
-        S.log.push('The year is 1190. Your realm awaits, ' + civName(civ) + '.');
+        S.log.push('The year is ' + S.year + '. Your realm awaits, ' + civName(civ) + '.');
         save(); emit('new'); return S;
     };
     A.loadGame = () => { const t = load(); if (t && t.v === 1 && !t.over) { S = t; emit('load'); return S; } return null; };
+    A.setLS = v => { LS = v; };
+    A.hasSaveKey = k => { try { const t = JSON.parse(localStorage.getItem(k)); return !!(t && t.v === 1 && !t.over); } catch (e) { return false; } };
     A.hasSave = () => { const t = load(); return !!(t && t.v === 1 && !t.over); };
 
     // ------------------------------------------------------------------ rules

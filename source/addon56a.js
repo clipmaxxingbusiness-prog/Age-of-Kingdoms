@@ -203,6 +203,18 @@
         tavern: 'b_tavern', outpost: 'b_outpost', trade_post: 'b_trade_post', wonder: 'b_wonder', farm: 'b_farm' };
     // 0.4.10: every building has four looks: 0 = straight, 1 = straight and mirrored, 2 = diagonal, 3 = diagonal and mirrored (b.rot; old saves only know b.flip)
     function brot(b) { if (b.rot !== undefined && b.rot !== null) return b.rot & 3; return b.flip ? 3 : 0; }
+    // 0.4.12: a unit portrait (front-facing stand frame) painted onto a canvas, used by the battle cards
+    S.portrait = function (u, cv) {
+        try {
+            const key = keyFor(u); if (!key) return false; const set = getSet(key); if (!set || !set.ready) return false;
+            const f = factions[u.owner] || {}; const im = tinted(set, f.color || '#3b82f6'); if (!im) return false;
+            const A = set.meta.anims, row = A.stand && A.stand[0], idx = Array.isArray(row) ? row[0] : (row || 0), fr = set.meta.fr[idx]; if (!fr) return false;
+            const g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height);
+            const sc = Math.min((cv.width - 6) / fr[2], (cv.height - 6) / fr[3], 2.6);
+            const w = fr[2] * sc, h = fr[3] * sc; g.imageSmoothingQuality = 'high';
+            g.drawImage(im, fr[0], fr[1], fr[2], fr[3], (cv.width - w) / 2, cv.height - h - 3, w, h); return true;
+        } catch (e) { return false; }
+    };
     S.brot = brot;
     function bbase(b) { const f = factions[b.owner]; if (!f || PRE[f.civ] === undefined) return null; if (PACKS[f.civ]) { S.need(f.civ); if (!loaded[f.civ]) return null; } const k = BMAP[b.type]; if (!k) return null; return { k, pre: PRE[f.civ] }; }
     function bview(b) {

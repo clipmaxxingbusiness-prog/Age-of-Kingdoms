@@ -1,0 +1,12 @@
+const { chromium } = require('playwright');
+const civ=process.argv[2]||'japanese';
+(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1700,height:1000}});const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.route('**/*',r=>/^(file|data|blob):/.test(r.request().url())?r.continue():r.abort());
+await p.goto('file:///tmp/fin15d/empires.html',{waitUntil:'load'});await p.addStyleTag({path:'/tmp/tw/out.css'});await p.waitForTimeout(1500);
+await p.evaluate(()=>{CAMP52.setCamp('asia');CAMP52UI.open2();});await p.waitForTimeout(6000);
+await p.evaluate((c)=>{const el=document.querySelector('[data-c="'+c+'"]');el&&el.click();},civ);await p.waitForTimeout(300);
+await p.evaluate(()=>document.querySelector('#m-start').click());await p.waitForTimeout(1500);
+await p.evaluate(()=>{const o=document.querySelector('#m-ok');o&&o.click();});await p.waitForTimeout(500);
+await p.mouse.move(850,500);for(let i=0;i<7;i++){await p.mouse.wheel(0,400);await p.waitForTimeout(120);}await p.waitForTimeout(800);await p.screenshot({path:'/tmp/asia_'+civ+'.png'});
+console.log(JSON.stringify(await p.evaluate(()=>{const C=CAMP52;const S=C.state();return {own:C.owned(S.civ),adjOfFirst:C.adj(C.owned(S.civ)[0]),n:C.IDS.length,iso:C.IDS.filter(i=>C.adj(i).length===0)}})));
+console.log(JSON.stringify(errs.slice(0,5)));await b.close();})();
