@@ -1,13 +1,11 @@
-# Age of Kingdoms
+# Empires at War: Medieval
 
-A single-file HTML5 real-time strategy game inspired by Age of Empires 2. It has many civilizations, skirmish and campaign modes, and runs in any modern browser.
+A single-page HTML5 real-time strategy game (Cossacks 3 + Age of Empires 2 + Total War flavour). 64 civilizations, skirmish and campaign modes, runs in any modern browser.
 
-**Play:** open `index.html` (or the GitHub Pages link: Settings → Pages → Deploy from branch → `main` / root).
+**Play:** open `index.html` (or the GitHub Pages link). Keep the `packs/` folder next to it: each civilization's pre-rendered 3D units and buildings load from `packs/<civ>.js` the first time that civ is used, so low-memory computers only load the civs in the match.
 
-## Campaigns
-- **The Admiral and the Island** – Columbus on Hispaniola, 1492–1495 (5 missions: landing, escort, no-base march, siege, finale)
-- **The Catalan Company** – 1302–1311 (7 missions)
-
-## Notes
-- Progress is saved in the browser (per web address). Use *Save / Load progress* in the campaign screen to keep a backup file.
-- `index.html` is the shortened-music build (v41). The `source/` folder holds the game's add-on scripts and build scripts (`build29.py` assembles the game from an earlier base file plus these add-ons).
+## Beta 0.4.8
+- Pre-rendered 3D units and buildings for all 64 civilizations
+- 3D trees (by biome), gold and stone mines, berries, relics (golden idol in a glass case) and animals
+- New painted water and a textured ground
+- Campaigns use the same 3D art
