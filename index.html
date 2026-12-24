@@ -458,7 +458,7 @@ kbd{background:#1a1109!important;border:1px solid var(--bz)!important;border-rad
                 Gather resources, forge steel, claim sacred relics, and conquer rival kingdoms.
             </p>
             <p class="mt-auto pt-6 font-ui text-[10px] text-amber-300/50 tracking-widest uppercase">
-                Private School Project • Beta 0.4.9
+                Private School Project • Beta 0.4.10
             </p>
         </div>
 
@@ -11685,7 +11685,7 @@ updateUnits = function (dt) {
 </script>
 <script>
 // ======================================================================
-// Beta 0.4.9 — rounder art (smooth blobs, softer pines), AI difficulty levels, fixed-size civ info box
+// Beta 0.4.10 — rounder art (smooth blobs, softer pines), AI difficulty levels, fixed-size civ info box
 // ======================================================================
 // ---- smooth organic outlines: every blob is a closed curve through its points, not a polygon
 blob = function (cx, cy, rad, id, n, jit) {
@@ -11769,7 +11769,7 @@ function fitCivInfo26(info) {
 </script>
 <script>
 // ======================================================================
-// Beta 0.4.9 — INSTANT MUSIC: try to start the moment the page loads; if the browser blocks it, the very first click / key / touch starts it
+// Beta 0.4.10 — INSTANT MUSIC: try to start the moment the page loads; if the browser blocks it, the very first click / key / touch starts it
 // ======================================================================
 (function () {
     const SE = SoundEngine; let started = false, armed = false, banner = null;
@@ -15608,7 +15608,7 @@ const swordOne = r => `<g transform="rotate(${r} 18 18)"><path d="M18 3.6 L20.4 
     <div class="b" data-go="civs">${SV.shield}<span>Civilizations<small>All ${emblemCivs.length} peoples, units and wonders</small></span></div>
     <div class="b" data-go="set">${SV.gear}<span>Settings<small>Sound, graphics, comforts</small></span></div>
   </div>
-  <div class="foot"><span>Beta 0.4.9</span><span>A student project</span></div>
+  <div class="foot"><span>Beta 0.4.10</span><span>A student project</span></div>
 </div>
 <div class="tip"><b>Did you know?</b><span></span></div>
 <div class="strip"></div>`;
@@ -24327,7 +24327,7 @@ footer.medieval-panel>div:nth-child(3){display:flex!important}
 
     const map = document.createElement('div'); map.className = 'map51'; const cv = document.createElement('canvas'); map.appendChild(cv); root.insertBefore(map, root.firstChild);
     const logo = root.querySelector('.logo'); const logo51 = document.createElement('div'); logo51.className = 'logo51';
-    logo51.innerHTML = '<div class="age">EMPIRES AT WAR:</div><div class="king">Medieval</div><div class="sub"><i></i><span>BETA 0.4.9</span><i></i></div>'; root.appendChild(logo51); if (logo) logo.style.display = 'none';
+    logo51.innerHTML = '<div class="age">EMPIRES AT WAR:</div><div class="king">Medieval</div><div class="sub"><i></i><span>BETA 0.4.10</span><i></i></div>'; root.appendChild(logo51); if (logo) logo.style.display = 'none';
     const tag = root.querySelector('.tag'); if (tag) tag.remove();
 
     // gold gradient-map filter (turns any coloured crest into relief gold)
@@ -25958,6 +25958,26 @@ const OUTER = P([-5.4, 36, -6.2, 36.4, -7.4, 37.1, -8.9, 37, -8.9, 38.4, -9.4, 3
         // ---- forests
         const isLandPx = (x, y) => { const hx = (x / 2) | 0, hy = (y / 2) | 0; return hx >= 0 && hy >= 0 && hx < hw && hy < hh && land[hy * hw + hx]; };
         for (let i = 0; i < 9000; i++) { const x = rr() * W, y = rr() * H; if (!isLandPx(x, y)) continue; const k = ((y / 2) | 0) * hw + ((x / 2) | 0); const gg = bio[k * 3 + 1], rr0 = bio[k * 3]; if (gg < 100 || rr0 > 120 || ht[k] > .62) continue; if (fbm(x / 60, y / 60, 91, 3) < .52) continue; const s = 2.2 + rr() * 2.4; T.fillStyle = `rgba(${28 + rr() * 22 | 0},${70 + rr() * 30 | 0},${34 + rr() * 16 | 0},.9)`; T.beginPath(); T.ellipse(x, y, s, s * .85, 0, 0, 7); T.fill(); T.fillStyle = 'rgba(160,200,100,.28)'; T.beginPath(); T.ellipse(x - s * .3, y - s * .3, s * .4, s * .3, 0, 0, 7); T.fill(); }
+        // ---- rivers (Beta 0.4.9): drawn on the land only, thin at the spring and wider towards the sea; each one is pushed a little past its mouth so it always meets the coast
+        { const RV = [], KEEP = /^(danube|rhine|rhone|loire|seine|elbe|vistula|dnieper|don|volga|po|ebro|tagus|nile|euphrates|tigris)$/;
+          try { ((window.GEO36 && window.GEO36.rivers) || []).forEach(r => { if (KEEP.test(r.name)) RV.push(r.pts); }); } catch (e) { }
+          const XY = q => q.trim().split(/\s+/).map(z => z.split(',').map(Number));
+          [`-3.2,41.9 -5.0,41.6 -6.8,41.2 -8.8,41.15`, `-2.9,37.9 -4.5,37.95 -6.0,37.4 -6.35,36.8`, `0.7,42.8 1.2,43.6 0.5,44.4 -0.3,44.9 -0.9,45.4`, `16.9,50.2 17.0,51.0 15.5,52.3 14.5,53.5 14.3,54.1`,
+            `24.0,49.2 26.0,48.6 28.0,48.1 29.9,46.3`, `13.0,47.8 15.0,47.2 17.0,45.9 19.0,45.3`, `21.0,48.2 20.6,46.9 20.3,45.6`, `6.2,48.6 6.5,50.0 7.1,50.9`, `1.5,43.0 2.2,44.0 3.0,44.9`].forEach(q => RV.push(XY(q)));
+          T.save(); T.lineCap = 'round'; T.lineJoin = 'round';
+          RV.forEach((pts0, ri) => {
+            if (!pts0 || pts0.length < 2) return; const pts = pts0.map(q => px(q[0], q[1]));
+            { const n = pts.length, a = pts[n - 2], b = pts[n - 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; pts.push([b[0] + (b[0] - a[0]) / L * 30, b[1] + (b[1] - a[1]) / L * 30]); }
+            const dense = []; for (let i = 0; i < pts.length - 1; i++) { const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)], steps = Math.max(4, Math.round(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / 4));
+              for (let k = 0; k < steps; k++) { const t = k / steps, t2 = t * t, t3 = t2 * t, f = (a0, a1, a2, a3) => .5 * (2 * a1 + (-a0 + a2) * t + (2 * a0 - 5 * a1 + 4 * a2 - a3) * t2 + (-a0 + 3 * a1 - 3 * a2 + a3) * t3); dense.push([f(p0[0], p1[0], p2[0], p3[0]), f(p0[1], p1[1], p2[1], p3[1])]); } }
+            dense.push(pts[pts.length - 1]);
+            const mp = dense.map((p, i) => { const q = dense[Math.min(dense.length - 1, i + 1)], o = dense[Math.max(0, i - 1)], dx = q[0] - o[0], dy = q[1] - o[1], L2 = Math.hypot(dx, dy) || 1, w = (vn(i * .07, ri * 3.1, 77) - .5) * 6; return [p[0] - dy / L2 * w, p[1] + dx / L2 * w]; });
+            const N = mp.length;
+            for (let pass = 0; pass < 2; pass++) for (let i = 0; i < N - 1; i++) { const p = mp[i], q = mp[i + 1]; if (!isLandPx(p[0], p[1]) || !isLandPx(q[0], q[1])) continue;
+              const f = i / (N - 1), wd = .8 + Math.pow(f, 1.4) * 2.3, al = Math.min(1, .25 + f * 5);
+              T.strokeStyle = pass === 0 ? `rgba(34,58,80,${.5 * al})` : `rgba(146,194,222,${.96 * al})`; T.lineWidth = pass === 0 ? wd + 1.4 : wd; T.beginPath(); T.moveTo(p[0], p[1]); T.lineTo(q[0], q[1]); T.stroke(); }
+          });
+          T.restore(); }
         // ---- painted mountains along the ranges
         G.MOUNTS.forEach((m, mi) => { const pts = []; for (let i = 0; i < m.p.length; i += 2) pts.push(px(m.p[i], m.p[i + 1])); let total = 0; for (let s = 0; s < pts.length - 1; s++) total += Math.hypot(pts[s + 1][0] - pts[s][0], pts[s + 1][1] - pts[s][1]); const n = Math.max(3, Math.min(60, Math.round(total / 9)));
             const list = []; for (let q = 0; q < n; q++) { let d = q / (n - 1) * total, s = 0; while (s < pts.length - 2 && d > Math.hypot(pts[s + 1][0] - pts[s][0], pts[s + 1][1] - pts[s][1])) { d -= Math.hypot(pts[s + 1][0] - pts[s][0], pts[s + 1][1] - pts[s][1]); s++; } const L = Math.hypot(pts[s + 1][0] - pts[s][0], pts[s + 1][1] - pts[s][1]) || 1, t = d / L; list.push([mix(pts[s][0], pts[s + 1][0], t) + (hi(q, mi, 1) - .5) * 12, mix(pts[s][1], pts[s + 1][1], t) + (hi(q, mi, 2) - .5) * 12, 7 + hi(q, mi, 3) * 9 + m.n * .25]); }
@@ -26437,13 +26457,12 @@ const OUTER = P([-5.4, 36, -6.2, 36.4, -7.4, 37.1, -8.9, 37, -8.9, 38.4, -9.4, 3
         window.CS_PAUSE = false; try { paused22 = false; } catch (x) { }
         startSkirmishBattle();
         // a battlefield: no gold, stone, berries or fish; only the trees (and the lie of the land), with a clearing for the two armies
-        animals = []; selectedEntities = [];
+        animals = []; selectedEntities = []; try { relics.length = 0; } catch (x) { }
         units = units.filter(u => u.owner !== 'player' && u.owner !== 'bot_1'); buildings = buildings.filter(b => b.owner !== 'player' && b.owner !== 'bot_1');
         ['player', 'bot_1'].forEach(o => { const F = factions[o]; if (F) { Object.keys(F.resources).forEach(k => F.resources[k] = 0); } });
         const cx = MAP_WIDTH / 2, cy = MAP_HEIGHT / 2, gap = Math.min(MAP_WIDTH * .26, 940);
         resourcesList = resourcesList.filter(r => r.type === 'wood' && !(Math.abs(r.x - cx) < gap + 700 && Math.abs(r.y - cy) < 1250 && ((r.x * 7 + r.y * 13) % 10) < 8));
-        // the field of battle is dry ground: no lake or river inside the arena where the two armies march, so nobody piles up on a shore
-        try { const TS = TILE_SIZE, c0 = Math.max(0, Math.floor((cx - gap - 1500) / TS)), c1 = Math.min(MAP_COLS - 1, Math.ceil((cx + gap + 1500) / TS)), r0 = Math.max(0, Math.floor((cy - 1700) / TS)), r1 = Math.min(MAP_ROWS - 1, Math.ceil((cy + 1700) / TS)); for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) if (mapGrid[r] && (mapGrid[r][c] === TERRAIN.WATER || mapGrid[r][c] === TERRAIN.SAND)) mapGrid[r][c] = TERRAIN.GRASS; if (window.tcache21) tcache21.clear(); resourcesList = resourcesList.filter(r => !(r.x > cx - gap - 1500 && r.x < cx + gap + 1500 && r.y > cy - 1700 && r.y < cy + 1700 && r.type !== 'wood')); } catch (x) { console.warn('arena', x); }
+        try { terrain52(pr.map || 'river', !!e.siege, cx, cy, gap); } catch (x) { console.warn('terrain52', x); }
         const attOwner = defending ? 'bot_1' : 'player', defOwner = defending ? 'player' : 'bot_1';
         const siege = !!e.siege; const lvl = Math.max(1, Math.min(3, (e.walls || 0) + (e.lvl >= 3 ? 1 : 0) || 1));
         let attPlan = plan(e.att.sq), defPlan = plan(e.def.sq);
@@ -26537,6 +26556,49 @@ const OUTER = P([-5.4, 36, -6.2, 36.4, -7.4, 37.1, -8.9, 37, -8.9, 38.4, -9.4, 3
     // ---- the enemy commander: moves whole divisions as blocks, then lets them fight
     function bucket() { const m = {}; for (const u of units) if (u.div52 && u.hp > 0) (m[u.div52] = m[u.div52] || []).push(u); return m; }
     const cen = a => { let x = 0, y = 0; a.forEach(u => { x += u.x; y += u.y; }); return { x: x / a.length, y: y / a.length }; };
+
+    // ---- the lie of the land (Beta 0.4.9): rivers and lakes are laid out on purpose instead of however the skirmish generator dropped them.
+    //      Water never touches the ground the two armies (or a fort) stand on, no river stops half-way or runs off into nothing, and a river
+    //      that is kept runs the whole height of the map, with wide fords, between the two armies.
+    function terrain52(ty, siege, cx, cy, gap) {
+        const TS = TILE_SIZE, R = MAP_ROWS, Cc = MAP_COLS, G = TERRAIN, W = G.WATER, SD = G.SAND, CL = G.CLIFF === undefined ? 5 : G.CLIFF;
+        const FORD = window.FORD34 || (window.FORD34 = new Set());
+        const ix = (r, c) => r * Cc + c;
+        const wet = (r, c) => mapGrid[r][c] === W || mapGrid[r][c] === SD || FORD.has(ix(r, c));
+        const ax0 = (cx - gap - 750) / TS, ax1 = (cx + (siege ? 2000 : gap + 800)) / TS, ay0 = (cy - 1350) / TS, ay1 = (cy + 1350) / TS;
+        const inArena = (r, c) => c >= ax0 && c <= ax1 && r >= ay0 && r <= ay1;
+        // 1. take apart every river and lake that touches the arena or runs off the map (those are the stubs and the rivers through forts)
+        const seen = new Uint8Array(R * Cc);
+        for (let r0 = 0; r0 < R; r0++) for (let c0 = 0; c0 < Cc; c0++) {
+            if (seen[ix(r0, c0)] || !wet(r0, c0)) continue;
+            const comp = [], q = [[r0, c0]]; seen[ix(r0, c0)] = 1; let bad = false;
+            while (q.length) { const [r, c] = q.pop(); comp.push(ix(r, c)); if (inArena(r, c) || r <= 1 || c <= 1 || r >= R - 2 || c >= Cc - 2) bad = true;
+                for (const [dr, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const rr = r + dr, cc = c + dc; if (rr < 0 || cc < 0 || rr >= R || cc >= Cc || seen[ix(rr, cc)] || !wet(rr, cc)) continue; seen[ix(rr, cc)] = 1; q.push([rr, cc]); } }
+            if (bad || comp.length < 5) comp.forEach(i => { mapGrid[Math.floor(i / Cc)][i % Cc] = G.GRASS; FORD.delete(i); });
+        }
+        // 2. cliffs and rock walls stay out of the lane the armies march along and out of the fort
+        const lx0 = Math.floor((cx - gap - 700) / TS), lx1 = Math.ceil((cx + (siege ? 2000 : gap + 700)) / TS), ly0 = Math.floor((cy - 800) / TS), ly1 = Math.ceil((cy + 800) / TS);
+        for (let r = Math.max(0, ly0); r <= Math.min(R - 1, ly1); r++) for (let c = Math.max(0, lx0); c <= Math.min(Cc - 1, lx1); c++) if (mapGrid[r][c] === CL) mapGrid[r][c] = G.GRASS;
+        const rnd = (() => { let z = (Math.floor(cx + cy * 7) + (Date.now() % 997)) % 2147483647 || 7; return () => { z = (z * 16807) % 2147483647; return z / 2147483647; }; })();
+        const rimmed = (r, c, rad, rim) => { for (let rr = Math.max(0, Math.floor(r - rad - rim)); rr <= Math.min(R - 1, Math.ceil(r + rad + rim)); rr++) for (let cc = Math.max(0, Math.floor(c - rad - rim)); cc <= Math.min(Cc - 1, Math.ceil(c + rad + rim)); cc++) { const d = Math.hypot((cc - c) / 1.0, (rr - r) / 0.8); if (mapGrid[rr][cc] === CL) continue; if (d <= rad) mapGrid[rr][cc] = W; else if (d <= rad + rim && mapGrid[rr][cc] === G.GRASS) mapGrid[rr][cc] = SD; } };
+        // 3. a field battle on a river map gets a real river between the armies: the whole height of the map, gently bending, fords every few rows
+        if (!siege && (ty === 'river' || ty === 'jungle' || ty === 'deccan')) {
+            const ph = rnd() * 6.28, amp = 3 + rnd() * 3, c0 = Math.round(cx / TS), halfFord = 2, every = 11, cr = Math.round(cy / TS);
+            const fordAt = r => { for (let f = cr % every - every; f < R + every; f += every) if (r >= f - halfFord && r <= f + halfFord + 1) return true; return Math.abs(r - cr) <= 3; };
+            for (let r = 0; r < R; r++) {
+                const m = Math.round(c0 + Math.sin(r * 0.09 + ph) * amp), ford = fordAt(r);
+                for (let c = m - 3; c <= m + 3; c++) { if (c < 0 || c >= Cc) continue; const edge = Math.abs(c - m) === 3; if (edge) { if (mapGrid[r][c] === G.GRASS) mapGrid[r][c] = SD; continue; }
+                    if (mapGrid[r][c] === CL) continue; if (ford) { mapGrid[r][c] = G.DIRT; FORD.add(ix(r, c)); } else mapGrid[r][c] = W; }
+            }
+        }
+        // 4. a few ponds / one big lake, well away from the ground the armies use
+        const free = (r, c, rad) => Math.abs(r * TS - cy) > 1350 + rad * TS * .6 || c * TS < cx - gap - 1300 - rad * TS || c * TS > cx + (siege ? 2200 : gap + 1100) + rad * TS;
+        const pond = (rad, rim) => { for (let k = 0; k < 40; k++) { const r = Math.floor(rnd() * R), c = Math.floor(rnd() * Cc); if (r < rad + 4 || c < rad + 4 || r > R - rad - 4 || c > Cc - rad - 4 || !free(r, c, rad + rim)) continue; let ok = true; for (let dr = -rad - 3; dr <= rad + 3 && ok; dr++) for (let dc = -rad - 3; dc <= rad + 3; dc++) { const rr = r + dr, cc = c + dc; if (rr >= 0 && cc >= 0 && rr < R && cc < Cc && (mapGrid[rr][cc] === W || mapGrid[rr][cc] === CL)) { ok = false; break; } } if (!ok) continue; rimmed(r, c, rad, rim); return true; } return false; };
+        if (ty === 'lake') pond(9 + Math.floor(rnd() * 3), 1.6);
+        else if (ty === 'river' || ty === 'jungle' || ty === 'deccan' || ty === 'mountain') { pond(3 + Math.floor(rnd() * 3), 1.4); if (rnd() < .6) pond(2 + Math.floor(rnd() * 2), 1.3); }
+        if (window.tcache21 && tcache21.clear) tcache21.clear();
+    }
+
     // ---- the enemy commander (Beta 0.4.9: a real one).  It never waits around: divisions advance together, archers stop at range and step back
     //      from men who reach them, cavalry runs down the flanks to hit archers and engines, engines batter the gate, and a garrison
     //      behind walls sallies out when the enemy reaches the wall, the gate is breached, or the odds turn in its favour.
@@ -27674,10 +27736,20 @@ window.SPR56_PACKS={"armenians":1,"athenians":1,"aztecs":1,"bengalis":1,"berbers
         const f = factions[u.owner]; const up = (f && f.upgrades) || {}; let t = 0;
         for (let i = 0; i < line.length; i++) if (up[line[i]]) t = i + 1; return t;
     }
+    // ---- 0.4.9: unit types the Grand Campaign fields that used to have no 3D model (crossbowmen, arquebusiers, camels, mounted archers, bombards, and horsemen for the peoples without a horse set)
+    window.SPR59_SHARED = 1; { const sc = document.createElement('script'); sc.async = true; sc.src = 'packs/shared59.js?v=' + (window.SPR56_V || 1); sc.onerror = () => console.warn('shared59 missing'); document.head.appendChild(sc); }
+    const has59 = k => D()[k] ? k : null;
+    const ALIAS = {
+        crossbowman: f => setKey(f.civ, 'archer_1'), arquebusier: f => setKey(f.civ, 'cannon'),
+        camel_rider: () => has59('camel_rider_0'), cavalry_archer: () => has59('cavalry_archer_0'), bombard_cannon: () => has59('bombard'),
+        scout: f => { const k = setKey(f.civ, 'scout_1'); if (k) return k; S.need('goths'); return ok56('goths') && D()['goths/scout_1'] ? 'goths/scout_1' : null; },
+        knight: f => { const k = setKey(f.civ, 'knight_1'); if (k) return k; S.need('goths'); return ok56('goths') && D()['goths/knight_1'] ? 'goths/knight_1' : null; }
+    };
     function keyFor(u) {
         if (!S.on) return null;
         const f = factions[u.owner]; if (!f || PRE[f.civ] === undefined) return null;
         if (PACKS[f.civ]) { S.need(f.civ); const U = S.UNI[f.civ]; if (U && U[u.type]) { const e = f.upgrades && f.upgrades['elite_' + u.type] ? 1 : 0; return setKey(f.civ, 'u_' + u.type + '_' + e); } }
+        { const al = ALIAS[u.type]; if (al) { const k = al(f, u); if (k) return k; } }
         let base = SIMPLE[u.type]; if (!base) return null;
         if (f.civ === 'goths' && u.type === 'axeman') return null;
         let k = base;
@@ -27689,6 +27761,7 @@ window.SPR56_PACKS={"armenians":1,"athenians":1,"aztecs":1,"bengalis":1,"berbers
         if (u.type === 'militia') return tierOf(u, LINES.militia) >= 3 ? 'great' : 'sword';
         if (u.type === 'spearman') return ['spear', 'pike', 'polearm'][tierOf(u, LINES.spearman)];
         if (u.type === 'archer') return tierOf(u, LINES.archer) ? 'xbow' : 'bow';
+        if (u.type === 'crossbowman') return 'xbow'; if (u.type === 'arquebusier') return 'gun'; if (u.type === 'camel_rider') return 'spear'; if (u.type === 'cavalry_archer') return 'sword'; if (u.type === 'bombard_cannon') return 'mang';
         return STYLE[u.type] || 'sword';
     }
     S.wants = function (u) { return !!keyFor(u); };

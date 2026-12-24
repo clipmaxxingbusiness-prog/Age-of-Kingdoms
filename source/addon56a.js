@@ -72,10 +72,20 @@
         const f = factions[u.owner]; const up = (f && f.upgrades) || {}; let t = 0;
         for (let i = 0; i < line.length; i++) if (up[line[i]]) t = i + 1; return t;
     }
+    // ---- 0.4.9: unit types the Grand Campaign fields that used to have no 3D model (crossbowmen, arquebusiers, camels, mounted archers, bombards, and horsemen for the peoples without a horse set)
+    window.SPR59_SHARED = 1; { const sc = document.createElement('script'); sc.async = true; sc.src = 'packs/shared59.js?v=' + (window.SPR56_V || 1); sc.onerror = () => console.warn('shared59 missing'); document.head.appendChild(sc); }
+    const has59 = k => D()[k] ? k : null;
+    const ALIAS = {
+        crossbowman: f => setKey(f.civ, 'archer_1'), arquebusier: f => setKey(f.civ, 'cannon'),
+        camel_rider: () => has59('camel_rider_0'), cavalry_archer: () => has59('cavalry_archer_0'), bombard_cannon: () => has59('bombard'),
+        scout: f => { const k = setKey(f.civ, 'scout_1'); if (k) return k; S.need('goths'); return ok56('goths') && D()['goths/scout_1'] ? 'goths/scout_1' : null; },
+        knight: f => { const k = setKey(f.civ, 'knight_1'); if (k) return k; S.need('goths'); return ok56('goths') && D()['goths/knight_1'] ? 'goths/knight_1' : null; }
+    };
     function keyFor(u) {
         if (!S.on) return null;
         const f = factions[u.owner]; if (!f || PRE[f.civ] === undefined) return null;
         if (PACKS[f.civ]) { S.need(f.civ); const U = S.UNI[f.civ]; if (U && U[u.type]) { const e = f.upgrades && f.upgrades['elite_' + u.type] ? 1 : 0; return setKey(f.civ, 'u_' + u.type + '_' + e); } }
+        { const al = ALIAS[u.type]; if (al) { const k = al(f, u); if (k) return k; } }
         let base = SIMPLE[u.type]; if (!base) return null;
         if (f.civ === 'goths' && u.type === 'axeman') return null;
         let k = base;
@@ -87,6 +97,7 @@
         if (u.type === 'militia') return tierOf(u, LINES.militia) >= 3 ? 'great' : 'sword';
         if (u.type === 'spearman') return ['spear', 'pike', 'polearm'][tierOf(u, LINES.spearman)];
         if (u.type === 'archer') return tierOf(u, LINES.archer) ? 'xbow' : 'bow';
+        if (u.type === 'crossbowman') return 'xbow'; if (u.type === 'arquebusier') return 'gun'; if (u.type === 'camel_rider') return 'spear'; if (u.type === 'cavalry_archer') return 'sword'; if (u.type === 'bombard_cannon') return 'mang';
         return STYLE[u.type] || 'sword';
     }
     S.wants = function (u) { return !!keyFor(u); };

@@ -114,13 +114,12 @@
         window.CS_PAUSE = false; try { paused22 = false; } catch (x) { }
         startSkirmishBattle();
         // a battlefield: no gold, stone, berries or fish; only the trees (and the lie of the land), with a clearing for the two armies
-        animals = []; selectedEntities = [];
+        animals = []; selectedEntities = []; try { relics.length = 0; } catch (x) { }
         units = units.filter(u => u.owner !== 'player' && u.owner !== 'bot_1'); buildings = buildings.filter(b => b.owner !== 'player' && b.owner !== 'bot_1');
         ['player', 'bot_1'].forEach(o => { const F = factions[o]; if (F) { Object.keys(F.resources).forEach(k => F.resources[k] = 0); } });
         const cx = MAP_WIDTH / 2, cy = MAP_HEIGHT / 2, gap = Math.min(MAP_WIDTH * .26, 940);
         resourcesList = resourcesList.filter(r => r.type === 'wood' && !(Math.abs(r.x - cx) < gap + 700 && Math.abs(r.y - cy) < 1250 && ((r.x * 7 + r.y * 13) % 10) < 8));
-        // the field of battle is dry ground: no lake or river inside the arena where the two armies march, so nobody piles up on a shore
-        try { const TS = TILE_SIZE, c0 = Math.max(0, Math.floor((cx - gap - 1500) / TS)), c1 = Math.min(MAP_COLS - 1, Math.ceil((cx + gap + 1500) / TS)), r0 = Math.max(0, Math.floor((cy - 1700) / TS)), r1 = Math.min(MAP_ROWS - 1, Math.ceil((cy + 1700) / TS)); for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) if (mapGrid[r] && (mapGrid[r][c] === TERRAIN.WATER || mapGrid[r][c] === TERRAIN.SAND)) mapGrid[r][c] = TERRAIN.GRASS; if (window.tcache21) tcache21.clear(); resourcesList = resourcesList.filter(r => !(r.x > cx - gap - 1500 && r.x < cx + gap + 1500 && r.y > cy - 1700 && r.y < cy + 1700 && r.type !== 'wood')); } catch (x) { console.warn('arena', x); }
+        try { terrain52(pr.map || 'river', !!e.siege, cx, cy, gap); } catch (x) { console.warn('terrain52', x); }
         const attOwner = defending ? 'bot_1' : 'player', defOwner = defending ? 'player' : 'bot_1';
         const siege = !!e.siege; const lvl = Math.max(1, Math.min(3, (e.walls || 0) + (e.lvl >= 3 ? 1 : 0) || 1));
         let attPlan = plan(e.att.sq), defPlan = plan(e.def.sq);
@@ -214,6 +213,49 @@
     // ---- the enemy commander: moves whole divisions as blocks, then lets them fight
     function bucket() { const m = {}; for (const u of units) if (u.div52 && u.hp > 0) (m[u.div52] = m[u.div52] || []).push(u); return m; }
     const cen = a => { let x = 0, y = 0; a.forEach(u => { x += u.x; y += u.y; }); return { x: x / a.length, y: y / a.length }; };
+
+    // ---- the lie of the land (Beta 0.4.9): rivers and lakes are laid out on purpose instead of however the skirmish generator dropped them.
+    //      Water never touches the ground the two armies (or a fort) stand on, no river stops half-way or runs off into nothing, and a river
+    //      that is kept runs the whole height of the map, with wide fords, between the two armies.
+    function terrain52(ty, siege, cx, cy, gap) {
+        const TS = TILE_SIZE, R = MAP_ROWS, Cc = MAP_COLS, G = TERRAIN, W = G.WATER, SD = G.SAND, CL = G.CLIFF === undefined ? 5 : G.CLIFF;
+        const FORD = window.FORD34 || (window.FORD34 = new Set());
+        const ix = (r, c) => r * Cc + c;
+        const wet = (r, c) => mapGrid[r][c] === W || mapGrid[r][c] === SD || FORD.has(ix(r, c));
+        const ax0 = (cx - gap - 750) / TS, ax1 = (cx + (siege ? 2000 : gap + 800)) / TS, ay0 = (cy - 1350) / TS, ay1 = (cy + 1350) / TS;
+        const inArena = (r, c) => c >= ax0 && c <= ax1 && r >= ay0 && r <= ay1;
+        // 1. take apart every river and lake that touches the arena or runs off the map (those are the stubs and the rivers through forts)
+        const seen = new Uint8Array(R * Cc);
+        for (let r0 = 0; r0 < R; r0++) for (let c0 = 0; c0 < Cc; c0++) {
+            if (seen[ix(r0, c0)] || !wet(r0, c0)) continue;
+            const comp = [], q = [[r0, c0]]; seen[ix(r0, c0)] = 1; let bad = false;
+            while (q.length) { const [r, c] = q.pop(); comp.push(ix(r, c)); if (inArena(r, c) || r <= 1 || c <= 1 || r >= R - 2 || c >= Cc - 2) bad = true;
+                for (const [dr, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const rr = r + dr, cc = c + dc; if (rr < 0 || cc < 0 || rr >= R || cc >= Cc || seen[ix(rr, cc)] || !wet(rr, cc)) continue; seen[ix(rr, cc)] = 1; q.push([rr, cc]); } }
+            if (bad || comp.length < 5) comp.forEach(i => { mapGrid[Math.floor(i / Cc)][i % Cc] = G.GRASS; FORD.delete(i); });
+        }
+        // 2. cliffs and rock walls stay out of the lane the armies march along and out of the fort
+        const lx0 = Math.floor((cx - gap - 700) / TS), lx1 = Math.ceil((cx + (siege ? 2000 : gap + 700)) / TS), ly0 = Math.floor((cy - 800) / TS), ly1 = Math.ceil((cy + 800) / TS);
+        for (let r = Math.max(0, ly0); r <= Math.min(R - 1, ly1); r++) for (let c = Math.max(0, lx0); c <= Math.min(Cc - 1, lx1); c++) if (mapGrid[r][c] === CL) mapGrid[r][c] = G.GRASS;
+        const rnd = (() => { let z = (Math.floor(cx + cy * 7) + (Date.now() % 997)) % 2147483647 || 7; return () => { z = (z * 16807) % 2147483647; return z / 2147483647; }; })();
+        const rimmed = (r, c, rad, rim) => { for (let rr = Math.max(0, Math.floor(r - rad - rim)); rr <= Math.min(R - 1, Math.ceil(r + rad + rim)); rr++) for (let cc = Math.max(0, Math.floor(c - rad - rim)); cc <= Math.min(Cc - 1, Math.ceil(c + rad + rim)); cc++) { const d = Math.hypot((cc - c) / 1.0, (rr - r) / 0.8); if (mapGrid[rr][cc] === CL) continue; if (d <= rad) mapGrid[rr][cc] = W; else if (d <= rad + rim && mapGrid[rr][cc] === G.GRASS) mapGrid[rr][cc] = SD; } };
+        // 3. a field battle on a river map gets a real river between the armies: the whole height of the map, gently bending, fords every few rows
+        if (!siege && (ty === 'river' || ty === 'jungle' || ty === 'deccan')) {
+            const ph = rnd() * 6.28, amp = 3 + rnd() * 3, c0 = Math.round(cx / TS), halfFord = 2, every = 11, cr = Math.round(cy / TS);
+            const fordAt = r => { for (let f = cr % every - every; f < R + every; f += every) if (r >= f - halfFord && r <= f + halfFord + 1) return true; return Math.abs(r - cr) <= 3; };
+            for (let r = 0; r < R; r++) {
+                const m = Math.round(c0 + Math.sin(r * 0.09 + ph) * amp), ford = fordAt(r);
+                for (let c = m - 3; c <= m + 3; c++) { if (c < 0 || c >= Cc) continue; const edge = Math.abs(c - m) === 3; if (edge) { if (mapGrid[r][c] === G.GRASS) mapGrid[r][c] = SD; continue; }
+                    if (mapGrid[r][c] === CL) continue; if (ford) { mapGrid[r][c] = G.DIRT; FORD.add(ix(r, c)); } else mapGrid[r][c] = W; }
+            }
+        }
+        // 4. a few ponds / one big lake, well away from the ground the armies use
+        const free = (r, c, rad) => Math.abs(r * TS - cy) > 1350 + rad * TS * .6 || c * TS < cx - gap - 1300 - rad * TS || c * TS > cx + (siege ? 2200 : gap + 1100) + rad * TS;
+        const pond = (rad, rim) => { for (let k = 0; k < 40; k++) { const r = Math.floor(rnd() * R), c = Math.floor(rnd() * Cc); if (r < rad + 4 || c < rad + 4 || r > R - rad - 4 || c > Cc - rad - 4 || !free(r, c, rad + rim)) continue; let ok = true; for (let dr = -rad - 3; dr <= rad + 3 && ok; dr++) for (let dc = -rad - 3; dc <= rad + 3; dc++) { const rr = r + dr, cc = c + dc; if (rr >= 0 && cc >= 0 && rr < R && cc < Cc && (mapGrid[rr][cc] === W || mapGrid[rr][cc] === CL)) { ok = false; break; } } if (!ok) continue; rimmed(r, c, rad, rim); return true; } return false; };
+        if (ty === 'lake') pond(9 + Math.floor(rnd() * 3), 1.6);
+        else if (ty === 'river' || ty === 'jungle' || ty === 'deccan' || ty === 'mountain') { pond(3 + Math.floor(rnd() * 3), 1.4); if (rnd() < .6) pond(2 + Math.floor(rnd() * 2), 1.3); }
+        if (window.tcache21 && tcache21.clear) tcache21.clear();
+    }
+
     // ---- the enemy commander (Beta 0.4.9: a real one).  It never waits around: divisions advance together, archers stop at range and step back
     //      from men who reach them, cavalry runs down the flanks to hit archers and engines, engines batter the gate, and a garrison
     //      behind walls sallies out when the enemy reaches the wall, the gate is breached, or the odds turn in its favour.
