@@ -26,9 +26,11 @@
         shieldwall: { nm: 'Shield Wall', ic: '🪟', sub: 'Ranks of 8 (units with shields)', info: 'Locked shields in ranks of 8: takes 55% less arrow damage and 25% less melee damage — but half speed and −10% damage dealt.', spd: 0.5, atk: 0.9, mT: 0.75, rT: 0.45, sT: 0.8, who: 'shield' },
         open:      { nm: 'Open Order', ic: '🎠', sub: 'Loose cavalry screen', info: 'Riders spread wide: take 50% less artillery splash and 10% less arrow damage, +5% speed — but deal 10% less damage.', spd: 1.05, atk: 0.9, rT: 0.9, sT: 0.5, who: 'cav' },
         battery:   { nm: 'Battery', ic: '🎆', sub: 'Guns wheel-to-wheel', info: 'Artillery in a tight line: +20% damage — but 30% slower and +30% melee damage taken.', spd: 0.7, atk: 1.2, mT: 1.3, who: 'siege' },
+        pikeshot:  { nm: 'Pike & Shot', ic: '🛡️', sub: 'Pikes outside, guns inside', info: 'A hollow square: pikemen and swordsmen on the outside, guns and bows safe inside. Gunners take 45% less melee damage and shoot 8% harder, pikemen take 20% less melee damage — the whole block moves 15% slower.', spd: 0.85, who: 'foot' },
         scatter:   { nm: 'Dispersed', ic: '✴️', sub: 'Spread-out artillery', info: 'Guns spread far apart: take 50% less splash damage — but −15% damage dealt.', atk: 0.85, sT: 0.5, who: 'siege' }
     };
     const SHORT = {"double": "+15% speed, +20% melee damage taken", "wedge": "cavalry +35% damage; all take +15% melee", "phalanx": "+25% damage, −40% melee taken; half speed, +50% arrow damage", "shieldwall": "−55% arrow, −25% melee taken; half speed, −10% damage", "open": "−50% splash taken; −10% damage", "battery": "+20% damage; 30% slower", "scatter": "−50% splash taken; −15% damage"};
+    SHORT.pikeshot = 'pikes −20% melee taken; guns inside −45% melee taken, +8% damage; 15% slower';
     Object.keys(SHORT).forEach(k => { FM[k].sh = SHORT[k]; });
     const eligible = (type, u) => {
         const w = FM[type].who;
@@ -49,7 +51,7 @@
         const rows = (counts, gap, ls) => counts.forEach((c, r) => { for (let i = 0; i < c; i++) out.push({ f: -r * sp * gap, l: (i - (c - 1) / 2) * sp * (ls || 1) }); });
         const split = (n, perRank) => { const ranks = Math.ceil(n / perRank), a = []; let left = n; for (let r = 0; r < ranks; r++) { const c = Math.ceil(left / (ranks - r)); a.push(c); left -= c; } return a; };
         if (type === 'line') rows(split(n, W || 14), 0.95);
-        else if (type === 'square') { const cols = Math.max(2, Math.ceil(Math.sqrt(n))), a = []; let left = n; while (left > 0) { a.push(Math.min(cols, left)); left -= cols; } rows(a, 0.95); const off = (a.length - 1) * sp * 0.95 / 2; out.forEach(o => { o.f += off; }); }
+        else if (type === 'square' || type === 'pikeshot') { const cols = Math.max(2, Math.ceil(Math.sqrt(n))), a = []; let left = n; while (left > 0) { a.push(Math.min(cols, left)); left -= cols; } rows(a, 0.95); const off = (a.length - 1) * sp * 0.95 / 2; out.forEach(o => { o.f += off; }); }
         else if (type === 'double') { const a = []; let left = n; while (left > 0) { a.push(Math.min(2, left)); left -= 2; } rows(a, 0.9, 0.8); }
         else if (type === 'wedge') { const a = []; let left = n, r = 0; while (left > 0) { const c = Math.min(r + 1, left); a.push(c); left -= c; r++; } rows(a, 0.85, 0.9); const off = (a.length - 1) * sp * 0.85 / 2; out.forEach(o => { o.f += off; }); }
         else if (type === 'phalanx') { const ranks = n >= 20 ? 5 : n >= 10 ? 4 : 3; rows(split(n, W || Math.ceil(n / ranks)), 0.7, 0.72); }
@@ -107,6 +109,7 @@
         mem.forEach(u => {
             if (F.plain || !eligible(g.type, u)) { u._f48 = null; return; }
             const m = { spd: F.spd || 1, atk: F.atk || 1, mT: F.mT || 1, rT: F.rT || 1, sT: F.sT || F.rT || 1 };
+            if (g.type === 'pikeshot') { const rg = !!UD(u).isRanged && !isCav(u); m.mT = rg ? 0.55 : isCav(u) ? 1 : 0.8; m.atk = rg ? 1.08 : 1; m.spd = isCav(u) ? 0.95 : 0.85; }
             if (g.type === 'wedge' && isCav(u)) m.atk = F.atkCav;
             if (g.type === 'wedge' && !isCav(u)) m.spd = 1.0;
             u._f48 = m;
@@ -156,6 +159,18 @@
             let bestOff = 0, bestCost = 1e18; const m = Math.min(ringSorted.length, men.length);
             for (let off = 0; off < ringSorted.length; off += Math.max(1, Math.floor(ringSorted.length / 12))) { let c = 0; for (let i = 0; i < m; i++) { const w = ringSorted[(i + off) % ringSorted.length]; c += Math.hypot(men[i].x - w.x, men[i].y - w.y); } if (c < bestCost) { bestCost = c; bestOff = off; } }
             for (let i = 0; i < m; i++) pairs.push([men[i], ringSorted[(i + bestOff) % ringSorted.length]]);
+        } else if (g.type === 'pikeshot') {
+            const rowsK = {}; world.forEach(w => { const k = Math.round(w.s.f * 100); (rowsK[k] = rowsK[k] || []).push(w); });
+            const ks = Object.keys(rowsK).map(Number).sort((a, b) => a - b), border = [], inner = [];
+            ks.forEach((k, ri) => { const row = rowsK[k].sort((a, b) => a.s.l - b.s.l); row.forEach((w, ci) => { ((ri === 0 || ri === ks.length - 1 || ci === 0 || ci === row.length - 1) ? border : inner).push(w); }); });
+            const isRg = u => !!UD(u).isRanged && !isCav(u), pole = troops.filter(u => !isRg(u)), gun = troops.filter(isRg);
+            const ang = p => Math.atan2(p.y - lead.y, p.x - lead.x), byAng = (a, b) => ang(a) - ang(b);
+            const outer = pole.slice(0, border.length), rest = pole.slice(border.length).concat(gun);
+            const bSlots = border.slice().sort(byAng), iSlots = inner.slice().sort(byAng);
+            outer.slice().sort(byAng).forEach((u, i) => pairs.push([u, bSlots[i]]));
+            const left = bSlots.slice(outer.length), pool = left.concat(iSlots);
+            rest.sort(byAng).forEach((u, i) => { if (pool[i]) pairs.push([u, pool[i]]); });
+            sieges.forEach((u, i) => { const w = pool[rest.length + i]; if (w) pairs.push([u, w]); });
         } else {
             const depth = u => u.x * hx + u.y * hy, lat = u => u.x * lx + u.y * ly;
             let idx = 0; const sorted = mem.slice().sort((a, b) => depth(b) - depth(a)), rowOf = {};
@@ -379,6 +394,7 @@
             const soldiers = sel.filter(u => !isSiege(u) && !isNaval(u)), n = sel.filter(u => !isNaval(u)).length;
             const order = ['line', 'square', 'circle', 'double', 'wedge'];
             if (sel.filter(isPoleman).length >= 2) order.push('phalanx');
+            if (soldiers.filter(u => !UD(u).isRanged && !isCav(u)).length >= 1 && soldiers.filter(u => UD(u).isRanged && !isCav(u)).length >= 1) order.push('pikeshot');
             if (sel.filter(hasShield).length >= 2) order.push('shieldwall');
             if (sel.filter(isCav).length >= 2) order.push('open');
             if (sel.filter(isSiege).length >= 2) order.push('battery', 'scatter');

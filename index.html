@@ -458,7 +458,7 @@ kbd{background:#1a1109!important;border:1px solid var(--bz)!important;border-rad
                 Gather resources, forge steel, claim sacred relics, and conquer rival kingdoms.
             </p>
             <p class="mt-auto pt-6 font-ui text-[10px] text-amber-300/50 tracking-widest uppercase">
-                Private School Project • Beta 0.4.14
+                Private School Project • Beta 0.5.0
             </p>
         </div>
 
@@ -1223,7 +1223,7 @@ const MAP_SIZE_DEFS = {
 let factions = {};
 
 function createFactionObj(id, name, isHuman, civKey, colorHex, team) {
-    const startRes = { wood: 300, food: 300, gold: 150, stone: 200 };
+    const startRes = { wood: 300, food: 300, gold: 150, stone: 200, iron: 0, coal: 0 };
     Object.entries((CIV_DEFS[civKey] && CIV_DEFS[civKey].start) || {}).forEach(([k, v]) => { startRes[k] = Math.max(0, startRes[k] + v); });
     return {
         id,
@@ -2125,6 +2125,8 @@ function formatCostText(cost) {
             if (k === 'gold') return `<span class="inline-flex items-center gap-0.5">${v}${RES_SVGS.gold.replace('width="16" height="16"', 'width="11" height="11"')}</span>`;
             if (k === 'stone') return `<span class="inline-flex items-center gap-0.5">${v}${RES_SVGS.stone.replace('width="16" height="16"', 'width="11" height="11"')}</span>`;
             if (k === 'food') return `<span class="inline-flex items-center gap-0.5">${v}<span class="text-[10px] leading-none">🥩</span></span>`;
+            if (k === 'iron') return `<span class="inline-flex items-center gap-0.5">${v}<span class="text-[10px] leading-none">⛓️</span></span>`;
+            if (k === 'coal') return `<span class="inline-flex items-center gap-0.5">${v}<span class="text-[10px] leading-none">⚫</span></span>`;
             return `${v}`;
         })
         .join(' ');
@@ -2250,7 +2252,7 @@ function isValidBuildLocation(wx, wy, size) {
 function queueUnitTraining(bld, unitType) {
     const fac = factions[bld.owner];
     const def = UNIT_DEFS[unitType];
-    if (!fac || !def || bld.queue.length >= 10 || civLacks(fac.civ, unitType)) return;
+    if (!fac || !def || bld.queue.length >= 40 || civLacks(fac.civ, unitType)) return;
     const cost = unitCost(unitType, bld.owner);
     if (!canAfford(bld.owner, cost)) {
         if (bld.owner === 'player') showToast(`You don't have enough resources to train ${civArticle16(def.name)} ${def.name}.`, 'red');
@@ -2948,7 +2950,7 @@ function handleGathering(u, dt) {
     } else {
         u.facing = Math.atan2(target.y - u.y, target.x - u.x);
         u.actionTimer += dt;
-        const gKind = isFarm ? 'farm' : (target.type === 'carcass' ? 'hunt' : (target.type === 'wood' || target.type === 'gold' || target.type === 'stone') ? target.type : 'forage');
+        const gKind = isFarm ? 'farm' : (target.type === 'carcass' ? 'hunt' : (target.type === 'wood' || isMine64(target.type)) ? target.type : 'forage');
         const gatherRate = (isFarm ? 0.85 : (target.type === 'carcass' ? 0.65 : 0.9)) / ((u.gm && u.gm[gKind]) || 1);
         if (u.actionTimer >= gatherRate) {
             u.actionTimer = 0;
@@ -2959,7 +2961,7 @@ function handleGathering(u, dt) {
 
             if (resType === 'wood') SoundEngine.playSFX('chop', u.x, u.y);
             else if (resType === 'gold') SoundEngine.playSFX('mine_gold', u.x, u.y);
-            else if (resType === 'stone') SoundEngine.playSFX('mine_stone', u.x, u.y);
+            else if (resType === 'stone' || resType === 'iron' || resType === 'coal') SoundEngine.playSFX('mine_stone', u.x, u.y);
             else SoundEngine.playSFX('forage', u.x, u.y);
 
             if (isFarm) {
@@ -4848,7 +4850,7 @@ function updateSelectionLiveStats() {
             document.getElementById('sel-hp-bar').style.width = `${(ent.hp / ent.maxHp) * 100}%`;
             document.getElementById('sel-stats').innerHTML = `<span>🥩 Yields ${def.food} Food</span>`;
         } else {
-            document.getElementById('sel-icon').textContent = ent.type === 'wood' ? '🌲' : ent.type === 'gold' ? '🪙' : ent.type === 'stone' ? '🪨' : '🍒';
+            document.getElementById('sel-icon').textContent = ent.type === 'wood' ? '🌲' : ent.type === 'gold' ? '🪙' : ent.type === 'stone' ? '🪨' : ent.type === 'iron' ? '⛓️' : ent.type === 'coal' ? '⚫' : '🍒';
             document.getElementById('sel-name').textContent = ent.type.toUpperCase();
             document.getElementById('sel-owner').textContent = 'Natural Resource';
             document.getElementById('sel-owner').className = 'text-xs text-amber-300 italic';
@@ -4939,7 +4941,7 @@ function refreshCommandPanel() {
     // Building Training & Research Commands
     if (first.entityType === 'building' && first.built) {
         const bDef = BUILDING_DEFS[first.type];
-        title.textContent = `${bDef.name.toUpperCase()} ORDERS`;
+        title.textContent = `${bDef.name.toUpperCase()} ORDERS` + (bDef.trains && bDef.trains.length ? '  ·  Shift ×5 · Ctrl ×10 · Alt = repeat' : '');
 
         if (bDef.trains) {
             bDef.trains.forEach(uKey => {
@@ -5569,7 +5571,7 @@ function drawResourceNode(res) {
             g.addColorStop(0, dark[1]); g.addColorStop(1, dark[0]);
             ctx.fillStyle = g; blob(ox, oy, rr, res.id + i, 9, 0.12); ctx.fill();
         });
-    } else if (res.type === 'gold' || res.type === 'stone') {
+    } else if (isMine64(res.type)) {
         const gold = res.type === 'gold';
         const g = ctx.createLinearGradient(-R, -R, R, R);
         g.addColorStop(0, gold ? '#8b7d62' : '#b4b8bd'); g.addColorStop(1, gold ? '#4a4030' : '#5b6068');
@@ -9716,7 +9718,7 @@ function buildSettings22() {
 }
 
 // ------------------------------------------------------------ resource bar: villager counts, gather rates, two styles
-const gain22 = { wood: 0, food: 0, gold: 0, stone: 0 }, hist22 = [], RK22 = ['wood', 'food', 'gold', 'stone'];
+const gain22 = { wood: 0, food: 0, gold: 0, stone: 0, iron: 0, coal: 0 }, hist22 = [], RK22 = ['wood', 'food', 'gold', 'stone', 'iron', 'coal'];
 let trackedRes22 = null, histT22 = 0;
 function trackRes22() {
     const f = factions && factions.player; if (!f) return;
@@ -9728,14 +9730,14 @@ function trackRes22() {
     });
 }
 function rates22() {
-    const r = { wood: 0, food: 0, gold: 0, stone: 0 }, n = hist22.length;
+    const r = { wood: 0, food: 0, gold: 0, stone: 0, iron: 0, coal: 0 }, n = hist22.length;
     if (n < 2) return r;
     const a = hist22[Math.max(0, n - 21)], b = hist22[n - 1], dt = Math.max(1, b.t - a.t);
     RK22.forEach(k => { r[k] = (b.g[k] - a.g[k]) / dt; });
     return r;
 }
 function stats22() {
-    const c = { wood: 0, food: 0, gold: 0, stone: 0, build: 0, idle: 0, vills: 0 };
+    const c = { wood: 0, food: 0, gold: 0, stone: 0, iron: 0, coal: 0, build: 0, idle: 0, vills: 0 };
     for (const u of units) {
         if (u.owner !== 'player' || u.type !== 'villager') continue;
         c.vills++;
@@ -9755,7 +9757,7 @@ function initBars22() {
     });
     // alternate strip
     const strip = document.getElementById('res-strip22'); if (!strip || strip.dataset.built) return; strip.dataset.built = 1;
-    const icon = { wood: RES_SVGS.wood, food: '🥩', gold: RES_SVGS.gold, stone: RES_SVGS.stone }, nm = { wood: 'Wood', food: 'Food', gold: 'Gold', stone: 'Stone' }, colr = { wood: '#6ee7b7', food: '#fda4af', gold: '#fcd34d', stone: '#e2e8f0' };
+    const icon = { wood: RES_SVGS.wood, food: '🥩', gold: RES_SVGS.gold, stone: RES_SVGS.stone, iron: '⛓️', coal: '⚫' }, nm = { wood: 'Wood', food: 'Food', gold: 'Gold', stone: 'Stone', iron: 'Iron', coal: 'Coal' }, colr = { wood: '#6ee7b7', food: '#fda4af', gold: '#fcd34d', stone: '#e2e8f0', iron: '#93b4e6', coal: '#9ca3af' };
     RK22.forEach(k => {
         const d = document.createElement('div'); d.className = 'rs22'; d.dataset.k = k; d.title = nm[k];
         d.innerHTML = `<span class="ic">${icon[k]}</span><b class="amt" style="color:${colr[k]}">0</b><span class="col"><span class="vl">👷 0</span><span class="rt">+0.0/s</span></span>`;
@@ -11204,7 +11206,7 @@ function villTask24(u) {
     if (u.state === 'repairing') return 'build';
     if (u.state === 'gathering') {
         const gt = u.gatherType === 'carcass' ? 'food' : u.gatherType;
-        if (gt === 'wood') return 'wood'; if (gt === 'gold' || gt === 'stone') return 'mine';
+        if (gt === 'wood') return 'wood'; if (isMine64(gt)) return 'mine';
         if (gt === 'food') { const tgt = buildings.find(b => b.id === u.targetEntityId); return tgt && BUILDING_DEFS[tgt.type] && BUILDING_DEFS[tgt.type].isFarm ? 'farm' : 'forage'; }
     }
     return '';
@@ -11685,7 +11687,7 @@ updateUnits = function (dt) {
 </script>
 <script>
 // ======================================================================
-// Beta 0.4.14 — rounder art (smooth blobs, softer pines), AI difficulty levels, fixed-size civ info box
+// Beta 0.5.0 — rounder art (smooth blobs, softer pines), AI difficulty levels, fixed-size civ info box
 // ======================================================================
 // ---- smooth organic outlines: every blob is a closed curve through its points, not a polygon
 blob = function (cx, cy, rad, id, n, jit) {
@@ -11769,7 +11771,7 @@ function fitCivInfo26(info) {
 </script>
 <script>
 // ======================================================================
-// Beta 0.4.14 — INSTANT MUSIC: try to start the moment the page loads; if the browser blocks it, the very first click / key / touch starts it
+// Beta 0.5.0 — INSTANT MUSIC: try to start the moment the page loads; if the browser blocks it, the very first click / key / touch starts it
 // ======================================================================
 (function () {
     const SE = SoundEngine; let started = false, armed = false, banner = null;
@@ -11938,9 +11940,9 @@ function fitCivInfo26(info) {
         return s;
     }
     function vTarget(fac, st, d) {
-        const base = fac.age === 1 ? 22 : fac.age === 2 ? 34 : 46;
+        const base = fac.age === 1 ? 26 : fac.age === 2 ? 46 : 64;
         const k = (0.82 + 0.18 * d.gather + (st.strat === 'boom' ? 0.1 : st.strat === 'rush' ? -0.1 : 0)) * (window.AI29 ? window.AI29.vmul(fac) : 1);
-        return Math.min(Math.round(base * k), 80);
+        return Math.min(Math.round(base * k), 110);
     }
 
     function eco27(fac, st, dt) {
@@ -11957,7 +11959,7 @@ function fitCivInfo26(info) {
             st.foeT = gameTime; st.foes = buildings.filter(b => b.type === 'town_center' && !isAllied(b.owner, fId)).map(b => ({ x: b.x, y: b.y }));
         }
         const ours = r => { const dm = Math.hypot(r.x - tc.x, r.y - tc.y); if (dm > 1900) return false; for (const f of st.foes) if (Math.hypot(r.x - f.x, r.y - f.y) < dm * 0.95) return false; return true; };
-        const byType = { wood: [], gold: [], stone: [], food: [] };
+        const byType = { wood: [], gold: [], stone: [], food: [], iron: [], coal: [] };
         for (const r of resourcesList) { if (r.amount <= 0) continue; const k = r.type === 'carcass' ? 'food' : r.type; if (byType[k] && ours(r)) byType[k].push(r); }
         const load = new Map();
         for (const u of units) {
@@ -11965,14 +11967,14 @@ function fitCivInfo26(info) {
             if (u.state === 'gathering' && u.targetEntityId != null) load.set(u.targetEntityId, (load.get(u.targetEntityId) || 0) + 1);
             else if (u.state === 'returning' && u._node != null) load.set(u._node, (load.get(u._node) || 0) + 1);
         }
-        const drops = { wood: [], food: [], gold: [], stone: [] };
+        const drops = { wood: [], food: [], gold: [], stone: [], iron: [], coal: [] };
         for (const b of mine) { if (!b.built) continue; const dd = BUILDING_DEFS[b.type].dropoff; if (dd) dd.forEach(k => { if (drops[k]) drops[k].push(b); }); }
         const dDrop = (k, x, y) => { let m = 1e9; for (const b of drops[k]) { const q = Math.hypot(b.x - x, b.y - y); if (q < m) m = q; } return m; };
         const farms = mine.filter(b => BUILDING_DEFS[b.type].isFarm && (b.built ? b.foodRemaining > 0 : true));
         const pending = t => mine.some(b => !b.built && b.type === t);
 
         // ---- who does what right now ----
-        const cur = { food: 0, wood: 0, gold: 0, stone: 0 }, idle = [];
+        const cur = { food: 0, wood: 0, gold: 0, stone: 0, iron: 0, coal: 0 }, idle = [];
         for (const v of vills) {
             if (v.state === 'idle') { idle.push(v); continue; }
             if (v.state === 'gathering' || v.state === 'returning') { const k = v.gatherType === 'carcass' ? 'food' : v.gatherType; if (cur[k] !== undefined) cur[k]++; }
@@ -11988,6 +11990,7 @@ function fitCivInfo26(info) {
             if (k === 'gold' && !byType.gold.length) n = -9;
             need[k] = n;
         });
+        ['iron', 'coal'].forEach(k => { const f0 = (fac.age >= (k === 'iron' ? 2 : 3) && byType[k].length) ? (k === 'iron' ? 0.10 : 0.07) : 0; let n = f0 * N - cur[k]; if (stock[k] > 500) n -= 3; need[k] = f0 ? n : -9; });
 
         // ---- farms: enough of them when bushes & game run low ----
         const foodWorkers = Math.round(sh.food * N);
@@ -12187,7 +12190,9 @@ function fitCivInfo26(info) {
         const a = fac.army22 || {};
         let t = (base + st.wave * 3) * sk * Math.sqrt(d.army);
         t = Math.max(t, (a.minArmy || 0));
-        return clamp(Math.round(t), 5, 70);
+        t += Math.floor(gameTime / 60) * 2.2 * Math.sqrt(d.army);
+        const cap64 = Math.max(70, Math.min(300, Math.round(Math.min(window.AICAP51 || 200, window.POPCAP51 || 200) * 0.5)));
+        return clamp(Math.round(t), 5, cap64);
     }
 
     function mil27(fac, st, dt) {
@@ -12208,7 +12213,7 @@ function fitCivInfo26(info) {
             const needV = (fac.age === 1 ? 16 : 28) * (st.strat === 'boom' ? 1.15 : st.strat === 'rush' ? 0.8 : 1) * (0.85 + 0.15 * d.gather);
             if (gameTime >= minT && vills >= needV && !hostileNear) {
                 if (!st.saving && gameTime > (st.savePause || 0)) st.saving = gameTime;
-                if (st.saving && gameTime - st.saving > 100) { st.saving = 0; st.savePause = gameTime + 40; }   // gave it a go - spend a bit, then try again
+                if (st.saving && gameTime - st.saving > 170) { st.saving = 0; st.savePause = gameTime + 40; }   // gave it a go - spend a bit, then try again
                 if (!tc.queue.some(q => q.kind === 'age') && canAfford(fId, AGES[fac.age].cost) && tc.queue.filter(q => q.kind === 'unit').length === 0) {
                     queueAgeAdvance(tc); st.saving = 0;
                 }
@@ -12223,7 +12228,7 @@ function fitCivInfo26(info) {
         const vq = (b) => b.queue.length;
         for (const b of prod) {
             if (room <= 0) break;
-            const lim = fac.age >= 3 ? 3 : 2;
+            const lim = fac.age >= 3 ? 4 : 3;
             if (vq(b) >= lim) continue;
             const k = (window.AI29 && window.AI29.uuPick(fac, st, b, own)) || pickUnit(fac, st, b, own, mix, siegeCap);
             if (!k) continue;
@@ -15608,7 +15613,7 @@ const swordOne = r => `<g transform="rotate(${r} 18 18)"><path d="M18 3.6 L20.4 
     <div class="b" data-go="civs">${SV.shield}<span>Civilizations<small>All ${emblemCivs.length} peoples, units and wonders</small></span></div>
     <div class="b" data-go="set">${SV.gear}<span>Settings<small>Sound, graphics, comforts</small></span></div>
   </div>
-  <div class="foot"><span>Beta 0.4.14</span><span>A student project</span></div>
+  <div class="foot"><span>Beta 0.5.0</span><span>A student project</span></div>
 </div>
 <div class="tip"><b>Did you know?</b><span></span></div>
 <div class="strip"></div>`;
@@ -17243,9 +17248,11 @@ window.CAMPAIGNS_SOON = [
         shieldwall: { nm: 'Shield Wall', ic: '🪟', sub: 'Ranks of 8 (units with shields)', info: 'Locked shields in ranks of 8: takes 55% less arrow damage and 25% less melee damage — but half speed and −10% damage dealt.', spd: 0.5, atk: 0.9, mT: 0.75, rT: 0.45, sT: 0.8, who: 'shield' },
         open:      { nm: 'Open Order', ic: '🎠', sub: 'Loose cavalry screen', info: 'Riders spread wide: take 50% less artillery splash and 10% less arrow damage, +5% speed — but deal 10% less damage.', spd: 1.05, atk: 0.9, rT: 0.9, sT: 0.5, who: 'cav' },
         battery:   { nm: 'Battery', ic: '🎆', sub: 'Guns wheel-to-wheel', info: 'Artillery in a tight line: +20% damage — but 30% slower and +30% melee damage taken.', spd: 0.7, atk: 1.2, mT: 1.3, who: 'siege' },
+        pikeshot:  { nm: 'Pike & Shot', ic: '🛡️', sub: 'Pikes outside, guns inside', info: 'A hollow square: pikemen and swordsmen on the outside, guns and bows safe inside. Gunners take 45% less melee damage and shoot 8% harder, pikemen take 20% less melee damage — the whole block moves 15% slower.', spd: 0.85, who: 'foot' },
         scatter:   { nm: 'Dispersed', ic: '✴️', sub: 'Spread-out artillery', info: 'Guns spread far apart: take 50% less splash damage — but −15% damage dealt.', atk: 0.85, sT: 0.5, who: 'siege' }
     };
     const SHORT = {"double": "+15% speed, +20% melee damage taken", "wedge": "cavalry +35% damage; all take +15% melee", "phalanx": "+25% damage, −40% melee taken; half speed, +50% arrow damage", "shieldwall": "−55% arrow, −25% melee taken; half speed, −10% damage", "open": "−50% splash taken; −10% damage", "battery": "+20% damage; 30% slower", "scatter": "−50% splash taken; −15% damage"};
+    SHORT.pikeshot = 'pikes −20% melee taken; guns inside −45% melee taken, +8% damage; 15% slower';
     Object.keys(SHORT).forEach(k => { FM[k].sh = SHORT[k]; });
     const eligible = (type, u) => {
         const w = FM[type].who;
@@ -17266,7 +17273,7 @@ window.CAMPAIGNS_SOON = [
         const rows = (counts, gap, ls) => counts.forEach((c, r) => { for (let i = 0; i < c; i++) out.push({ f: -r * sp * gap, l: (i - (c - 1) / 2) * sp * (ls || 1) }); });
         const split = (n, perRank) => { const ranks = Math.ceil(n / perRank), a = []; let left = n; for (let r = 0; r < ranks; r++) { const c = Math.ceil(left / (ranks - r)); a.push(c); left -= c; } return a; };
         if (type === 'line') rows(split(n, W || 14), 0.95);
-        else if (type === 'square') { const cols = Math.max(2, Math.ceil(Math.sqrt(n))), a = []; let left = n; while (left > 0) { a.push(Math.min(cols, left)); left -= cols; } rows(a, 0.95); const off = (a.length - 1) * sp * 0.95 / 2; out.forEach(o => { o.f += off; }); }
+        else if (type === 'square' || type === 'pikeshot') { const cols = Math.max(2, Math.ceil(Math.sqrt(n))), a = []; let left = n; while (left > 0) { a.push(Math.min(cols, left)); left -= cols; } rows(a, 0.95); const off = (a.length - 1) * sp * 0.95 / 2; out.forEach(o => { o.f += off; }); }
         else if (type === 'double') { const a = []; let left = n; while (left > 0) { a.push(Math.min(2, left)); left -= 2; } rows(a, 0.9, 0.8); }
         else if (type === 'wedge') { const a = []; let left = n, r = 0; while (left > 0) { const c = Math.min(r + 1, left); a.push(c); left -= c; r++; } rows(a, 0.85, 0.9); const off = (a.length - 1) * sp * 0.85 / 2; out.forEach(o => { o.f += off; }); }
         else if (type === 'phalanx') { const ranks = n >= 20 ? 5 : n >= 10 ? 4 : 3; rows(split(n, W || Math.ceil(n / ranks)), 0.7, 0.72); }
@@ -17324,6 +17331,7 @@ window.CAMPAIGNS_SOON = [
         mem.forEach(u => {
             if (F.plain || !eligible(g.type, u)) { u._f48 = null; return; }
             const m = { spd: F.spd || 1, atk: F.atk || 1, mT: F.mT || 1, rT: F.rT || 1, sT: F.sT || F.rT || 1 };
+            if (g.type === 'pikeshot') { const rg = !!UD(u).isRanged && !isCav(u); m.mT = rg ? 0.55 : isCav(u) ? 1 : 0.8; m.atk = rg ? 1.08 : 1; m.spd = isCav(u) ? 0.95 : 0.85; }
             if (g.type === 'wedge' && isCav(u)) m.atk = F.atkCav;
             if (g.type === 'wedge' && !isCav(u)) m.spd = 1.0;
             u._f48 = m;
@@ -17373,6 +17381,18 @@ window.CAMPAIGNS_SOON = [
             let bestOff = 0, bestCost = 1e18; const m = Math.min(ringSorted.length, men.length);
             for (let off = 0; off < ringSorted.length; off += Math.max(1, Math.floor(ringSorted.length / 12))) { let c = 0; for (let i = 0; i < m; i++) { const w = ringSorted[(i + off) % ringSorted.length]; c += Math.hypot(men[i].x - w.x, men[i].y - w.y); } if (c < bestCost) { bestCost = c; bestOff = off; } }
             for (let i = 0; i < m; i++) pairs.push([men[i], ringSorted[(i + bestOff) % ringSorted.length]]);
+        } else if (g.type === 'pikeshot') {
+            const rowsK = {}; world.forEach(w => { const k = Math.round(w.s.f * 100); (rowsK[k] = rowsK[k] || []).push(w); });
+            const ks = Object.keys(rowsK).map(Number).sort((a, b) => a - b), border = [], inner = [];
+            ks.forEach((k, ri) => { const row = rowsK[k].sort((a, b) => a.s.l - b.s.l); row.forEach((w, ci) => { ((ri === 0 || ri === ks.length - 1 || ci === 0 || ci === row.length - 1) ? border : inner).push(w); }); });
+            const isRg = u => !!UD(u).isRanged && !isCav(u), pole = troops.filter(u => !isRg(u)), gun = troops.filter(isRg);
+            const ang = p => Math.atan2(p.y - lead.y, p.x - lead.x), byAng = (a, b) => ang(a) - ang(b);
+            const outer = pole.slice(0, border.length), rest = pole.slice(border.length).concat(gun);
+            const bSlots = border.slice().sort(byAng), iSlots = inner.slice().sort(byAng);
+            outer.slice().sort(byAng).forEach((u, i) => pairs.push([u, bSlots[i]]));
+            const left = bSlots.slice(outer.length), pool = left.concat(iSlots);
+            rest.sort(byAng).forEach((u, i) => { if (pool[i]) pairs.push([u, pool[i]]); });
+            sieges.forEach((u, i) => { const w = pool[rest.length + i]; if (w) pairs.push([u, w]); });
         } else {
             const depth = u => u.x * hx + u.y * hy, lat = u => u.x * lx + u.y * ly;
             let idx = 0; const sorted = mem.slice().sort((a, b) => depth(b) - depth(a)), rowOf = {};
@@ -17596,6 +17616,7 @@ window.CAMPAIGNS_SOON = [
             const soldiers = sel.filter(u => !isSiege(u) && !isNaval(u)), n = sel.filter(u => !isNaval(u)).length;
             const order = ['line', 'square', 'circle', 'double', 'wedge'];
             if (sel.filter(isPoleman).length >= 2) order.push('phalanx');
+            if (soldiers.filter(u => !UD(u).isRanged && !isCav(u)).length >= 1 && soldiers.filter(u => UD(u).isRanged && !isCav(u)).length >= 1) order.push('pikeshot');
             if (sel.filter(hasShield).length >= 2) order.push('shieldwall');
             if (sel.filter(isCav).length >= 2) order.push('open');
             if (sel.filter(isSiege).length >= 2) order.push('battery', 'scatter');
@@ -21965,6 +21986,243 @@ ${cloth ? '' : pole}
 
 </script>
 <script>
+// ======================================================================
+// 0.5.0 — THE COSSACKS UPDATE (part A)
+//   · late-medieval / early-Renaissance focus: ancient & early-medieval peoples leave the pickers
+//   · IRON and COAL: real resources, mines, a mining-camp dropoff, costs for gunpowder and heavy troops
+//   · batch training (Shift x5, Ctrl x10) and repeat production (Alt), longer queues
+//   · cheaper basic troops so big armies are an economy question, not a clicking question
+//   · rich iron & coal fields in the middle of the map (to fight over)
+// ======================================================================
+(function () {
+    'use strict';
+    const A = window.G64 = window.G64 || {};
+    window.isMine64 = t => ['gold', 'stone', 'iron', 'coal'].includes(t);
+
+    // ------------------------------------------------------------------ 1. the era: peoples before ~1000 AD step out of the pickers
+    const ANCIENT = ['romans', 'athenians', 'spartans', 'syracusans', 'carthaginians', 'numidians', 'huns', 'goths', 'celts', 'saxons', 'vikings', 'varangians', 'shu', 'wei', 'wu', 'khitans', 'gurjaras'];
+    A.setEra = function (showAll) {
+        ANCIENT.forEach(k => { const v = CIV_DEFS[k]; if (!v) return; Object.defineProperty(CIV_DEFS, k, { value: v, enumerable: !!showAll, configurable: true, writable: true }); });
+        try { localStorage.setItem('eaw_allcivs', showAll ? '1' : '0'); } catch (e) { }
+    };
+    let all = false; try { all = localStorage.getItem('eaw_allcivs') === '1'; } catch (e) { }
+    A.setEra(all);
+
+    // ------------------------------------------------------------------ 2. iron & coal data
+    try {
+        ['mining_camp', 'town_center'].forEach(k => { const d = BUILDING_DEFS[k]; if (d && d.dropoff) ['iron', 'coal'].forEach(r => { if (!d.dropoff.includes(r)) d.dropoff.push(r); }); });
+    } catch (e) { }
+    // age-up costs now ask for iron and coal
+    try {
+        if (AGES[2] && AGES[2].cost && !AGES[2].cost.iron) AGES[2].cost = Object.assign({}, AGES[2].cost, { iron: 120 });
+        if (AGES[3] && AGES[3].cost && !AGES[3].cost.iron) AGES[3].cost = Object.assign({}, AGES[3].cost, { iron: 300, coal: 220 });
+    } catch (e) { }
+    // unit costs: gunpowder runs on iron + coal, heavy troops and engines take iron in place of part of their gold
+    const GUN = {
+        hand_cannoneer: { food: 45, iron: 30, coal: 30 }, arquebusier: { food: 40, iron: 28, coal: 28 },
+        organ_gun: { wood: 60, iron: 45, coal: 35 }, bombard_cannon: { wood: 200, iron: 110, coal: 140 },
+        conquistador: { food: 60, gold: 25, iron: 35, coal: 25 }, janissary: { food: 55, gold: 20, iron: 25, coal: 25 },
+        grenadier: { food: 55, gold: 20, iron: 25, coal: 30 }, hwacha: { wood: 70, iron: 30, coal: 40 }
+    };
+    const SKIP = new Set(['villager', 'priest', 'caravan', 'eagle_scout', 'warrior_priest', 'trade_cog', 'fishing_ship', 'transport_ship', 'demo_raft']);
+    try {
+        Object.keys(UNIT_DEFS).forEach(k => {
+            const d = UNIT_DEFS[k]; if (!d || !d.cost || d.iron64 || SKIP.has(k) || d.naval || k.startsWith('nat_')) return;
+            d.iron64 = 1;
+            if (GUN[k]) { d.cost = Object.assign({}, GUN[k]); return; }
+            const g = d.cost.gold || 0;
+            if (g >= 60 || ((d.ageReq || 0) >= 3 && g >= 40)) { const fe = Math.round(g * 0.4); d.cost = Object.assign({}, d.cost, { gold: g - fe, iron: fe }); }
+        });
+        // cheap levy: the basic troops of the line are an economy question, not a click question
+        const cheap = (k, c, t) => { const d = UNIT_DEFS[k]; if (!d) return; d.cost = Object.assign({}, c); if (t) d.trainTime = t; };
+        cheap('militia', { food: 50, gold: 10 }, 7); cheap('spearman', { food: 35, wood: 20 }, 6); cheap('archer', { wood: 30, gold: 25 }, 8); cheap('crossbowman', { wood: 40, gold: 25 }, 8);
+        cheap('skirmisher', { food: 25, wood: 30 }, 6);
+    } catch (e) { console.warn('costs64', e); }
+
+    // ------------------------------------------------------------------ 3. every faction has a stock of iron and coal; machine players get a small trickle
+    function ensure() {
+        for (const id in factions) {
+            const f = factions[id]; if (!f || !f.resources) continue;
+            if (f.resources.iron === undefined) f.resources.iron = 0;
+            if (f.resources.coal === undefined) f.resources.coal = 0;
+            if (!f._ic64) { f._ic64 = 1; const a = Math.max(0, (f.age || 1) - 1); if (a) { f.resources.iron += a * 260; f.resources.coal += Math.max(0, a - 1) * 220 + (a >= 3 ? 120 : 0); } }
+        }
+    }
+    function trickle(dt) {
+        for (const id in factions) {
+            const f = factions[id]; if (!f || f.isHuman || id === 'gaia' || !f.resources) continue;
+            const a = f.age || 1;
+            if (a >= 2) f.resources.iron += dt * 0.16 * (a - 1);
+            if (a >= 3) f.resources.coal += dt * 0.14 * (a - 2);
+        }
+    }
+
+    // ------------------------------------------------------------------ 4. mines on the map
+    let seeded = null;
+    const okSpot = (x, y, r) => {
+        if (x < 130 || y < 130 || x > MAP_WIDTH - 130 || y > MAP_HEIGHT - 130) return false;
+        try { if (isBlockedForUnit(x, y, 'player')) return false; } catch (e) { return false; }
+        for (const q of resourcesList) if (Math.abs(q.x - x) < r + 38 && Math.abs(q.y - y) < r + 38 && Math.hypot(q.x - x, q.y - y) < r + 38) return false;
+        for (const b of buildings) if (Math.hypot(b.x - x, b.y - y) < (b.size || 60) / 2 + r + 36) return false;
+        return true;
+    };
+    function cluster(type, cx, cy, n, amt) {
+        let put = 0;
+        for (let i = 0; i < n * 6 && put < n; i++) {
+            const a = Math.random() * 6.283, d = i === 0 ? 0 : 30 + Math.random() * 42, x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d;
+            if (!okSpot(x, y, 17)) continue;
+            resourcesList.push({ id: nextEntityId++, type, x, y, amount: amt, maxAmount: amt, radius: 17, variant: put % 2 }); put++;
+        }
+        return put;
+    }
+    function nearTC(tc, type, n, amt, r0, r1) {
+        for (let t = 0; t < 70; t++) {
+            const a = Math.random() * 6.283, d = r0 + Math.random() * (r1 - r0), x = tc.x + Math.cos(a) * d, y = tc.y + Math.sin(a) * d;
+            if (!okSpot(x, y, 30)) continue; if (cluster(type, x, y, n, amt) >= Math.min(3, n)) return true;
+        }
+        return false;
+    }
+    function seed() {
+        if (!gameStarted || !factions.player || seeded === resourcesList) return; seeded = resourcesList;
+        const tcs = buildings.filter(b => b.type === 'town_center'); if (!tcs.length) return;
+        let story = false; try { story = !!(window.CAMP33 && CAMP33.state && CAMP33.state()); } catch (e) { }
+        tcs.forEach(tc => { nearTC(tc, 'iron', 5, 380, 430, 760); nearTC(tc, 'coal', 5, 380, 460, 820); });
+        if (story) return;
+        // rich fields in the contested middle of the map
+        const nF = Math.max(2, Math.round(MAP_COLS / 38)), cx = MAP_WIDTH / 2, cy = MAP_HEIGHT / 2;
+        for (let i = 0; i < nF; i++) {
+            for (let t = 0; t < 120; t++) {
+                const a = Math.random() * 6.283, d = Math.random() * Math.min(MAP_WIDTH, MAP_HEIGHT) * 0.34, x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d;
+                if (tcs.some(q => Math.hypot(q.x - x, q.y - y) < 750)) continue; if (!okSpot(x, y, 40)) continue;
+                if (cluster(i % 2 ? 'coal' : 'iron', x, y, 8, 650) >= 4) break;
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ 5. how a mine looks (the stone mine, darkened or rusted)
+    const _drn = drawResourceNode;
+    drawResourceNode = function (res) {
+        if (res.type !== 'iron' && res.type !== 'coal') return _drn(res);
+        const t = res.type; res.type = 'stone';
+        try { _drn(res); } finally { res.type = t; }
+        const ratio = Math.max(0.2, res.amount / (res.maxAmount || res.amount || 1)), R = (res.radius || 18) * (0.74 + 0.26 * ratio);
+        ctx.save(); ctx.translate(res.x, res.y);
+        const coal = t === 'coal';
+        ctx.fillStyle = coal ? 'rgba(12,12,16,.62)' : 'rgba(66,92,140,.36)'; ctx.beginPath(); ctx.ellipse(0, -R * .12, R * 1.05, R * .82, 0, 0, 6.283); ctx.fill();
+        for (let i = 0; i < 6; i++) {
+            const a = (res.id * 1.7 + i * 1.05) % 6.283, d = R * (.2 + (i % 3) * .24), x = Math.cos(a) * d, y = Math.sin(a) * d * .7 - R * .25, s = R * (.12 + (i % 2) * .06);
+            ctx.fillStyle = coal ? (i % 2 ? '#15151a' : '#2b2b33') : (i % 2 ? '#b5651d' : '#8fa6c9');
+            ctx.beginPath(); ctx.moveTo(x - s, y + s * .6); ctx.lineTo(x - s * .4, y - s); ctx.lineTo(x + s * .9, y - s * .3); ctx.lineTo(x + s * .6, y + s * .7); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = coal ? 'rgba(255,255,255,.18)' : 'rgba(255,255,255,.35)'; ctx.fillRect(x - s * .2, y - s * .7, s * .5, s * .22);
+        }
+        ctx.restore();
+    };
+
+    // ------------------------------------------------------------------ 6. two more resource pills in the top bar
+    function pills() {
+        const st = document.getElementById('res-stone'); if (!st || document.getElementById('res-iron')) return;
+        const src = st.closest('.res-pill'); if (!src) return;
+        const mk = (id, title, icon, col) => { const p = src.cloneNode(true); p.title = title; const ic = p.querySelector('[id^="icon-res"]'); if (ic) { ic.removeAttribute('id'); ic.innerHTML = '<span style="font-size:13px;line-height:1">' + icon + '</span>'; } const n = p.querySelector('[id="res-stone"]'); n.id = id; n.className = n.className.replace(/text-\S+/g, '') + ' ' + col; n.textContent = '0'; return p; };
+        const pi = mk('res-iron', 'Iron — heavy troops, gunpowder, ages', '⛓️', 'text-sky-300'), pc = mk('res-coal', 'Coal — gunpowder and cannon', '⚫', 'text-zinc-400');
+        src.after(pi); pi.after(pc);
+    }
+    function hud() {
+        try {
+            pills(); const f = factions.player; if (!f) return;
+            const a = document.getElementById('res-iron'), b = document.getElementById('res-coal');
+            if (a) a.textContent = Math.floor(f.resources.iron || 0); if (b) b.textContent = Math.floor(f.resources.coal || 0);
+        } catch (e) { }
+    }
+    setInterval(hud, 250);
+
+    // ------------------------------------------------------------------ 7. batch and repeat production
+    const clk = { t: -1e9, shift: false, ctrl: false, alt: false };
+    document.addEventListener('click', e => { clk.t = performance.now(); clk.shift = e.shiftKey; clk.ctrl = e.ctrlKey || e.metaKey; clk.alt = e.altKey; }, true);
+    const _q = queueUnitTraining; let inBatch = false;
+    queueUnitTraining = function (bld, type) {
+        if (inBatch || !bld || bld.owner !== 'player' || performance.now() - clk.t > 60) return _q(bld, type);
+        const n = clk.shift ? 5 : clk.ctrl ? 10 : 1;
+        if (clk.alt) { bld.repeat64 = bld.repeat64 === type ? null : type; showToast(bld.repeat64 ? 'Repeat production ON: ' + (UNIT_DEFS[type] || {}).name + ' — keeps training while you can afford it' : 'Repeat production off', 'amber'); try { SoundEngine.playSFX('ui'); } catch (e) { } return; }
+        inBatch = true;
+        try { let k = 0; for (; k < n; k++) { const before = bld.queue.length; _q(bld, type); if (bld.queue.length === before) break; } }
+        finally { inBatch = false; }
+    };
+    function repeats() {
+        for (const b of buildings) {
+            if (!b.repeat64 || !b.built || b.owner !== 'player') continue;
+            const f = factions.player; if (!f || b.queue.length >= 3 || f.pop + b.queue.length >= f.maxPop) continue;
+            const before = b.queue.length; inBatch = true; try { _q(b, b.repeat64); } finally { inBatch = false; }
+        }
+    }
+    // a small mark on buildings that repeat
+    const _dr = typeof renderGame === 'function' ? renderGame : null;
+
+
+
+    // ------------------------------------------------------------------ counters: pikes stop horses, guns punch through armour
+    (function () {
+        Object.keys(UNIT_DEFS).forEach(k => {
+            const u = UNIT_DEFS[k]; if (u.cnt64) return; u.cnt64 = 1;
+            if (/spear|pike|halberd|lance_infantry|billman|naginata|yari/.test(k) && Array.isArray(u.bonusVs)) u.bonusVs.forEach(b => { if (b.vs === 'cavalry') b.add = Math.round(b.add * 1.5); });
+            if (/arquebus|cannoneer|musket|janissary|grenadier|conquistador/.test(k) && u.isRanged) { u.bonusVs = (u.bonusVs || []).concat([{ vs: 'cavalry', add: 10 }]); }
+        });
+    })();
+
+    // ------------------------------------------------------------------ AI expansion: extra Town Centers near fresh resources
+    let exT = 0;
+    function expand(dt) {
+        exT += dt; if (exT < 6) return; exT = 0;
+        for (const id in factions) {
+            const f = factions[id];
+            if (!f || f.isHuman || f.eliminated || id === 'player' || !f.ai27 || f.age < 2) continue;
+            const tcs = buildings.filter(b => b.owner === id && b.type === 'town_center');
+            if (!tcs.some(b => b.built)) continue;
+            const want = Math.min(3, 1 + Math.floor(gameTime / 840));
+            if (tcs.length >= want || tcs.some(b => !b.built)) continue;
+            if (f.ex64 && gameTime < f.ex64) continue;
+            f.ex64 = gameTime + 45;
+            const def = BUILDING_DEFS.town_center; let cost; try { cost = bldCost('town_center', id); } catch (e) { cost = def.cost; }
+            if (!canAfford(id, cost)) continue;
+            // the richest patch of land that is far from every town centre of ours
+            let best = null, bs = 0;
+            const own = tcs;
+            for (const r of resourcesList) {
+                if (r.type === 'food' && !r.big) { }
+                const dOwn = Math.min.apply(null, own.map(t => Math.hypot(t.x - r.x, t.y - r.y)));
+                if (dOwn < 700 || dOwn > 2600) continue;
+                const dEnemy = Math.min.apply(null, buildings.filter(b => !isAllied(b.owner, id) && b.type === 'town_center').map(t => Math.hypot(t.x - r.x, t.y - r.y)).concat([9e9]));
+                if (dEnemy < 900) continue;
+                let sc = 0; for (const q of resourcesList) if (Math.abs(q.x - r.x) < 300 && Math.abs(q.y - r.y) < 300) sc += (q.type === 'iron' || q.type === 'coal' || q.type === 'gold') ? 2 : 1;
+                sc -= dOwn / 400;
+                if (sc > bs) { bs = sc; best = r; }
+            }
+            if (!best || bs < 8) continue;
+            let spot = null;
+            for (let i = 0; i < 40 && !spot; i++) { const a = Math.random() * 6.283, d = 90 + Math.random() * 150, x = best.x + Math.cos(a) * d, y = best.y + Math.sin(a) * d; if (isValidBuildLocation(x, y, def.size)) spot = { x, y }; }
+            if (!spot) continue;
+            const builders = units.filter(u => u.owner === id && u.type === 'villager' && u.state !== 'building' && !u.garrisoned).sort((a, b) => Math.hypot(a.x - spot.x, a.y - spot.y) - Math.hypot(b.x - spot.x, b.y - spot.y)).slice(0, 4);
+            if (builders.length < 3) continue;
+            spendResources(id, cost);
+            const b = createBuilding('town_center', id, spot.x, spot.y, false); buildings.push(b);
+            builders.forEach(v => { v.state = 'building'; v.targetEntityId = b.id; v.buildQueue = []; });
+            f.ex64n = (f.ex64n || 0) + 1;
+            try { if (!isAllied(id, 'player')) showToast('🏰 ' + f.name + ' is founding a new town.', 'amber'); } catch (e) { }
+        }
+    }
+
+    // ------------------------------------------------------------------ the frame hook
+    let rT = 0;
+    const _us = updateSimulation;
+    updateSimulation = function (dt) {
+        ensure(); try { seed(); } catch (e) { if (!window.__e64) { window.__e64 = 1; console.warn('seed64', e); } }
+        const r = _us.apply(this, arguments);
+        if (dt) { trickle(dt); try { expand(dt); } catch (e) { if (!window.__x64) { window.__x64 = 1; console.warn('expand64', e); } } rT += dt; if (rT > 0.6) { rT = 0; repeats(); } }
+        return r;
+    };
+})();
+
+</script>
+<script>
 // v47a — nameplates over named characters + frameless waving flags on buildings
 (function () {
     // ------------------------------------------------------------------ nameplate (campaign heroes)
@@ -23330,7 +23588,7 @@ const rnd=rng(7);
             s = specVillager(u, civ, team, ib);
             const tool = toolOf(task);
             s.wpn = tool === 'axe' ? 'axe' : tool === 'pick' ? 'pick' : tool === 'hoe' ? 'hoe' : tool === 'hammer' ? 'hammer' : tool === 'bow' ? 'shortbow' : tool === 'basket' ? 'basket' : (!moving && !carry ? 'hoe' : null);
-            if (carry === 'wood' || carry === 'gold' || carry === 'stone' || carry === 'food') s.backBundle = carry;
+            if (carry === 'wood' || isMine64(carry) || carry === 'food') s.backBundle = carry;
         } else if (def.isPriest) { s = specMonk(u, civ, team); }
         else { s = specSoldier(u, def, civ, team); }
         const [P, fk] = poseOf(moving, attacking || (u.state === 'attacking' && u.attackCooldown > 0), working, ph, t, ib);
@@ -28405,7 +28663,7 @@ window.SPR56_BP={"armenians":1,"athenians":1,"aztecs":1,"bengalis":1,"berbers":1
         if (st === 'building') tool = 'hammer';
         else if (st === 'mining') tool = 'pick';
         else if (st === 'gathering' || st === 'returning') {
-            if (gt === 'wood') tool = 'axe'; else if (gt === 'gold' || gt === 'stone') tool = 'pick'; else if (gt === 'fish') tool = 'rod';
+            if (gt === 'wood') tool = 'axe'; else if (isMine64(gt)) tool = 'pick'; else if (gt === 'fish') tool = 'rod';
             else if (gt === 'food') { let farm = false; try { farm = !!buildings.find(b => b.id === u.targetEntityId); } catch (e) { } tool = farm ? null : 'basket'; }
         }
         if (moving) {
@@ -28730,7 +28988,7 @@ window.SPR56_BP={"armenians":1,"athenians":1,"aztecs":1,"bengalis":1,"berbers":1
     drawResourceNode = function (res) {
         try {
             if (res.type === 'wood') { if (drawTree(res)) return; }
-            else if (res.type === 'gold' || res.type === 'stone') { if (drawMine(res)) return; }
+            else if (isMine64(res.type)) { if (drawMine(res)) return; }
             else if (res.type === 'food') { if (drawFood(res)) return; }
             else if (res.type === 'carcass') { if (drawCarcass57(res)) return; }
         } catch (e) { if (!window.__p57e) { window.__p57e = 1; console.warn('props57', e); } }
