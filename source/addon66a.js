@@ -378,7 +378,7 @@
     (function () {
         const ORES = ['gold', 'iron', 'coal'], CAPS = [10, 15, 20, 25], MR = 210, RATE = 0.7;
         const UPG = [null, { food: 500, gold: 300 }, { food: 800, gold: 500, wood: 400 }, { food: 1200, gold: 800, wood: 600 }];
-        try { Object.assign(BUILDING_DEFS.mining_camp, { name: 'Mine', icon: '⛏️', cost: { wood: 100, gold: 100 } }); } catch (e) { }
+        try { Object.assign(BUILDING_DEFS.mining_camp, { name: 'Mine', icon: '⛏️', cost: { wood: 100 } }); } catch (e) { }
         const isMine = b => b.type === 'mining_camp' && b.built;
         // v78: a Mine is built ON the ore patch, so ore (gold / iron / coal) must not count as "something in the way" for it (trees, berries and rock still do)
         try {

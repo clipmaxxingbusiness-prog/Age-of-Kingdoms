@@ -398,7 +398,7 @@
             if (sel.filter(hasShield).length >= 2) order.push('shieldwall');
             if (sel.filter(isCav).length >= 2) order.push('open');
             if (sel.filter(isSiege).length >= 2) order.push('battery', 'scatter');
-            if (n >= 2) order.forEach(k => {
+            const vicF = !!(window.G66 && window.G66.on); if (n >= 2) order.filter(k => !(vicF && (k === 'circle' || k === 'phalanx' || k === 'shieldwall'))).forEach(k => {
                 const F = FM[k], b = mkBtn(F.ic, F.nm, act === k ? 'Active' : F.sub, false, () => { window.formMake48(k); try { refreshCommandPanel(); } catch (e) { } }, () => { const h = hoverEl(); if (h) h.textContent = F.nm + ': ' + F.info; });
                 if (act === k) b.style.outline = '2px solid #e6b800';
                 b.title = F.nm + ' — ' + F.info; grid.appendChild(b);

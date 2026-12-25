@@ -71,7 +71,7 @@ void main(){ mat4 M=mat4(aM0,aM1,aM2,aM3); gl_Position=uLVP*(M*vec4(aPos*uQ,1.0)
 const FS_SHADOW = `#version 300 es
 precision mediump float; out vec4 o; void main(){ o=vec4(1.0); }`;
 const LIGHT_FN = `
-uniform highp sampler2DShadow uSh; uniform float uTime; uniform float uTexel; uniform vec3 uSunDir, uSunCol, uSkyCol, uGndCol, uFogCol, uCamPos; uniform float uFogN, uFogF, uExp, uAmb, uSunI;
+uniform highp sampler2DShadow uSh; uniform float uTime; uniform float uNoCloud; uniform float uTexel; uniform vec3 uSunDir, uSunCol, uSkyCol, uGndCol, uFogCol, uCamPos; uniform float uFogN, uFogF, uExp, uAmb, uSunI;
 float shadowAt(vec4 l, float ndl){
   vec3 p=l.xyz/l.w*0.5+0.5; if(p.z>=1.0||p.x<0.0||p.x>1.0||p.y<0.0||p.y>1.0) return 1.0;
   float b=0.0016+0.0022*(1.0-ndl); float s=0.0;
@@ -79,7 +79,7 @@ float shadowAt(vec4 l, float ndl){
   return s/9.0;
 }
 vec3 shade(vec3 c, vec3 n, vec3 w, vec4 l){
-  float ndl=max(dot(n,uSunDir),0.0); float sh=shadowAt(l,ndl)*cloudSh(w.xz,uTime);
+  float ndl=max(dot(n,uSunDir),0.0); float sh=shadowAt(l,ndl)*mix(cloudSh(w.xz,uTime),1.0,uNoCloud);
   vec3 amb=mix(uGndCol,uSkyCol,n.y*0.5+0.5)*uAmb;
   vec3 col=c*(amb+uSunCol*uSunI*ndl*sh);
   float d=length(w-uCamPos); float f=smoothstep(uFogN,uFogF,d);
@@ -121,8 +121,8 @@ void main(){
   grass=mix(grass,grass*0.66,smoothstep(0.60,0.76,cl)*0.75);                      // dark tufts
     // ---- earth: warm brown with pebbles and drying cracks
   float crk=smoothstep(0.46,0.5,abs(vn(p*2.2)-0.5)+vn(p*6.0)*0.08);
-  vec3 dirt=uDirt*(0.78+0.34*n2)*(0.90+0.2*n4); dirt*=mix(1.0,0.82+0.2*crk,near);
-  float peb=step(0.955,h21(floor(p*11.0))); dirt=mix(dirt,vec3(0.52,0.47,0.40)*(0.7+0.6*n3),peb*0.65*near);
+  vec3 dirt=uDirt*(0.78+0.34*n2)*(0.90+0.2*n4); 
+  
   vec3 sand=uSand*(0.9+0.16*n3)*(0.95+0.1*n4);
   float wd=clamp(vMat.x+vMat.y+vMat.z,0.0,1.0);
   vec3 c=grass*vMat.x+dirt*vMat.y+sand*vMat.z; c/=max(wd,0.001); c=mix(grass,c,step(0.001,wd));
@@ -131,8 +131,8 @@ void main(){
   c=mix(c,dirt*0.98,dp*0.85*vMat.x); c=mix(c,grass*1.08,smoothstep(0.55,0.59,dpv)*(1.0-dp)*0.5*vMat.x);
   // trampled yard around buildings
   float dm=texture(uDirtM,vW.xz/uMapSize).r; float dk=smoothstep(0.26,0.56,dm+(n3-0.5)*0.36+(n2-0.5)*0.28);
-  vec3 yard=uDirt*vec3(0.95,0.86,0.76)*(0.80+0.26*n2)*(0.9+0.18*n4); yard=mix(yard,vec3(0.60,0.55,0.48),step(0.93,h21(floor(p*9.0)))*0.7);
-  yard*=mix(1.0,0.84+0.2*crk,near);
+  vec3 yard=uDirt*vec3(0.95,0.86,0.76)*(0.80+0.26*n2)*(0.9+0.18*n4); 
+  
   c=mix(c,yard,dk*(1.0-vMat.z));
   // wet verges, shores, rock
   c=mix(c,c*vec3(0.7,0.76,0.7),(1.0-smoothstep(0.0,0.7,vW.y))*0.5*vMat.x);
@@ -197,6 +197,7 @@ function makeVAO(pos, nrm, col, sl, n, q) {
 }
 function geo(key) {
   if (GEOS[key]) return GEOS[key];
+  if (PRK[key]) return (GEOS[key] = propGeo(key));
   const m = window.M3D && window.M3D.models[key]; if (!m) return (GEOS[key] = null);
   const n = m.n, pos = dec(m.p, Int16Array), nrm = dec(m.nm, Int8Array), c = dec(m.c, Uint8Array), s = dec(m.sl, Uint8Array);
   const col = new Uint8Array(n * 3), sl = new Uint8Array(n * 2);
@@ -500,6 +501,10 @@ function hat(m,k,h,b,q){const c=add(h,[-.012,.055,0]),s=q>1?18:q?10:6;
   if(q){lathe(m,add(c,[.098,.10,0]),[1,.1,0],[[0,.045],[.010,.042],[.014,.02],[.016,0]],q>1?12:6,BRASS,b);plume(.085,.265,.20,.026);if(q>1){tube(m,[add(c,[.03,.012,-.098]),add(c,[.09,.03,-.05]),add(c,[.10,.03,.05]),add(c,[.03,.012,.098])],.007,5,BRASS,b);tube(m,[add(c,[.11,.17,-.03]),add(c,[.10,.10,-.085]),add(c,[.02,.16,-.115]),add(c,[-.09,.19,-.06])],.009,5,WHT,b)}}}
  else if(k==='bear'){sculpt(m,[{c:add(h,[-.01,.17,0]),r:[.135,.175,.125],b0:b,k:.03},{c:add(h,[-.02,.08,0]),r:[.125,.09,.115],b0:b,k:.05}],q>1?.028:.05,(p)=>[.07+.03*Math.sin(p[1]*160+p[2]*90),.055+.02*Math.sin(p[1]*160),.045,0,.12]);if(q){lathe(m,add(h,[.118,.12,0]),[1,.15,0],[[0,.05],[.012,.045],[.018,0]],8,BRASS,b);plume(.02,.28,.26,.03)}}
  else if(k==='bicorne'){sculpt(m,[{a:add(h,[.0,.10,-.17]),b:add(h,[.0,.17,0]),r:[.02,.07],b0:b,k:.05,sx:1.2},{a:add(h,[.0,.10,.17]),b:add(h,[.0,.17,0]),r:[.02,.07],b0:b,k:.05,sx:1.2},{c:add(h,[-.01,.10,0]),r:[.105,.07,.095],b0:b,k:.05}],q>1?.022:.045,(p)=>p[1]>h[1]+.215?[.80,.62,.24,0,.6]:BLK)}
+ else if(k==='tricorn'){sculpt(m,[{c:add(h,[-.01,.10,0]),r:[.098,.06,.092],b0:b,k:.04},{a:add(h,[.17,.13,0]),b:add(h,[-.09,.13,-.16]),r:[.02,.02],b0:b,k:.04},{a:add(h,[-.09,.13,-.16]),b:add(h,[-.09,.13,.16]),r:[.02,.02],b0:b,k:.04},{a:add(h,[-.09,.13,.16]),b:add(h,[.17,.13,0]),r:[.02,.02],b0:b,k:.04}],q>1?.02:.04,(p)=>p[1]>h[1]+.12&&Math.hypot(p[0]-h[0]+.01,p[2])>.13?[.78,.64,.28,0,.5]:BLK);lathe(m,add(h,[-.01,.075,0]),[0,1,0],[[0,.15],[.008,.15],[.02,.09],[.06,.0]],s,BLK,b)}
+ else if(k==='pot'){lathe(m,add(h,[-.012,.06,0]),[0,1,0],[[0,.185],[.012,.185],[.024,.115],[.07,.108],[.14,.085],[.185,.03],[.195,0]],s,[.40,.41,.44,0,1],b);tube(m,[add(h,[.11,.17,0]),add(h,[.03,.255,0]),add(h,[-.06,.245,0]),add(h,[-.12,.16,0])],[.012,.02,.02,.012],5,[.40,.41,.44,0,1],b,{})}
+ else if(k==='mitre'){lathe(m,add(h,[-.012,.07,0]),[0,1,0],[[0,.10],[.10,.108],[.22,.082],[.31,.04],[.33,0]],s,[.12,.10,.09,0,.3],b);box(m,add(h,[.095,.19,0]),[.012,.125,.085],[.75,.60,.22,0,.9],b);box(m,add(h,[.105,.14,0]),[.008,.04,.05],[.55,.08,.06,0,.2],b);if(q)plume(-.02,.36,.10,.022)}
+ else if(k==='slouch'){lathe(m,add(h,[-.012,.07,0]),[0,1,0],[[0,.235],[.010,.235],[.024,.11],[.10,.095],[.135,.0]],s,[.30,.22,.14,0,.8],b);if(q)tube(m,[add(h,[-.10,.15,.02]),add(h,[-.20,.20,.12]),add(h,[-.24,.14,.20])],[.014,.02,.012],5,[.92,.90,.82,0,.5],b)}
  else if(k==='helm'){sculpt(m,[{c:add(h,[-.012,.055,0]),r:[.113,.105,.096],b0:b,k:.02}],q>1?.018:.04,(p)=>p[1]<h[1]+.045?[.10,.08,.06,0,.2]:[.78,.80,.83,0,1]);tube(m,[add(h,[.10,.115,0]),add(h,[.075,.205,0]),add(h,[-.04,.215,0]),add(h,[-.115,.12,0])],[.012,.02,.022,.012],6,BRASS,b,{});tube(m,[add(h,[.085,.235,0]),add(h,[-.05,.245,0]),add(h,[-.15,.14,0]),add(h,[-.17,-.02,0]),add(h,[-.15,-.18,0])],[.02,.03,.035,.032,.008],7,[.06,.05,.045,0,.2],b);tube(m,[add(h,[.06,.02,-.095]),add(h,[.10,.055,-.06]),add(h,[.125,.055,0]),add(h,[.10,.055,.06]),add(h,[.06,.02,.095])],.014,5,BRASS,b);if(q){const p=add(h,[.02,.08,-.115]);tube(m,[p,add(p,[0,.14,-.01]),add(p,[-.02,.26,-.01])],[.012,.024,.006],6,[0,0,0,3,.05],b)}}
  else if(k==='czap'){lathe(m,add(h,[-.012,.05,0]),[-.03,1,0],[[-.01,.098],[.05,.10],[.05,.10],[.11,.075]],s,BLK,b);const y=h[1]+.24,r=.135,t=[[1,0],[0,1],[-1,0],[0,-1]].map(d=>[h[0]-.015+d[0]*r,d[1]*r]);const v=(p,n,c)=>vert(m,p,nrm(n),c,[b,b,1]);for(let i=0;i<4;i++){const a=t[i],d=t[(i+1)%4],n=[a[0]+d[0]-2*h[0],-.3,a[1]+d[1]],lo=.075,A=[h[0]-.012+(a[0]-h[0])/r*lo,h[1]+.155,a[1]/r*lo],D=[h[0]-.012+(d[0]-h[0])/r*lo,h[1]+.155,d[1]/r*lo],q4=[v(A,n,[0,0,0,2,.08]),v(D,n,[0,0,0,2,.08]),v([d[0],y,d[1]],n,[0,0,0,2,.08]),v([a[0],y,a[1]],n,[0,0,0,2,.08])];m.i.push(q4[0],q4[2],q4[1],q4[0],q4[3],q4[2])}const T=t.map(d=>v([d[0],y,d[1]],[0,1,0],[0,0,0,2,.08]));m.i.push(T[0],T[2],T[1],T[0],T[3],T[2]);for(let i=0;i<4;i++)tube(m,[[t[i][0],y,t[i][1]],[t[(i+1)%4][0],y,t[(i+1)%4][1]]],.007,4,BRASS,b);if(q)plume(-.0,.24,.22,.026)}
  else if(k==='turban'){sculpt(m,[{a:add(h,[.07,.06,-.05]),b:add(h,[.07,.075,.05]),r:[.05,.05],b0:b},{a:add(h,[-.08,.07,-.06]),b:add(h,[-.08,.07,.06]),r:[.055,.055],b0:b},{c:add(h,[-.01,.085,0]),r:[.135,.065,.13],b0:b,k:.03}],q>1?.022:.045,(p)=>Math.sin(p[1]*170+p[0]*40+p[2]*30)>.75?[.62,.58,.50,0,.05]:WHT);lathe(m,add(h,[-.01,.12,0]),[0,1,0],[[0,.075],[.06,.06],[.09,0]],s,[.62,.10,.08,0,.08],b)}
@@ -514,7 +519,9 @@ function riderMesh(q,kind){const m=mesh(),cell=q>1?.021:q?.042:.085,cuir=kind===
   if(q>1&&!cuir)for(let k=0;k<7;k++)lathe(m,[.126-.004*Math.abs(k-4),1.70+k*.045,0],[1,0,0],[[0,.011],[.006,.009],[.009,0]],7,BRASS,21);
   /* scabbard, carbine butt */
   tube(m,[[.02,1.60,-.19],[-.18,1.30,-.36],[-.44,1.0,-.42]],[.018,.018,.014],6,STEEL,0)}
- hat(m,cuir?'helm':kind==='lancer'?'czap':kind==='turban'?'turban':'shako',RJ.hd,22,q);return m}
+ hat(m,cuir?'helm':kind==='lancer'?'czap':kind==='turban'?'turban':kind==='tri'?'tricorn':'shako',RJ.hd,22,q);return m}
+function pike(q){const m=mesh();tube(m,[[0,-.3,0],[0,3.9,0]],.021,q>1?7:4,[.36,.22,.12,0,.2],11);lathe(m,[0,3.9,0],[0,1,0],[[0,.02],[.045,.03],[.26,0]],6,STEEL,11);return m}
+function matchlock(q){const m=musket(q);tube(m,[[0,1.28,0],[0,1.9,0]],.014,4,STEEL,11);return m}
 function reins(q){const m=mesh();for(const s of[-1,1]){const A=[1.275,1.455,s*.062],B=[.27,1.70,-.06],n=q>1?8:4,p=[];for(let i=0;i<=n;i++){const t=i/n;p.push([A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t-.05*Math.sin(t*3.14),A[2]+(s*.05-A[2])*t+s*.125*Math.pow(Math.sin(t*3.14),.8)])}tube(m,p,.0085,4,LTH,(x,y,z)=>[2,26,cl((x-.27)/1.0,0,1)],{open:1})}return m}
 /* weapons live in their own space: grip at 0, pointing up +Y */
 function sabre(q,B0){const B27=B0||27,m=mesh();tube(m,[[0,.04,0],[.012,.30,0],[.002,.62,0],[-.045,.88,0]],[.017,.017,.014,.002],q>1?6:4,[.80,.82,.85,0,1],B27,{flat:.28,up:[0,0,1]});if(q){tube(m,[[0,-.08,0],[0,.03,0]],.015,6,BLK,B27);tube(m,[[.0,-.085,0],[.055,-.04,0],[.055,.02,0],[0,.045,0]],.007,5,BRASS,B27);lathe(m,[0,.035,0],[0,1,0],[[0,.03],[.008,.03],[.01,0]],8,BRASS,B27)}return m}
@@ -555,12 +562,12 @@ function horseClips(){const F=[],C={},put=(nm,n,fn)=>{C[nm]={o:F.length,n};for(l
 /* bones 0 pelvis 1 chest 2 head 3 4 right arm 5 6 left arm 7 8 right leg 9 10 left leg 11 weapon 12 ramrod */
 const MN=15,MJ={pel:[0,.96,0],ch:[0,1.24,0],hd:[.02,1.625,0],sh:[[0,1.42,-.185],[0,1.42,.185]],el:[[-.02,1.14,-.25],[-.02,1.14,.25]],ha:[[.04,.90,-.26],[.04,.90,.26]],hip:[[0,.92,-.095],[0,.92,.095]],kn:[[.02,.50,-.105],[.02,.50,.105]],an:[[-.01,.095,-.11],[-.01,.095,.11]]};
 const MK={pel:0,ch:1,hd:2,aR:3,aL:5,lg:[9,7],lg1:1};
-function manMesh(q,kind){const m=mesh(),cell=q>1?.019:q?.044:.088,P=figure(MJ,MK,{tails:kind!=='rifle',hem:1}),gun=kind==='gunner',off=kind==='officer',lt=kind==='light',rf=kind==='rifle';
- sculpt(m,P,cell,figCol(MJ,{hem:1,lapel:!rf&&!lt,leg:gun?[.13,.15,.22,0,.06]:lt||rf?[0,0,0,1,.06]:undefined}),{soft:.022});
+function manMesh(q,kind){const m=mesh(),cell=q>1?.019:q?.044:.088,er=kind==='early'||kind==='pike',P=figure(MJ,MK,{tails:kind!=='rifle'&&!er,hem:1}),gun=kind==='gunner',off=kind==='officer',lt=kind==='light',rf=kind==='rifle';
+ sculpt(m,P,cell,figCol(MJ,{hem:1,lapel:!rf&&!lt&&!er,cuir:kind==='pike',leg:gun?[.13,.15,.22,0,.06]:lt||rf?[0,0,0,1,.06]:er?[.38,.27,.18,0,.08]:undefined}),{soft:.022});
  if(q){const f=field(P),bw=boneOf(P,.02);for(const s of off?[]:gun||lt||rf?[1]:[1,-1])strap(m,f,bw,[[.05,1.02,s*.16],[.13,1.20,s*.05],[.06,1.44,-s*.12],[-.11,1.32,-s*.03],[-.10,1.04,s*.13]],.05,rf?BLK:WHT,s>0?.008:.013);
   if(off){strap(m,f,bw,[[.14,1.04,0],[0,1.03,.17],[-.13,1.02,0],[0,1.03,-.17],[.14,1.04,0]],.075,[.50,.12,.10,0,.1],.010,{n:24});tube(m,[[.02,1.0,-.17],[-.12,.72,-.24],[-.27,.42,-.28]],[.016,.016,.011],6,BLK,0)}
   else if(!gun){box(m,[-.178,1.27,0],[.072,.14,.15],[.35,.23,.15,0,.05],1);tube(m,[[-.178,1.448,-.17],[-.178,1.448,.17]],.050,q>1?9:6,[.44,.42,.38,0,.05],1);if(q>1)for(const z of[-.08,.08])tube(m,[[-.255,1.13,z],[-.255,1.42,z],[-.205,1.50,z],[-.125,1.47,z]],.009,4,rf?BLK:WHT,1)}
-  if(!off)box(m,[-.10,.93,.16],[.05,.065,.085],BLK,0);
+  if(!off)box(m,[-.10,.93,.16],[.05,.065,.085],BLK,0);if(er)tube(m,[[.02,1.0,-.17],[-.12,.72,-.24],[-.27,.42,-.28]],[.016,.016,.011],6,BLK,0);
   if(q>1){if(!rf)for(let k=0;k<6;k++)for(const z of lt?[0]:[-.05,.05])strapButton(m,f,[.2,1.10+k*.05,z]);for(let s=0;s<2;s++){const g=s?1:-1,ec=off?BRASS:[0,0,0,lt?3:2,.08];lathe(m,add(MJ.sh[s],[0,.045,g*.015]),[0,1,g*.4],[[-.010,.062],[.010,.058],[.016,0]],10,ec,1);if(off)for(let k=0;k<8;k++){const a=(k/7-.5)*2.6,d=[Math.sin(a)*.062,0,g*(.02+Math.cos(a)*.062)];tube(m,[add(MJ.sh[s],add(d,[0,.035,0])),add(MJ.sh[s],add(mul(d,1.12),[0,-.02,0]))],.008,4,BRASS,1)}}}}
  return m}
 function strapButton(m,f,p){for(let k=0;k<8;k++){const d=f(...p)-.013;p=[p[0]-d,p[1],p[2]]}lathe(m,p,[1,0,0],[[0,.009],[.005,.007],[.008,0]],6,BRASS,1)}
@@ -740,12 +747,12 @@ MEDLIST.push(['shc_round','h',q=>shieldM(q,'round',26,[.12,1.70,-.36])],['shc_ki
 const LIST=[...MEDLIST,
  ['horse','h',q=>{const m=mesh(),P=horsePrims();sculpt(m,P,q>1?.027:q?.052:.105,horseCol,{y0:.0,soft:.04});hair(m,q);tack(m,P,q);return m}],
  ['blaze','h',blaze],['reins','h',reins],['saddle','h',q=>{const m=mesh();shabraque(m,horsePrims(),q);return m}],
- ['r_cav','h',q=>riderMesh(q,'cav')],['r_cuir','h',q=>riderMesh(q,'cuir')],['r_lancer','h',q=>riderMesh(q,'lancer')],['r_turban','h',q=>riderMesh(q,'turban')],['sabre','h',sabre],['lance','h',lance],
- ['man','m',q=>manMesh(q,'line')],['officer','m',q=>manMesh(q,'officer')],['lightman','m',q=>manMesh(q,'light')],['sword','m',q=>sabre(q,11)],['sticks','m',sticks],['rifle','m',q=>manMesh(q,'rifle')],['gunner','m',q=>manMesh(q,'gunner')],
- ...['shako','bear','bicorne','turban','cap'].map(k=>['h_'+k,'m',q=>hat(mesh(),k,MJ.hd,2,q)]),
- ['musket','m',musket],['ramrod','m',ramrod],['rammer','m',rammer],['linstock','m',linstock],
+ ['r_cav','h',q=>riderMesh(q,'cav')],['r_cuir','h',q=>riderMesh(q,'cuir')],['r_lancer','h',q=>riderMesh(q,'lancer')],['r_turban','h',q=>riderMesh(q,'turban')],['r_tri','h',q=>riderMesh(q,'tri')],['sabre','h',sabre],['lance','h',lance],
+ ['man','m',q=>manMesh(q,'line')],['officer','m',q=>manMesh(q,'officer')],['lightman','m',q=>manMesh(q,'light')],['sword','m',q=>sabre(q,11)],['sticks','m',sticks],['rifle','m',q=>manMesh(q,'rifle')],['pikeman','m',q=>manMesh(q,'pike')],['earlyman','m',q=>manMesh(q,'early')],['gunner','m',q=>manMesh(q,'gunner')],
+ ...['shako','bear','bicorne','turban','cap','tricorn','pot','mitre','slouch'].map(k=>['h_'+k,'m',q=>hat(mesh(),k,MJ.hd,2,q)]),
+ ['musket','m',musket],['pike','m',pike],['matchlock','m',matchlock],['ramrod','m',ramrod],['rammer','m',rammer],['linstock','m',linstock],
  ['g_art','art',q=>gunMesh('art',q)],['g_horse','horse',q=>gunMesh('horse',q)],['g_howz','howz',q=>gunMesh('howz',q)],['chest','art',chest]];
-return{LIST,pack,far,FAR:{man:.12,officer:.12,lightman:.12,rifle:.12,gunner:.12,horse:.15,saddle:.17,r_cav:.12,r_cuir:.12,r_lancer:.12,r_turban:.12,g_art:.14,g_horse:.14,g_howz:.14,tree0:.95,tree1:.95,tree2:.95},horseClips,manClips,gunClips,GA,GUN,mesh,vert,sculpt,tube,lathe,box,slab,hex,cl,sst,field,mm,mp,rZ,rX,tr,I34,mix,nrm,sub,add,mul}})();
+return{LIST,pack,far,FAR:{man:.12,officer:.12,lightman:.12,rifle:.12,gunner:.12,horse:.15,saddle:.17,r_cav:.12,r_cuir:.12,r_lancer:.12,r_turban:.12,r_tri:.12,pikeman:.12,earlyman:.12,g_art:.14,g_horse:.14,g_howz:.14,tree0:.95,tree1:.95,tree2:.95},horseClips,manClips,gunClips,GA,GUN,mesh,vert,sculpt,tube,lathe,box,slab,hex,cl,sst,field,mm,mp,rZ,rX,tr,I34,mix,nrm,sub,add,mul}})();
 
 // ================================================================ ANI: sculpted, skinned animals (same method as the Eagle horse)
 // One generator turns a species' numbers (body length, leg length, neck, head, horns ...) into a smooth skinned mesh on a shared
@@ -1220,6 +1227,7 @@ function napCols(owner, rifle) {
   return (NAPTEAM[k] = { th, u: NAP.cloth(rifle ? '#2e4a2a' : th), f: NAP.cloth(face), p: NAP.cloth(plume), hexU: rifle ? '#2e4a2a' : th, hexF: face, hexP: plume });
 }
 function napGnd(x, z) { return gY(x / SC, z / SC); }
+const eraOf = o => { try { const g = (factions[o] || {}).age | 0; return g <= 1 ? 1 : g === 2 ? 2 : 3; } catch (e) { return 3; } };
 function napUnit(u, t, L, gx, gy, gz, moving, on, pp, mv) {
   const cx = NAPCAM[0], cy = NAPCAM[1], cz = NAPCAM[2], dist = Math.hypot(gx - cx, gy - cy, gz - cz) / UNIT_K, q = napLod(dist), id = u.id | 0, sd = NAP.h1(id * 0.37 + 1), yaw = -t.yaw;
   const d = (typeof UNIT_DEFS !== 'undefined' && UNIT_DEFS[u.type]) || {}, rng = !!d.isRanged, civ = (factions[u.owner] || {}).civ;
@@ -1232,20 +1240,32 @@ function napUnit(u, t, L, gx, gy, gz, moving, on, pp, mv) {
   }
   const T0 = T, C = napCols(u.owner, u.type === 'archer' || u.type === 'skirmisher');
   if (L.cls === 'cav') {
-    const sub = L.cuir ? 'cuir' : NAP_LANCER.test(u.type) ? 'lancer' : 'cav', th = C.th;
+    const era = eraOf(u.owner), turb = NAPC[civ] === 't' || NAPC[civ] === 'w'; let sub = L.cuir ? 'cuir' : NAP_LANCER.test(u.type) ? 'lancer' : 'cav'; if (!turb && era === 1 && sub === 'cav' && !NT(NAPC[civ])) sub = 'cuir'; const th = C.th, rkx = !turb && era === 2 && sub === 'cav' ? 'r_tri' : undefined;
     const vms = moving ? Math.min(13, (t.v || 0) * SC / 1.3) : 0;
-    NAP.horseman(sd * 50, id, gx, gy, gz, yaw, q, T0, { v: vms, odo: t.nodo || 0, melee: on && !rng, coat: th, face: C.hexF, plume: sub === 'cuir' ? '#b3261e' : C.hexP, turban: NAPC[civ] === 't' || NAPC[civ] === 'w', blan: th, sub });
+    NAP.horseman(sd * 50, id, gx, gy, gz, yaw, q, T0, { v: vms, odo: t.nodo || 0, melee: on && !rng, coat: th, face: C.hexF, plume: sub === 'cuir' ? '#b3261e' : C.hexP, turban: turb, blan: th, sub, rk: rkx });
     return;
   }
   const rifle = u.type === 'archer' || u.type === 'skirmisher', officer = L.w === 'sword';
   const kind = rifle ? 'rifle' : officer ? 'officer' : 'man', hat = NT(NAPC[civ]) ? (NAP_HAT[L.head] || 'turban') : officer ? 'bicorne' : (NAP_HAT[L.head] || 'shako');
-  let prop = officer ? 'sword' : (L.w === 'bomb' ? null : 'musket'), clip, ph, rod = 0;
+  let prop = officer ? 'sword' : (L.w === 'bomb' ? null : 'musket'), clip, ph, rod = 0, kind2 = kind, hat2 = hat;
+  if (!NT(NAPC[civ])) {
+    const era = eraOf(u.owner), pk = u.type === 'spearman', gr = u.type === 'hand_cannoneer' || u.type === 'grenadier';
+    if (era === 1) {          // 17th century: pot helmets, breastplates, very long pikes and matchlocks, swords at the hip
+      if (pk) { kind2 = 'pikeman'; hat2 = 'pot'; prop = 'pike'; }
+      else if (officer) { hat2 = 'slouch'; }
+      else if (gr) { kind2 = 'earlyman'; hat2 = 'pot'; }
+      else { kind2 = 'earlyman'; hat2 = rifle ? 'slouch' : 'pot'; prop = 'matchlock'; }
+    } else if (era === 2) {   // 18th century: tricorns, long coats, bayonet muskets, grenadier mitre caps
+      if (!officer) hat2 = gr ? 'mitre' : 'tricorn';
+      if (pk) { prop = 'musket'; }
+    }
+  }
   if (moving) { clip = officer ? 'offmarch' : ((t.v || 0) > 70 ? 'charge' : 'march'); ph = clip === 'charge' ? (t.nph || 0) * 0.6 : (t.nph || 0); }
   else if (on) {
     if (rng) { if (pp < 0.15) { clip = 'aim'; ph = .13 + pp * 2.2; } else if (pp < 0.85) { clip = 'reload'; ph = (pp - .15) / .7; rod = 1; } else { clip = 'aim'; ph = .6; } }
     else { clip = officer ? 'point' : 'melee'; ph = T0 * 1.1 + sd; }
   } else { clip = officer ? 'officer' : 'stand'; ph = T0 * .13 + sd; }
-  NAP.soldier(kind, hat, clip, ph, gx, gy, gz, yaw + (sd - .5) * .08, q, sd, C, prop, rod);
+  NAP.soldier(kind2, hat2, clip, ph, gx, gy, gz, yaw + (sd - .5) * .08, q, sd, C, prop, rod);
 }
 function napDead(p, L, gx, gy, gz) {
   const q = napLod(Math.hypot(gx - NAPCAM[0], gy - NAPCAM[1], gz - NAPCAM[2]) / UNIT_K), id = p.id | 0, sd = NAP.h1(id * 0.37 + 1), C = napCols(p.owner), yaw = -(p.yaw || 0);
@@ -1499,7 +1519,7 @@ function inView(x, y, z, r) {
 }
 const ISWALL = t => t === 'palisade_wall' || t === 'palisade_gate';
 function isVic() { try { return !!(window.G66 && G66.on); } catch (e) { return false; } }
-function bgeo(b) { if (isVic()) { const g = geo('bv_' + b.type); if (g) return g; } return geo('b_' + (b.type === 'town_center' ? tcKey(b) : b.type)) || geo('b_' + b.type); }
+function bgeo(b) { if (b.type === 'mining_camp') { const g = geo('bm_mine'); if (g) return g; } if (isVic()) { const g = geo('bv_' + b.type); if (g) return g; } return geo('b_' + (b.type === 'town_center' ? tcKey(b) : b.type)) || geo('b_' + b.type); }
 function gatherBuildings() {
   for (const b of buildings) {
     if (!reveal && fogAt(b.x, b.y) < 1 && !isAlly(b.owner)) continue;
@@ -1508,8 +1528,16 @@ function gatherBuildings() {
     if (!inView(gx, gy + 3, gz, g.fp * sz)) continue;
     let yaw = -((b.rot | 0) % 8) * Math.PI / 4;
     if (ISWALL(b.type)) yaw = wallYaw(b);
+    const t = teamRGB(b.owner);
+    if (b.built === false && !ISWALL(b.type)) {          // a little construction yard instead of a shrunk building
+      const sg = geo(prog < 0.34 ? 'site0' : prog < 0.72 ? 'site1' : 'site2'); if (sg) {
+        const wsz = (b.size || g.size || 60) * SC * 1.08 / 8, sy = Math.max(0.55, Math.min(2.4, 0.72 * g.h * sz / (4 * wsz)));
+        M4.trs(tmpM, gx, gy - 0.05, gz, yaw, wsz, wsz * (prog < 0.34 ? 1 : sy), wsz); addInst(sg, tmpM, famOf(b.owner), t[0], t[1], t[2]);
+        if (b.maxHp && b.hp > 0) hpBars.push([gx, gy + 3.6 * wsz * (prog < 0.34 ? 1 : sy) + 1.0, gz, prog, '#fbbf24', 1]); continue;
+      }
+    }
     M4.trs(tmpM, gx, gy - 0.12, gz, yaw, sz, sz * (0.25 + 0.75 * prog), sz);
-    const t = teamRGB(b.owner); addInst(g, tmpM, famOf(b.owner), t[0], t[1], t[2]);
+    addInst(g, tmpM, famOf(b.owner), t[0], t[1], t[2]);
     if (b.maxHp && b.hp > 0 && (b.hp < b.maxHp * 0.99 || b.built === false)) { const hh = g.h * sz + 1.2, fr = b.built === false ? prog : b.hp / b.maxHp; hpBars.push([gx, gy + hh, gz, fr, b.built === false ? '#fbbf24' : (isAlly(b.owner) ? '#4ade80' : '#f87171')]); }
   }
 }
@@ -1558,8 +1586,8 @@ function gatherClutter() {
     if (!reveal && fogAt(gx, gy) < 1) continue;
     if (!inView(wx0, y + 0.3, wz0, 1.4)) continue;
     const r2 = hash2(cx + 17, cz + 5), r3 = hash2(cx + 5, cz + 33), onDirt = pv > 158; const yaw = r2 * 6.28; let kind, s = 1.35 + 1.0 * r3, tr = 0, tg = 0, tb = 0;
-    if (onDirt) { if (r2 > 0.55) continue; kind = 'peb'; s = 1.0 + 1.6 * r3; if (r3 > 0.7) kind = 'tuft2'; tr = 0.35; tg = 0.1; tb = -0.1; }
-    else { const k = h0 * 7.3 % 1; if (k < 0.06) kind = 'fl' + ((r3 * 4) | 0); else if (k < 0.12) kind = 'peb'; else kind = k < 0.4 ? 'tuft2' : 'tuft'; tr = (r3 - 0.5) * 0.3 + (pv > 140 ? 0.22 : 0); tg = (r2 - 0.5) * 0.22; tb = -(pv > 140 ? 0.15 : 0); if (dry) { tr += 0.1; tg -= 0.04; } if (kind === 'tuft' && fall < 0.25) kind = 'tuft2'; }
+    if (onDirt) { continue; }
+    else { const k = h0 * 7.3 % 1; if (k < 0.06) kind = 'fl' + ((r3 * 4) | 0); else kind = k < 0.4 ? 'tuft2' : 'tuft'; tr = (r3 - 0.5) * 0.3 + (pv > 140 ? 0.22 : 0); tg = (r2 - 0.5) * 0.22; tb = -(pv > 140 ? 0.15 : 0); if (dry) { tr += 0.1; tg -= 0.04; } if (kind === 'tuft' && fall < 0.25) kind = 'tuft2'; }
     const g = clutterGeo(kind); if (!g) continue;
     s *= (E3.clScale || 1); M4.trs(tmpM, wx0, y - 0.02, wz0, yaw, s, s, s); addInst(g, tmpM, 0, tr, tg, tb); E3.clN = (E3.clN | 0) + 1;
   }
@@ -1733,13 +1761,187 @@ function fxDraw(view, SD, B) {
   gl.bindVertexArray(null); gl.depthMask(true); gl.disable(gl.BLEND);
 }
 E3.FXd = FX; E3.fx = { emit: fxEmit, n: () => FX.n, shot: fxShot, impact: fxImpact, collapse: fxCollapse };
+// ===== PROPS BEGIN
+// ================================================================ PROCEDURAL PROPS (ore piles, mine, construction yard)
+// Everything here is built from low-poly rocks / beams / planks at run time, flat shaded, one colour per face.
+const PRK = {};      // key -> builder
+function PM() { return { P: [], N: [], C: [], S: [] }; }
+function pn3(a, b, c) { const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2]; let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; return [nx / l, ny / l, nz / l]; }
+function ptri(m, a, b, c, col, slot, mult, hint) {
+  let n = pn3(a, b, c);
+  if (hint) { const cx = (a[0] + b[0] + c[0]) / 3 - hint[0], cy = (a[1] + b[1] + c[1]) / 3 - hint[1], cz = (a[2] + b[2] + c[2]) / 3 - hint[2]; if (n[0] * cx + n[1] * cy + n[2] * cz < 0) { n = [-n[0], -n[1], -n[2]]; const t = b; b = c; c = t; } }
+  for (const v of [a, b, c]) { m.P.push(v[0], v[1], v[2]); m.N.push(n[0], n[1], n[2]); m.C.push(col[0], col[1], col[2]); m.S.push(slot || 0, mult || 100); }
+}
+function pq(m, a, b, c, d, col, slot, mult, hint) { ptri(m, a, b, c, col, slot, mult, hint); ptri(m, a, c, d, col, slot, mult, hint); }
+function prng(seed) { let s = (seed | 0) * 2654435761 + 12345; return () => { s = (Math.imul(s ^ (s >>> 15), 2246822519) + 374761393) | 0; s ^= s >>> 13; return ((s >>> 0) % 100000) / 100000; }; }
+const jc = (c, k) => [Math.max(0, Math.min(1, c[0] * k)), Math.max(0, Math.min(1, c[1] * k)), Math.max(0, Math.min(1, c[2] * k))];
+// icosphere (1 subdivision) shared by every rock
+let ICO0 = null;
+function icoUnit() {
+  if (ICO0) return ICO0; const t = (1 + Math.sqrt(5)) / 2;
+  const v = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]].map(p => { const l = Math.hypot(...p); return [p[0] / l, p[1] / l, p[2] / l]; });
+  let f = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
+  const cache = {}; const mid = (a, b) => { const k = a < b ? a + '_' + b : b + '_' + a; if (cache[k] !== undefined) return cache[k]; const p = [(v[a][0] + v[b][0]) / 2, (v[a][1] + v[b][1]) / 2, (v[a][2] + v[b][2]) / 2], l = Math.hypot(...p); v.push([p[0] / l, p[1] / l, p[2] / l]); return (cache[k] = v.length - 1); };
+  const nf = []; for (const [a, b, c] of f) { const ab = mid(a, b), bc = mid(b, c), ca = mid(c, a); nf.push([a, ab, ca], [b, bc, ab], [c, ca, bc], [ab, bc, ca]); }
+  return (ICO0 = { v, f: nf });
+}
+// lumpy boulder. rx,ry,rz are radii; the lower part is flattened so it sits in the ground
+function prock(m, cx, cy, cz, rx, ry, rz, col, seed, o) {
+  o = o || {}; const I = icoUnit(), r = prng(seed), lump = o.lump === undefined ? 0.30 : o.lump, yaw = r() * 6.28, cs = Math.cos(yaw), sn = Math.sin(yaw);
+  const V = I.v.map((p, i) => { const k = 1 + (r() - 0.5) * lump * 2; let x = p[0] * k * rx, y = p[1] * k * ry, z = p[2] * k * rz; if (y < -ry * 0.25) y = -ry * 0.25 + (y + ry * 0.25) * 0.15; return [cx + x * cs - z * sn, cy + y, cz + x * sn + z * cs]; });
+  for (const f of I.f) {
+    const a = V[f[0]], b = V[f[1]], c = V[f[2]], n = pn3(a, b, c), h = r();
+    let k = 0.80 + 0.40 * h; if (n[1] > 0.55) k *= 1.10; if (n[1] < -0.2) k *= 0.6;
+    let cc = jc(col, k); if (o.tint && h > 1 - (o.tintP || 0.2)) cc = [cc[0] * 0.5 + o.tint[0] * 0.5, cc[1] * 0.5 + o.tint[1] * 0.5, cc[2] * 0.5 + o.tint[2] * 0.5];
+    if (o.moss && n[1] > 0.7 && h > 0.45) cc = [cc[0] * 0.65 + 0.10, cc[1] * 0.65 + 0.20, cc[2] * 0.65 + 0.04];
+    ptri(m, a, b, c, cc, o.slot || 0, o.mult || 100, [cx, cy, cz]);
+  }
+}
+// oriented box (centre, size, yaw)
+function pbox(m, cx, cy, cz, w, h, d, col, yaw, o) {
+  o = o || {}; yaw = yaw || 0; const cs = Math.cos(yaw), sn = Math.sin(yaw), hx = w / 2, hy = h / 2, hz = d / 2;
+  const P = (x, y, z) => [cx + x * cs - z * sn, cy + y, cz + x * sn + z * cs];
+  const V = [P(-hx, -hy, -hz), P(hx, -hy, -hz), P(hx, hy, -hz), P(-hx, hy, -hz), P(-hx, -hy, hz), P(hx, -hy, hz), P(hx, hy, hz), P(-hx, hy, hz)];
+  const F = [[0, 3, 2, 1], [4, 5, 6, 7], [0, 4, 7, 3], [1, 2, 6, 5], [3, 7, 6, 2], [0, 1, 5, 4]]; const hint = [cx, cy, cz];
+  for (let i = 0; i < 6; i++) { if (o.noBottom && i === 5) continue; const f = F[i]; pq(m, V[f[0]], V[f[1]], V[f[2]], V[f[3]], o.jit ? jc(col, 0.9 + o.jit * ((i * 37) % 7) / 7) : col, o.slot || 0, o.mult || 100, hint); }
+}
+// rectangular beam between two points; 'up' decides which way the wide face points
+function pbeam(m, p0, p1, w, t, col, up, o) {
+  o = o || {}; const ax = [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]], al = Math.hypot(...ax) || 1, a = [ax[0] / al, ax[1] / al, ax[2] / al];
+  let u = up || [0, 1, 0]; if (Math.abs(a[0] * u[0] + a[1] * u[1] + a[2] * u[2]) > 0.95) u = [1, 0, 0];
+  let s = [a[1] * u[2] - a[2] * u[1], a[2] * u[0] - a[0] * u[2], a[0] * u[1] - a[1] * u[0]]; const sl = Math.hypot(...s) || 1; s = [s[0] / sl, s[1] / sl, s[2] / sl];
+  const v = [s[1] * a[2] - s[2] * a[1], s[2] * a[0] - s[0] * a[2], s[0] * a[1] - s[1] * a[0]];
+  const C = (p, sx, sy) => [p[0] + s[0] * sx * w / 2 + v[0] * sy * t / 2, p[1] + s[1] * sx * w / 2 + v[1] * sy * t / 2, p[2] + s[2] * sx * w / 2 + v[2] * sy * t / 2];
+  const A = [C(p0, -1, -1), C(p0, 1, -1), C(p0, 1, 1), C(p0, -1, 1)], B = [C(p1, -1, -1), C(p1, 1, -1), C(p1, 1, 1), C(p1, -1, 1)], hint = [(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, (p0[2] + p1[2]) / 2];
+  for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; pq(m, A[i], A[j], B[j], B[i], jc(col, 0.88 + 0.16 * ((i * 3) % 4) / 3), o.slot || 0, o.mult || 100, hint); }
+  if (!o.open) { pq(m, A[0], A[1], A[2], A[3], jc(col, 0.8), o.slot || 0, o.mult || 100, hint); pq(m, B[0], B[1], B[2], B[3], jc(col, 0.9), o.slot || 0, o.mult || 100, hint); }
+}
+function pcyl(m, cx, cy, cz, r, h, seg, col, o) {                 // upright cylinder / cone (rt = top radius)
+  o = o || {}; const rt = o.rt === undefined ? r : o.rt, hint = [cx, cy + h / 2, cz];
+  for (let i = 0; i < seg; i++) {
+    const a0 = i / seg * 6.2832, a1 = (i + 1) / seg * 6.2832, b0 = [cx + Math.cos(a0) * r, cy, cz + Math.sin(a0) * r], b1 = [cx + Math.cos(a1) * r, cy, cz + Math.sin(a1) * r], t0 = [cx + Math.cos(a0) * rt, cy + h, cz + Math.sin(a0) * rt], t1 = [cx + Math.cos(a1) * rt, cy + h, cz + Math.sin(a1) * rt];
+    pq(m, b0, b1, t1, t0, jc(col, 0.85 + 0.2 * Math.cos(a0 - 0.8)), o.slot || 0, o.mult || 100, hint);
+    if (rt > 0.001) ptri(m, [cx, cy + h, cz], t0, t1, jc(col, 1.05), o.slot || 0, o.mult || 100, [cx, cy, cz]);
+  }
+}
+function pdisc(m, cx, cy, cz, rx, rz, col, seg, seed) {              // flat ragged ground patch
+  const r = prng(seed || 1); seg = seg || 14; const R = []; for (let i = 0; i < seg; i++) R.push(0.85 + r() * 0.3);
+  for (let i = 0; i < seg; i++) { const a0 = i / seg * 6.2832, a1 = (i + 1) / seg * 6.2832, j = (i + 1) % seg; ptri(m, [cx, cy, cz], [cx + Math.cos(a0) * rx * R[i], cy, cz + Math.sin(a0) * rz * R[i]], [cx + Math.cos(a1) * rx * R[j], cy, cz + Math.sin(a1) * rz * R[j]], jc(col, 0.9 + 0.2 * r()), 0, 100, [cx, cy - 1, cz]); }
+}
+function pflag(m, x, y, z, hgt, wid, yaw) {
+  const cs = Math.cos(yaw || 0), sn = Math.sin(yaw || 0), E = (dx, dy) => [x + dx * cs, y + dy, z + dx * sn];
+  pbeam(m, [x, y, z], [x, y + hgt, z], 0.07, 0.07, [0.22, 0.15, 0.10], null);
+  pq(m, E(0.04, hgt - 0.05), E(wid, hgt - 0.12), E(wid, hgt - wid * 0.62 - 0.12), E(0.04, hgt - wid * 0.62 - 0.05), [1, 1, 1], 10, 100, null); // flag in team colour
+  pq(m, E(0.04, hgt - 0.05), E(0.04, hgt - wid * 0.62 - 0.05), E(wid, hgt - wid * 0.62 - 0.12), E(wid, hgt - 0.12), [1, 1, 1], 10, 100, null);
+}
+const WOODC = [0.46, 0.33, 0.21], WOODD = [0.30, 0.21, 0.13], WOODL = [0.58, 0.44, 0.28], ROPEC = [0.72, 0.62, 0.42], DARKC = [0.035, 0.03, 0.028];
+// ---------------------------------------------------------------- ore piles (small, like the Cossacks stone heaps)
+const ORE = {
+  stone: { rock: [0.50, 0.49, 0.45], moss: 1 },
+  gold: { rock: [0.40, 0.37, 0.33], gold: 1 },
+  iron: { rock: [0.37, 0.32, 0.30], tint: [0.66, 0.34, 0.18], tintP: 0.35 },
+  coal: { rock: [0.12, 0.12, 0.13], tint: [0.30, 0.30, 0.34], tintP: 0.25 }
+};
+function oreBuild(type, v) {
+  const m = PM(), O = ORE[type], r = prng(1000 + v * 77 + type.length * 13), R = (a, b) => a + (b - a) * r();
+  const nr = 4 + (v % 2), big = R(0.55, 0.72);
+  prock(m, 0, big * 0.30, 0, big * 1.05, big * 0.92, big * 0.95, O.rock, 11 + v, { lump: 0.26, moss: O.moss, tint: O.tint, tintP: O.tintP });
+  for (let i = 0; i < nr; i++) {
+    const a = i / nr * 6.28 + R(-0.4, 0.4), d = R(0.55, 0.95), s = R(0.26, 0.46);
+    prock(m, Math.cos(a) * d, s * 0.22, Math.sin(a) * d, s * 1.1, s * R(0.65, 0.9), s, jc(O.rock, R(0.85, 1.1)), 30 + v * 9 + i, { lump: 0.28, moss: O.moss, tint: O.tint, tintP: O.tintP });
+  }
+  for (let i = 0; i < 4; i++) { const a = R(0, 6.28), d = R(0.9, 1.35), s = R(0.09, 0.16); prock(m, Math.cos(a) * d, s * 0.25, Math.sin(a) * d, s, s * 0.7, s, jc(O.rock, 0.95), 80 + i + v * 5, { lump: 0.3 }); }
+  if (O.gold) {            // bright gold chunks poking out of the grey rock
+    for (let i = 0; i < 5; i++) { const a = R(0, 6.28), d = R(0.25, 0.75), s = R(0.12, 0.2); prock(m, Math.cos(a) * d, big * 0.62 + R(-0.05, 0.12) - d * 0.28, Math.sin(a) * d, s * 1.1, s * 0.85, s, jc([0.96, 0.76, 0.16], R(0.9, 1.15)), 120 + i + v * 7, { lump: 0.25 }); }
+  }
+  if (type === 'iron') { for (let i = 0; i < 3; i++) { const a = R(0, 6.28), d = R(0.3, 0.7), s = R(0.1, 0.16); prock(m, Math.cos(a) * d, big * 0.55 - d * 0.2, Math.sin(a) * d, s * 1.2, s * 0.8, s, [0.55, 0.28, 0.14], 140 + i + v * 3, { lump: 0.3 }); } }
+  if (type === 'coal') { for (let i = 0; i < 4; i++) { const a = R(0, 6.28), d = R(0.2, 0.8), s = R(0.1, 0.15); prock(m, Math.cos(a) * d, big * 0.6 - d * 0.25, Math.sin(a) * d, s, s * 0.9, s, [0.20, 0.20, 0.24], 150 + i + v * 3, { lump: 0.3 }); } }
+  return { m, h: big * 1.4, fp: 3.2 };
+}
+for (const t of ['stone', 'gold', 'iron', 'coal']) for (let v = 0; v < 3; v++) PRK['o_' + t + v] = () => oreBuild(t, v);
+// ---------------------------------------------------------------- the mine: a small timber shack leaning on a rock heap, covers the vein
+PRK.bm_mine = () => {
+  const m = PM(), r = prng(77), R = (a, b) => a + (b - a) * r();
+  // rock heap behind and to the sides
+  prock(m, 0.2, 1.1, -2.2, 2.7, 2.3, 2.1, [0.45, 0.43, 0.39], 5, { lump: 0.22, moss: 1 });
+  prock(m, -2.4, 0.5, -1.2, 1.5, 1.1, 1.4, [0.50, 0.48, 0.43], 6, { lump: 0.25, moss: 1 });
+  prock(m, 2.6, 0.55, -1.4, 1.5, 1.2, 1.4, [0.42, 0.40, 0.37], 7, { lump: 0.25 });
+  prock(m, 3.0, 0.3, 0.9, 0.8, 0.55, 0.8, [0.48, 0.46, 0.42], 8, { lump: 0.3 });
+  prock(m, -3.1, 0.25, 0.8, 0.7, 0.5, 0.75, [0.44, 0.42, 0.38], 9, { lump: 0.3 });
+  prock(m, -1.2, 0.2, 2.9, 0.55, 0.4, 0.5, [0.5, 0.48, 0.44], 10, { lump: 0.3 }); prock(m, 1.6, 0.18, 3.1, 0.5, 0.36, 0.5, [0.46, 0.44, 0.4], 11, { lump: 0.3 });
+  // dark pit mouth
+  pbox(m, 0, 0.75, -0.55, 2.3, 1.5, 1.4, DARKC, 0, { noBottom: 1 });
+  // timber portal: two leaning posts, lintel, planked lean-to roof
+  pbeam(m, [-1.25, 0, 0.55], [-1.2, 2.0, 0.45], 0.28, 0.28, WOODD, [0, 0, 1]); pbeam(m, [1.25, 0, 0.55], [1.2, 2.0, 0.45], 0.28, 0.28, WOODD, [0, 0, 1]);
+  pbeam(m, [-1.55, 2.05, 0.45], [1.55, 2.05, 0.45], 0.30, 0.34, WOODC, [0, 0, 1]);
+  pbeam(m, [-1.1, 0.0, -1.3], [-1.1, 2.2, -1.35], 0.2, 0.2, WOODD, [0, 0, 1]); pbeam(m, [1.1, 0.0, -1.3], [1.1, 2.2, -1.35], 0.2, 0.2, WOODD, [0, 0, 1]);
+  for (let i = 0; i < 6; i++) { const x0 = -1.75 + i * 0.58; pbeam(m, [x0, 3.0, -1.7], [x0, 2.12, 1.15], 0.54, 0.09, jc(WOODC, R(0.8, 1.15)), [0, 1, 0]); }   // roof planks sloping to the front
+  pbeam(m, [-1.9, 2.95, -1.75], [1.9, 2.95, -1.75], 0.18, 0.16, WOODD, [0, 0, 1]);
+  pbeam(m, [-1.7, 2.7, -0.2], [1.7, 2.7, -0.2], 0.12, 0.14, WOODD, [0, 0, 1]);
+  // braces
+  pbeam(m, [-1.25, 0.6, 0.55], [-0.35, 2.0, 0.5], 0.14, 0.14, WOODD, [0, 0, 1]); pbeam(m, [1.25, 0.6, 0.55], [0.35, 2.0, 0.5], 0.14, 0.14, WOODD, [0, 0, 1]);
+  // little ore cart on planks
+  pbeam(m, [-0.9, 0.04, 1.2], [-0.9, 0.04, 3.4], 0.16, 0.08, WOODD, [0, 1, 0]); pbeam(m, [0.9, 0.04, 1.2], [0.9, 0.04, 3.4], 0.16, 0.08, WOODD, [0, 1, 0]);
+  pbox(m, 0, 0.62, 2.1, 1.3, 0.62, 1.0, WOODC, 0, { noBottom: 1 });
+  prock(m, 0, 1.0, 2.1, 0.62, 0.3, 0.45, [0.42, 0.40, 0.37], 21, { lump: 0.3 }); prock(m, 0.22, 1.08, 2.0, 0.2, 0.17, 0.2, [0.9, 0.72, 0.2], 22, { lump: 0.2 });
+  for (const sx of [-0.7, 0.7]) for (const sz of [1.7, 2.5]) pcyl(m, sx * 1.02, 0.18, sz, 0.26, 0.1, 8, WOODD);
+  // props: barrel, pick, lantern post
+  pcyl(m, 2.2, 0, 2.2, 0.4, 0.8, 9, [0.40, 0.28, 0.17]); pcyl(m, 2.2, 0.8, 2.2, 0.36, 0.03, 9, WOODD);
+  pbeam(m, [-2.0, 0.0, 2.0], [-1.5, 1.4, 1.5], 0.07, 0.07, WOODD, [0, 0, 1]); pbox(m, -1.7, 1.45, 1.55, 0.5, 0.1, 0.14, [0.5, 0.5, 0.52], 0.5);
+  pflag(m, -2.7, 0, 1.3, 3.2, 1.2, 0.2);
+  return { m, h: 3.6, fp: 11 };
+};
+// ---------------------------------------------------------------- construction yard (3 stages). footprint is 8 x 8 centred on the origin
+function siteBuild(stage) {
+  const m = PM(), r = prng(500 + stage), R = (a, b) => a + (b - a) * r(), H = 4.0;
+  pdisc(m, 0, 0.03, 0, 4.7, 4.7, [0.27, 0.20, 0.13], 18, 3);
+  pdisc(m, 0.3, 0.05, 0.2, 3.0, 3.0, [0.22, 0.16, 0.10], 14, 9);
+  // fence of posts + two rope rails, gap in front
+  const posts = []; for (let i = 0; i <= 4; i++) { const t = -4 + i * 2; posts.push([t, -4], [t, 4], [-4, t], [4, t]); }
+  const seen = {}; const P = posts.filter(p => { const k = p[0] + ',' + p[1]; if (seen[k]) return false; seen[k] = 1; return !(p[1] === 4 && Math.abs(p[0]) < 1.5); });
+  for (const p of P) { const corner = Math.abs(p[0]) === 4 && Math.abs(p[1]) === 4, hh = corner ? 1.25 : 0.95; pbeam(m, [p[0], -0.05, p[1]], [p[0] + R(-0.04, 0.04), hh, p[1]], 0.16, 0.16, WOODD, [0, 0, 1]); if (corner) pbox(m, p[0], hh + 0.07, p[1], 0.2, 0.14, 0.2, [0.72, 0.14, 0.10], 0); }
+  const rail = (a, b, y) => pbeam(m, [a[0], y, a[1]], [b[0], y - 0.04, b[1]], 0.05, 0.05, ROPEC, [0, 1, 0]);
+  for (const y of [0.45, 0.8]) { rail([-4, -4], [4, -4], y); rail([-4, -4], [-4, 4], y); rail([4, -4], [4, 4], y); rail([-4, 4], [-1.5, 4], y); rail([1.5, 4], [4, 4], y); }
+  // materials: plank stack, stone heap, sawhorse, logs, barrels
+  for (let i = 0; i < 4; i++) pbeam(m, [-3.3, 0.08 + i * 0.1, 2.0 + R(-0.05, 0.05)], [-1.5, 0.08 + i * 0.1, 2.0 + R(-0.1, 0.1)], 0.42, 0.08, jc(WOODL, R(0.85, 1.1)), [0, 1, 0]);
+  for (let i = 0; i < 3; i++) pbeam(m, [-3.3, 0.5, 1.1 + i * 0.3], [-1.8, 0.5, 1.2 + i * 0.3], 0.3, 0.07, jc(WOODC, R(0.9, 1.1)), [0, 1, 0]);
+  for (let i = 0; i < 5; i++) { const a = R(0, 6.28), d = R(0, 0.5), s = R(0.2, 0.34); prock(m, 2.9 + Math.cos(a) * d, s * 0.2, 2.2 + Math.sin(a) * d, s * 1.1, s * 0.75, s, jc([0.62, 0.60, 0.56], R(0.85, 1.1)), 600 + i, { lump: 0.28 }); }
+  pbeam(m, [2.1, 0, -2.9], [2.5, 0.7, -2.9], 0.1, 0.1, WOODD); pbeam(m, [3.1, 0, -2.9], [2.7, 0.7, -2.9], 0.1, 0.1, WOODD); pbeam(m, [2.1, 0.75, -2.9], [3.1, 0.75, -2.9], 0.12, 0.12, WOODC);
+  pbeam(m, [2.3, 0.8, -2.9], [2.3, 0.8, -1.2], 0.2, 0.08, WOODL, [0, 1, 0]);
+  for (let i = 0; i < 3; i++) pbeam(m, [-3.2, 0.14 + (i > 1 ? 0.24 : 0), -3.2 + (i % 2) * 0.32 - (i > 1 ? 0.16 : 0)], [-1.9, 0.14 + (i > 1 ? 0.24 : 0), -3.2 + (i % 2) * 0.32 - (i > 1 ? 0.16 : 0)], 0.3, 0.3, jc(WOODC, R(0.8, 1.0)), null);
+  pcyl(m, 3.3, 0, -0.2, 0.32, 0.6, 8, [0.40, 0.28, 0.17]); pcyl(m, 3.35, 0, 0.6, 0.3, 0.55, 8, [0.38, 0.26, 0.16]);
+  if (stage >= 1) {              // timber frame going up
+    const x = 2.7, z = 2.7, ys = [H, H];
+    for (const [px, pz] of [[-x, -z], [x, -z], [-x, z], [x, z]]) pbeam(m, [px, -0.1, pz], [px, H, pz], 0.34, 0.34, WOODC, [0, 0, 1]);
+    for (const y of [H, H * 0.5]) { pbeam(m, [-x, y, -z], [x, y, -z], 0.26, 0.26, WOODD, [0, 1, 0]); pbeam(m, [-x, y, z], [x, y, z], 0.26, 0.26, WOODD, [0, 1, 0]); pbeam(m, [-x, y, -z], [-x, y, z], 0.26, 0.26, WOODD, [0, 1, 0]); pbeam(m, [x, y, -z], [x, y, z], 0.26, 0.26, WOODD, [0, 1, 0]); }
+    pbeam(m, [-x, 0, -z], [-0.2, H * 0.5, -z], 0.16, 0.16, WOODL, [0, 0, 1]); pbeam(m, [x, 0, -z], [0.2, H * 0.5, -z], 0.16, 0.16, WOODL, [0, 0, 1]);
+    pbeam(m, [-x, 0, -z], [-x, H * 0.5, z * 0.2], 0.16, 0.16, WOODL, [1, 0, 0]);
+    // scaffold plank
+    pbeam(m, [-x - 0.9, H * 0.5, -z], [-x - 0.9, H * 0.5, z], 0.7, 0.1, WOODL, [0, 1, 0]); pbeam(m, [-x - 0.9, 0, -z + 0.1], [-x - 0.9, H * 0.5, -z + 0.1], 0.1, 0.1, WOODD, [1, 0, 0]); pbeam(m, [-x - 0.9, 0, z - 0.1], [-x - 0.9, H * 0.5, z - 0.1], 0.1, 0.1, WOODD, [1, 0, 0]);
+  }
+  if (stage >= 2) {              // planking and rafters
+    const x = 2.7, z = 2.7;
+    for (let i = 0; i < 9; i++) { const y = 0.25 + i * 0.36, c = jc(WOODC, R(0.85, 1.12)); pbeam(m, [-x, y, -z - 0.08], [x, y, -z - 0.08], 0.36, 0.09, c, [0, 0, 1]); if (i < 7) pbeam(m, [-x - 0.08, y, -z], [-x - 0.08, y, z * 0.4], 0.36, 0.09, c, [1, 0, 0]); }
+    for (let i = 0; i < 7; i++) { const t = -x + i * (2 * x / 6); pbeam(m, [t, H, -z], [t, H + 1.3, 0], 0.16, 0.16, WOODC, [0, 0, 1]); pbeam(m, [t, H, z], [t, H + 1.3, 0], 0.16, 0.16, WOODC, [0, 0, 1]); }
+    pbeam(m, [-x, H + 1.3, 0], [x, H + 1.3, 0], 0.2, 0.2, WOODD, [0, 1, 0]);
+  }
+  return { m, h: stage >= 2 ? 5.4 : stage ? 4.2 : 1.4, fp: 8 };
+}
+for (let s = 0; s < 3; s++) PRK['site' + s] = () => siteBuild(s);
+function propGeo(key) {
+  const f = PRK[key]; if (!f) return undefined;
+  const o = f(), m = o.m, n = m.P.length / 3;
+  const g = makeVAO(new Float32Array(m.P), new Float32Array(m.N), new Float32Array(m.C), new Float32Array(m.S), n, 1);
+  g.h = o.h; g.fp = o.fp; g.size = o.fp; g.key = key; g.q = 1; return g;
+}
+
+// ===== PROPS END
 function gatherResources() {
   for (const r of resourcesList) {
     if (!reveal && fogAt(r.x, r.y) < 1) continue;
     let key, sc = 1, yawv = hash2(r.id | 0, 7) * 6.28;
     if (r.type === 'wood') { let k = r.tree29 || (window.TREES29 && TREES29.treeKind ? TREES29.treeKind(r) : 'oak'); if (k === 'maple' && hash2(r.id | 0, 21) > 0.14) k = 'oak'; if (!TREEN[k]) k = 'oak'; const n = TREEN[k]; key = 'p_' + k + (((r.treeV29 | 0) + (r.id | 0)) % n); sc = 0.62 + 0.3 * hash2(r.id | 0, 3); }
-    else if (r.type === 'gold') { key = 'p_gold'; sc = 1.1; } else if (r.type === 'stone') { key = 'p_stone' + ((r.id | 0) % 2 ? '1' : ''); sc = 1.15; }
-    else if (r.type === 'iron') { key = 'p_iron'; sc = 1.1; } else if (r.type === 'coal') { key = 'p_coal'; sc = 1.1; }
+    else if (r.type === 'gold' || r.type === 'stone' || r.type === 'iron' || r.type === 'coal') { key = 'o_' + r.type + (((r.id | 0) * 7 + 3) % 3); sc = r.type === 'stone' ? 1.5 : 1.35; }
     else if (r.type === 'food') { key = 'p_food' + ((r.berry29 === 'blueberry' || (window.TREES29 && TREES29.berryKind && TREES29.berryKind(r) === 'blueberry')) ? 1 : 0); sc = 0.62; }
     else if (r.type === 'carcass') { const gx = r.x * SC, gz = r.y * SC, gy = gY(r.x, r.y); if (!inView(gx, gy + 1, gz, 4)) continue; const D = adim(r.animalType); if (D) { const S = UNIT_K * D.S * 0.9 * (0.75 + 0.25 * Math.max(0, Math.min(1, (r.amount || 1) / (r.maxAmount || 1)))); M4.trs(tmpM, gx, gy + D.Hr * S * 0.9, gz, yawv, S, S, S); const rx = new Float32Array(16); rx[0] = 1; rx[5] = 0.12; rx[6] = 0.99; rx[9] = -0.99; rx[10] = 0.12; rx[15] = 1; M4.mul(tmpM, rx, tmpB); drawAnimal(r.animalType, new Float32Array(tmpB), { id: r.id, sp: 0, ph: 0, T, dead: 1 }); continue; }
       const g = geo(ANIM_MODEL[r.animalType] || 'a_deer'); if (!g) continue; const s0 = 0.55 + 0.3 * Math.max(0, Math.min(1, (r.amount || 1) / (r.maxAmount || 1))); M4.trs(tmpM, gx, gy + 0.3, gz, yawv, s0, s0, s0); const rx = new Float32Array(16); rx[0] = 1; rx[5] = 0; rx[6] = 1; rx[9] = -1; rx[10] = 0; rx[15] = 1; M4.mul(tmpM, rx, tmpB); addInst(g, tmpB, 0, 0, 0, 0); continue; }
@@ -2295,9 +2497,10 @@ function drawRig(owner, L, base, P) {
   if (L.cls === 'vill' && P.carry) { aR = 1.0; aL = 1.0; }
   put(base, L.armL, 0, bob, 0, 0, 1.62, aL); put(base, L.armR, tx, bob, 0, 0, 1.62, aR);
 }
-const UNIT_K = 1.3;
+const UNIT_K = 1.55;
 const RES_COL = { food: '#d94a4a', wood: '#7a5230', gold: '#d6b04a', stone: '#9a9a9a', iron: '#6f777f', coal: '#222' };
 let NAPUSE = false;
+const ORET = { gold: 1, stone: 1, iron: 1, coal: 1 };
 function gatherUnits() {
   const seen = new Set(); NAPUSE = napOn();
   for (const u of units) {
@@ -2318,6 +2521,11 @@ function gatherUnits() {
     const gx = u.x * SC, gz = u.y * SC, gy = gY(u.x, u.y);
     t.lastPose = { x: u.x, y: u.y, yaw: t.yaw, type: u.type, owner: u.owner, ph: t.ph, hp: u.hp, maxHp: u.maxHp, id: u.id, sc: sc };
     if (!inView(gx, gy + 1.5, gz, 4)) continue;
+    if (u.state === 'gathering' && ORET[u.gatherType]) {       // miners walk into the pile / mine and are out of sight while they work
+      const rs = resourcesList.find(q => q.id === u.targetEntityId) || null, px = (rs ? rs.x : u.x) * SC, pz = (rs ? rs.y : u.y) * SC, py = gY(rs ? rs.x : u.x, rs ? rs.y : u.y);
+      t.mineT = (t.mineT || 0) - dtF; if (t.mineT <= 0) { t.mineT = 0.55 + Math.random() * 0.35; if (!fxCap()) { fxEmit(4, px + rr(-0.5, 0.5), py + 0.35, pz + rr(-0.5, 0.5), rr(-0.4, 0.4), rr(0.3, 0.8), rr(-0.4, 0.4), rr(0.9, 1.5), 0.3, rr(0.9, 1.5), 0, 0.35, u.gatherType === 'coal' ? [0.25, 0.25, 0.27] : DUST, -0.02, 2); if (Math.random() < 0.5) fxEmit(5, px + rr(-0.4, 0.4), py + 0.6, pz + rr(-0.4, 0.4), rr(-1.2, 1.2), rr(1.4, 2.6), rr(-1.2, 1.2), rr(0.4, 0.8), 0.14, 0.05, 0, 1, u.gatherType === 'gold' ? [1, 0.85, 0.3] : [1, 0.95, 0.8], 7, 0.2); } }
+      continue;
+    }
     // attack animation from the game's own cooldown
     const attacking = u.state === 'attacking' && u.attackCooldown !== undefined;
     const per = Math.max(0.6, (u.rof ? 1 / u.rof : 1.3)); let k = 0, on = false, r = 0.2, pp = 0;
@@ -2401,8 +2609,9 @@ function gatherProjectiles() {
     const gx = p.x * SC, gz = p.y * SC, gy = gY(p.x, p.y) + 1.5 + arc * 4 * prog * (1 - prog);
     const slope = arc * 4 * (1 - 2 * prog) / Math.max(1, p._d * SC); const yaw = -Math.atan2(p.ty - p._sy, p.tx - p._sx);
     const big = p.kind === 'cannon' || p.kind === 'stone' || p.kind === 'rocket' || p.splash > 0;
-    const g = PARTS[big ? (p.kind === 'cannon' ? 'ball' : 'rock') : 'arrow']; if (!g) continue;
+    const bullet = p.kind === 'shot' && !(p.splash > 0); const g = PARTS[bullet ? 'ball' : big ? (p.kind === 'cannon' ? 'ball' : 'rock') : 'arrow']; if (!g) continue;
     if (!inView(gx, gy, gz, 3)) continue;
+    if (bullet) { const bs = 0.16; M4.trs(tmpM, gx, gy - arc * 3 * prog * (1 - prog), gz, yaw, bs, bs, bs); addInst(g, tmpM, 0, -0.3, -0.3, -0.3); continue; }
     M4.trs(tmpM, gx, gy, gz, yaw, big ? 1 : 1.0, 1, 1);
     if (!big) { const c = Math.cos(Math.atan(slope)), s = Math.sin(Math.atan(slope)); const rot = new Float32Array(16); rot[0] = c; rot[1] = s; rot[4] = -s; rot[5] = c; rot[10] = 1; rot[15] = 1; M4.mul(tmpM, rot, tmpB); addInst(g, tmpB, 0, 0, 0, 0); } else addInst(g, tmpM, 0, 0, 0, 0);
   }
@@ -2477,6 +2686,80 @@ function render3D(tms) {
   E3.bi = [...batches.keys()].filter(g => /^cl_/.test(g.key)).map(g => g.key + ':' + g.cnt + ':' + g.n);
   E3.stats = { calls: batches.size, inst: [...batches.keys()].reduce((a, g) => a + g.cnt, 0), tris: [...batches.keys()].reduce((a, g) => a + g.cnt * g.n / 3, 0) | 0 };
 }
+
+// ================================================================ ICONS FROM THE 3D MODELS
+// Renders one model into a small offscreen picture (used for build-menu / queue icons).
+const ICO = { fbo: null, tex: null, rb: null, S: 256, c2: null, cache: {} };
+function iconCanvas(kind, key, opt) {
+  opt = opt || {}; if (!gl || !window.M3D || !batches) return null;
+  const ck = kind + '|' + key + '|' + (opt.civ || '') + '|' + (opt.tint || '') + '|' + (kind === 'unit' ? eraOf('player') : ''); if (ICO.cache[ck]) return ICO.cache[ck];
+  let g = null;
+  if (kind === 'bld') { g = (key === 'mining_camp' && geo('bm_mine')) || (isVic() && geo('bv_' + key)) || geo('b_' + key) || geo(key === 'town_center' ? 'b_town_center_a2' : 'b_' + key); }
+  else if (kind === 'model') g = geo(key);
+  if (!g && kind !== 'unit') return null;
+  const S = ICO.S;
+  if (!ICO.fbo) {
+    ICO.fbo = gl.createFramebuffer(); ICO.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, ICO.tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, S, S, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    ICO.rb = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, ICO.rb); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, S, S);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, ICO.fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, ICO.tex, 0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, ICO.rb);
+    ICO.c2 = document.createElement('canvas'); ICO.c2.width = ICO.c2.height = S;
+  }
+  if (kind === 'unit') { const r = iconUnit(key, opt, ck); if (r) ICO.cache[ck] = r; return r; }
+  const B = BIOMES.normal, az = opt.az !== undefined ? opt.az : 0.62, pit = opt.pitch || 0.62, fp = g.fp || 8, h = g.h || 6;
+  const R = (opt.zoom || 1) * Math.max(fp * 0.78, h * 0.62 + fp * 0.25), ctr = [0, h * 0.38, 0], dir = [Math.sin(az) * Math.cos(pit), Math.sin(pit), Math.cos(az) * Math.cos(pit)];
+  const eye = [ctr[0] + dir[0] * 80, ctr[1] + dir[1] * 80, ctr[2] + dir[2] * 80];
+  const vp = M4.mul(M4.ortho(-R, R, -R * 0.92, R * 1.08, 1, 200), M4.look(eye, ctr, [0, 1, 0]));
+  const lvp = new Float32Array(16); lvp[0] = lvp[5] = lvp[10] = lvp[15] = 1; lvp[12] = 100;      // shadow lookup lands outside the map = fully lit
+  const M = new Float32Array(16); M4.trs(M, 0, 0, 0, 0, 1, 1, 1);
+  const saved = { cnt: g.cnt, data: g.data, cap: g.cap };
+  g.data = new Float32Array(20); g.cap = 1; g.cnt = 1; g.data.set(M, 0); const t = hex3(opt.tint || '#3b82f6');
+  g.data[16] = famOf('player'); g.data[17] = t[0]; g.data[18] = t[1]; g.data[19] = t[2];
+  gl.bindFramebuffer(gl.FRAMEBUFFER, ICO.fbo); gl.viewport(0, 0, S, S); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.colorMask(true, true, true, true);
+  gl.useProgram(progI); const u = progI.u; const sd = [-0.46, 0.70, 0.55], sl = Math.hypot(...sd), SD = sd.map(v => v / sl);
+  gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniformMatrix4fv(u.uLVP, false, lvp); gl.uniform3fv(u.uSunDir, SD); gl.uniform3fv(u.uSunCol, B.sun);
+  gl.uniform3fv(u.uSkyCol, lin(hex3('#bcd4f0')).map((v, i) => v * [0.95, 1, 1.1][i])); gl.uniform3fv(u.uGndCol, lin(hex3('#78804e'))); gl.uniform3fv(u.uFogCol, hex3(B.fog)); gl.uniform3fv(u.uCamPos, eye);
+  gl.uniform1f(u.uFogN, 1e5); gl.uniform1f(u.uFogF, 2e5); gl.uniform1f(u.uExp, B.exp * 1.0); gl.uniform1f(u.uAmb, 0.95); gl.uniform1f(u.uSunI, 2.5); gl.uniform1f(u.uTexel, 1 / SH); gl.uniform1i(u.uSh, 5); gl.uniform1f(u.uTime, 0); gl.uniform1f(u.uNoCloud, 1);
+  gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, shTex);
+  gl.uniform3fv(u.uFam, famArr); gl.uniform3fv(u.uFix, FIXA); gl.uniform3fv(u.uFol, B.fol); gl.uniform1f(u.uQ, g.q);
+  gl.bindBuffer(gl.ARRAY_BUFFER, g.ib); gl.bufferData(gl.ARRAY_BUFFER, 80, gl.DYNAMIC_DRAW); gl.bufferSubData(gl.ARRAY_BUFFER, 0, g.data, 0, 20); g.bufBytes = 80;
+  gl.bindVertexArray(g.vao); gl.drawArraysInstanced(gl.TRIANGLES, 0, g.n, 1); gl.bindVertexArray(null);
+  const px = new Uint8Array(S * S * 4); gl.readPixels(0, 0, S, S, gl.RGBA, gl.UNSIGNED_BYTE, px);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cv.width, cv.height);
+  g.cnt = saved.cnt; g.data = saved.data; g.cap = saved.cap; g.bufBytes = 0;
+  const out = document.createElement('canvas'); out.width = out.height = S; const x2 = out.getContext('2d'), im = x2.createImageData(S, S);
+  for (let y = 0; y < S; y++) im.data.set(px.subarray((S - 1 - y) * S * 4, (S - y) * S * 4), y * S * 4);
+  x2.putImageData(im, 0, 0); ICO.cache[ck] = out; return out;
+}
+
+function iconUnit(key, opt, ck, _try) {
+  const S = ICO.S, B = BIOMES.normal; if (!NAP.usable()) { try { NAP.prep(350); } catch (e) { } if (!NAP.usable()) { if (!ICO.poll) ICO.poll = setInterval(() => { try { NAP.prep(300); if (NAP.usable()) { clearInterval(ICO.poll); ICO.poll = 0; ICO.cache = {}; updateSelectionUI(); } } catch (e) { } }, 400); return null; } }
+  const L = look2(key, 'player'); if (!L) return null;
+  const fake = { id: 4 + (key.length * 7) % 23, type: key, owner: 'player', x: 0, y: 0, hp: 1, maxHp: 1, state: 'idle', facing: 0 }, t = { x: 0, y: 0, ph: 0, yaw: opt.yaw !== undefined ? opt.yaw : -0.55, spd: 0, v: 0 };
+  const cav = L.cls === 'cav', R = cav ? 2.9 : 1.75, ctr = [0, cav ? 1.5 : 1.0, 0], az = 0.0, pit = 0.42, dir = [Math.sin(az) * Math.cos(pit), Math.sin(pit), Math.cos(az) * Math.cos(pit)], eye = [dir[0] * 60, ctr[1] + dir[1] * 60, dir[2] * 60];
+  const vp = M4.mul(M4.ortho(-R, R, -R * 0.95, R * 1.05, 1, 200), M4.look(eye, ctr, [0, 1, 0]));
+  const lvp = new Float32Array(16); lvp[0] = lvp[5] = lvp[10] = lvp[15] = 1; lvp[12] = 100;
+  const sd = [-0.46, 0.70, 0.55], sl = Math.hypot(...sd), SD = sd.map(v => v / sl); NAPCAM = [0, 1, 2]; NAPUSE = true;
+  NAP.prep(7); NAP.begin();
+  try {
+    if (L.nap || (L.kind && L.kind.indexOf('gun_') === 0)) napUnit(fake, t, L, 0, 0, 0, false, false, 0, 0);
+    else if (napMedOK(L)) medUnit(fake, t, L, 0, 0, 0, false, false, 0, 0); else return null;
+  } catch (e) { if (!ICO.err) { ICO.err = 1; console.warn('iconUnit', key, e); } return null; }
+  NAP.upload();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, ICO.fbo); gl.viewport(0, 0, S, S); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.BLEND);
+  NAP.drawMain({ vp, lvp, e: eye, sd: SD, fog: hex3(B.fog), sunC: B.sun.map(v => v * 2.5), sky: lin(hex3('#bcd4f0')).map((v, i) => v * 0.95 * [0.95, 1, 1.1][i]), gnd: lin(hex3('#78804e')).map(v => v * 0.9), K: UNIT_K, texel: 1 / SH, fogN: 1e5, fogF: 2e5, exp: B.exp, shTex }, 0);
+  const px = new Uint8Array(S * S * 4); gl.readPixels(0, 0, S, S, gl.RGBA, gl.UNSIGNED_BYTE, px);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cv.width, cv.height); NAP.begin();
+  const out = document.createElement('canvas'); out.width = out.height = S; const x2 = out.getContext('2d'), im = x2.createImageData(S, S);
+  for (let y = 0; y < S; y++) im.data.set(px.subarray((S - 1 - y) * S * 4, (S - y) * S * 4), y * S * 4);
+  x2.putImageData(im, 0, 0);
+  let any = 0; for (let i = 3; i < px.length; i += 64) if (px[i]) { any = 1; break; }
+  if (!any) { if (!_try) return iconUnit(key, opt, ck, 1); if (_try < 4) return iconUnit(key, opt, ck, _try + 1); return null; }
+  return out;
+}
+E3.eraOf = eraOf; E3.look2 = look2; E3.iconCanvas = iconCanvas; E3.iconReady = () => !!(gl && ready && window.M3D);
 function upload(g) { gl.bindBuffer(gl.ARRAY_BUFFER, g.ib); const need = g.cnt * 80; if (need > g.bufBytes) { g.bufBytes = Math.max(need, g.bufBytes * 2); gl.bufferData(gl.ARRAY_BUFFER, g.bufBytes, gl.DYNAMIC_DRAW); } gl.bufferSubData(gl.ARRAY_BUFFER, 0, g.data, 0, g.cnt * 20); }
 // ================================================================ PLAY3D BEGIN
 // Makes the 3D view playable: the mouse is turned into the world point the game's own 2D click code expects,
@@ -2614,6 +2897,12 @@ function drawOverlay(W, H) {
       if (!s || (s.hp !== undefined && s.hp <= 0)) continue; const mine = s.owner === 'player', col = mine ? '#4ade80' : (s.owner && s.owner !== 'gaia' && !isAlly(s.owner)) ? '#f87171' : isAlly(s.owner) ? '#60a5fa' : '#fbbf24';
       ovx.strokeStyle = col;
       if (s.entityType === 'building') { square(s.x, s.y, (s.size || 60) / 2 * 1.04); ovx.stroke(); } else { ring(s.x, s.y, Math.max(s.radius || 12, 9) * 1.1, 22); ovx.stroke(); }
+      if (mine && s.entityType === 'building' && s.rally && isFinite(s.rally.x)) {
+        const p0 = proj3(s.x * SC, gY(s.x, s.y) + 0.4, s.y * SC), p1 = proj3(s.rally.x * SC, gY(s.rally.x, s.rally.y), s.rally.y * SC), p2 = proj3(s.rally.x * SC, gY(s.rally.x, s.rally.y) + 2.4, s.rally.y * SC);
+        if (p0 && p1 && p2) { ovx.save(); ovx.strokeStyle = 'rgba(250,204,21,.75)'; ovx.setLineDash([6, 5]); ovx.lineWidth = 1.6; ovx.beginPath(); ovx.moveTo(p0[0], p0[1]); ovx.lineTo(p1[0], p1[1]); ovx.stroke(); ovx.setLineDash([]);
+          ovx.strokeStyle = '#3b2a14'; ovx.lineWidth = 2.5; ovx.beginPath(); ovx.moveTo(p1[0], p1[1]); ovx.lineTo(p2[0], p2[1]); ovx.stroke();
+          ovx.fillStyle = (factions.player && factions.player.color) || '#ef4444'; ovx.strokeStyle = '#111'; ovx.lineWidth = 1; ovx.beginPath(); ovx.moveTo(p2[0], p2[1]); ovx.lineTo(p2[0] + 16, p2[1] + 5); ovx.lineTo(p2[0], p2[1] + 10); ovx.closePath(); ovx.fill(); ovx.stroke(); ovx.restore(); }
+      }
       if (s.maxHp && s.hp < s.maxHp * 0.995 || s.entityType === 'building') {
         const hh = s.entityType === 'building' ? bldBox(s).h + 0.6 : 2.7 * (s.entityType === 'unit' ? scOf(s, look(s.type)) : 0.7), p = proj3(s.x * SC, gY(s.x, s.y) + hh, s.y * SC);
         if (p && s.maxHp) { const w = s.entityType === 'building' ? 46 : 26, f = Math.max(0, Math.min(1, s.hp / s.maxHp)); ovx.fillStyle = 'rgba(0,0,0,.7)'; ovx.fillRect(p[0] - w / 2 - 1, p[1] - 1, w + 2, 6); ovx.fillStyle = f > 0.5 ? '#4ade80' : f > 0.25 ? '#fbbf24' : '#f87171'; ovx.fillRect(p[0] - w / 2, p[1], w * f, 4); }
@@ -2689,7 +2978,7 @@ function bindInput() {
   });
   cv.addEventListener('mouseleave', () => { mouse3.in = false; });
   cv.addEventListener('wheel', e => { e.preventDefault(); cam.D = Math.max(10, Math.min(230, cam.D * Math.exp(e.deltaY * 0.0011))); }, { passive: false });
-  window.addEventListener('keydown', e => { if (!on) return; const t = e.target; if (t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA')) return; const k = e.key.toLowerCase(); keys[k] = true; keys.shift = e.shiftKey; if ('wasdqe'.includes(k) || k.startsWith('arrow') || k === 'pageup' || k === 'pagedown') { e.stopImmediatePropagation(); } }, true);
+  window.addEventListener('keydown', e => { if (!on) return; const t = e.target; if (t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA')) return; const k = e.key.toLowerCase(); if (k === 'r' && !e.ctrlKey && !e.metaKey && typeof buildPlacementType !== 'undefined' && buildPlacementType) { E3.placeRot = ((E3.placeRot | 0) + 2) % 8; try { showToast('Building turned', 'green'); } catch (er) { } e.stopImmediatePropagation(); e.preventDefault(); return; } keys[k] = true; keys.shift = e.shiftKey; if ('wasdqe'.includes(k) || k.startsWith('arrow') || k === 'pageup' || k === 'pagedown') { e.stopImmediatePropagation(); } }, true);
   window.addEventListener('keyup', e => { const k = e.key.toLowerCase(); keys[k] = false; keys.shift = e.shiftKey; }, true);
   // touch: one finger pans, two fingers pinch/rotate
   let tch = null;
@@ -2891,6 +3180,7 @@ function loadModels(cb) {
 function setMsg(t) { const m = document.getElementById('msg3d'); if (m) { m.textContent = t; m.style.display = t ? 'block' : 'none'; } }
 function detectLook() { try { const P = window.MAP29 && MAP29.TYPES && MAP29.TYPES[skirmishConfig.mapType]; const pal = P && P.pal; return PAL_TO_LOOK[pal] || 'normal'; } catch (e) { return 'normal'; } }
 function enter() {
+  try { if (BUILDING_DEFS.market) try { if (window.__hook28) Object.keys(UNIT_DEFS).forEach(k => { const d = Object.getOwnPropertyDescriptor(UNIT_DEFS[k], 'icon'); if (d && !d.get) window.__hook28(UNIT_DEFS[k], 'unit', k); }); } catch (e) { } try { Object.keys(UNIT_DEFS).forEach(k => { const d = UNIT_DEFS[k]; if (d.isRanged && !d.projKind && !d.isSiege && !d.naval) { const L = look2(k, 'player'); if (L && (L.w === 'gun' || (L.kind && L.kind.indexOf('gun_') === 0)) && !d.splash) d.projKind = 'shot'; } }); } catch (e) { } try { if (!window.__cbRot75) { window.__cbRot75 = 1; const _cb75 = createBuilding; createBuilding = function (type, owner, x, y, built) { const b = _cb75.apply(this, arguments); try { if (b && owner === 'player' && built === false && !ISWALL(type)) b.rot = E3.placeRot | 0; } catch (e) { } return b; }; } } catch (e) { } BUILDING_DEFS.market.ageReq = 0; } catch (e) { }
   if (typeof gameStarted === 'undefined' || !gameStarted) { return; }
   loadModels(() => {
     try {
@@ -2899,7 +3189,8 @@ function enter() {
       const vw = VWc(), vh = VHc();
       cam.tx = (camera.x + vw / 2) * SC; cam.tz = (camera.y + vh / 2) * SC; E3._lx = camera.x + vw / 2; E3._ly = camera.y + vh / 2;
       if (!E3.lookSet) { LOOK.name = detectLook(); } applyBiome();
-      ready = true; on = true; cv.style.display = 'block'; ov.style.display = 'block'; ui.style.display = 'flex'; canvas.style.visibility = 'hidden'; cv.focus(); syncUI(); setMsg('');
+      if (!E3._viewSet) { E3._viewSet = 1; setView('rts'); }
+      ready = true; on = true; setTimeout(() => { try { updateSelectionUI(); } catch (e) { } }, 400); cv.style.display = 'block'; ov.style.display = 'block'; ui.style.display = 'flex'; canvas.style.visibility = 'hidden'; cv.focus(); syncUI(); setMsg('');
     } catch (e) { console.error(e); setMsg('3D view could not start: ' + e.message); ui && (ui.style.display = 'flex'); }
   });
 }

@@ -68,18 +68,28 @@
         o.x.drawImage(art.c, art.sx, art.sy, art.w, art.h, art.dx, art.dy, art.w * art.sc, art.h * art.sc);
     }
     function unitPortrait(key) {
-        const def = UNIT_DEFS[key]; const o = newIcon(def.naval ? 'sea' : 'unit', !def.naval);
-        const u = createUnit(key, 'player', 0, 0); u.facing = 0.0; u.dir = 1; u.state = 'idle';
-        const art = fitArt(() => drawUnit(u), { cx: SZ * 0.5, by: SZ * 0.84, w: 86, h: 84 }, 4.6);
-        if (art) { softShadow(o.x, art.dx + art.w * art.sc * 0.5, SZ * 0.82, art.w * art.sc * 0.42, 6, 0.55); }
+        const E = window.EAW3D, def = UNIT_DEFS[key]; let src = null;
+        try { src = E && E.iconReady && E.iconReady() ? E.iconCanvas('unit', key, {}) : null; } catch (e) { src = null; }
+        if (!src) return '';
+        const o = newIcon(def && def.naval ? 'sea' : 'unit', !(def && def.naval));
+        const art = fitCanvas(src, { cx: SZ * 0.5, by: SZ * 0.9, w: 96, h: 96 }, 1.0);
+        if (art) softShadow(o.x, SZ * 0.5, SZ * 0.88, art.w * art.sc * 0.4, 6, 0.55);
         place(o, art);
         return finish(o);
     }
+    function fitCanvas(src, box, maxScale) {
+        const T = src.width, d = src.getContext('2d').getImageData(0, 0, T, T).data; let x0 = T, y0 = T, x1 = 0, y1 = 0;
+        for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) if (d[(y * T + x) * 4 + 3] > 60) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+        if (x1 <= x0) return null;
+        const w = x1 - x0 + 1, h = y1 - y0 + 1, sc = Math.min(box.w / w, box.h / h, maxScale || 9);
+        return { c: src, sx: x0, sy: y0, w, h, sc, dx: box.cx - w * sc / 2, dy: box.by - h * sc };
+    }
     function buildingPortrait(key) {
+        const E = window.EAW3D, src = E && E.iconReady && E.iconReady() ? E.iconCanvas('bld', key, { tint: (function () { try { return factions.player.color; } catch (e) { return null; } })() }) : null;
+        if (!src) return '';
         const o = newIcon('bld', true);
-        const b = createBuilding(key, 'player', 0, 0, true);
-        const art = fitArt(() => drawBuilding(b), { cx: SZ * 0.5, by: SZ * 0.86, w: 90, h: 82 }, 2.6);
-        if (art) softShadow(o.x, SZ * 0.5, SZ * 0.85, art.w * art.sc * 0.5, 6, 0.5);
+        const art = fitCanvas(src, { cx: SZ * 0.5, by: SZ * 0.88, w: 92, h: 86 }, 1.0);
+        if (art) softShadow(o.x, SZ * 0.5, SZ * 0.86, art.w * art.sc * 0.5, 6, 0.5);
         place(o, art);
         return finish(o);
     }
@@ -224,15 +234,15 @@
     function artFor(kind, key, emoji) {
         if (!ready()) return null;
         const st = stampNow(); if (st !== CK.stamp) { CK.stamp = st; CK.map = {}; }
-        const ck = kind + '|' + key + '|' + emoji + '|' + ((window.UNITTOOL28 && window.UNITTOOL28.tier) ? window.UNITTOOL28.tier(kind === 'elite' ? key : key) : ''); let u = CK.map[ck];
+        const ck = kind + '|' + key + '|' + emoji + '|' + ((window.UNITTOOL28 && window.UNITTOOL28.tier) ? window.UNITTOOL28.tier(kind === 'elite' ? key : key) : '') + '|' + (kind === 'unit' && window.EAW3D && window.EAW3D.eraOf ? window.EAW3D.eraOf('player') : ''); let u = CK.map[ck];
         if (u === undefined) {
             try {
-                if (kind === 'unit') u = (window.UNITTOOL28 && window.UNITTOOL28.has(key)) ? window.UNITTOOL28.icon(key) : unitPortrait(key);
+                if (kind === 'unit') { u = unitPortrait(key); if (!u) { const fb = (window.UNITTOOL28 && window.UNITTOOL28.has(key)) ? window.UNITTOOL28.icon(key) : glyphIcon(emoji); return fb || null; } }
                 else if (kind === 'bld') u = buildingPortrait(key);
                 else if (kind === 'elite') u = eliteIcon(key);
                 else u = glyphIcon(emoji);
             } catch (e) { console.warn('icon28 art', kind, key, e); u = ''; }
-            CK.map[ck] = u;
+            if (u) CK.map[ck] = u; else return null;
         }
         return u || null;
     }
