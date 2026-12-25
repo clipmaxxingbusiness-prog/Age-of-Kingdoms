@@ -584,5 +584,5 @@
     })();
     document.title = 'Empires at War: Victorian';
     setInterval(() => { try { document.querySelectorAll('h1,h2,div,span').forEach(e => { if (e.children.length === 0 && /^\s*MEDIEVAL\s*$/.test(e.textContent)) e.textContent = 'VICTORIAN'; }); } catch (e) { } }, 1500);
-    console.log('[0.7.1] Victorian mode on: ' + CARR.length + ' peoples, no stone');
+    console.log('[0.7.2] Victorian mode on: ' + CARR.length + ' peoples, no stone');
 })();
