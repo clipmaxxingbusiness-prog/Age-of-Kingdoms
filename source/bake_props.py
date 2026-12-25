@@ -143,15 +143,18 @@ def mk_animal(name, sp, ph=None):
     S = quad(sp['col'], sp['bel'], L, H, leg, legr, (nx, ny), head, snout, 0.3, ear, kind='deer' if 'antlers' in fs else 'plain', ph=ph, seed=len(name), hoof=sp['dk'])
     hx, hy, by = S.hx, S.hy, S.by; dk = sp['dk']
     if 'antlers' in fs:
-        big = 'big' in fs; pal = 'palm' in fs
+        big = 'big' in fs; pal = 'palm' in fs; c = C('#cdbd98' if pal else '#d8caa4'); sc_ = 1.25 if big else 1.0
         for sz in (-1, 1):
-            a = np.array([hx, hy + 0.25, sz * 0.13])
+            a = np.array([hx - 0.02, hy + 0.22, sz * 0.14])
             if pal:
-                b = a + np.array([0, 0.2, sz * 0.7]); tube(S, a, b, 0.05, 0.04, C('#cdbd98'), seg=5)
-                V, F = r3d.prism([(0, 0), (0.15, 0.55), (0.05, 0.85), (-0.3, 0.75), (-0.45, 0.4), (-0.2, 0.2)], 0.05); S.add(V, F, C('#cdbd98'), 0.0, False, R=rx(sz * 0.55), t=b)
+                m = a + np.array([-0.05, 0.25, sz * 0.5]); tube(S, a, m, 0.07, 0.06, c, seg=6)
+                ball(S, m + np.array([0, 0.02, sz * 0.25]), 1, c, 0.0, sc=(0.32, 0.05, 0.42), seg=8, rings=4)
+                for kk in range(5): p = m + np.array([-0.2 + 0.11 * kk, 0.04, sz * 0.3]); tube(S, p, p + np.array([0.04, 0.3, sz * 0.18]), 0.04, 0.012, c, seg=5)
             else:
-                m = 0.8 if big else 0.5; tube(S, a, a + np.array([-0.1, m, sz * 0.15]), 0.04, 0.03, C('#d8caa4'), seg=5)
-                for kk in range(4 if big else 3): p = a + np.array([-0.1 + 0.06 * kk, m + 0.12 * kk * (1.2 if big else 1), sz * (0.15 + 0.12 * kk)]); tube(S, p, p + np.array([0.2, 0.28, sz * 0.05]), 0.03, 0.015, C('#d8caa4'), seg=5)
+                tip = a + np.array([-0.25, 0.75 * sc_, sz * 0.38]); tube(S, a, tip, 0.05, 0.03, c, seg=6)
+                for kk, t in enumerate((0.35, 0.6, 0.85)):
+                    p = a + (tip - a) * t; q = p + np.array([0.22, (0.28 - 0.05 * kk) * sc_, sz * 0.12]); tube(S, p, q, 0.035, 0.015, c, seg=5)
+                tube(S, tip, tip + np.array([0.12, 0.2, sz * 0.05]), 0.03, 0.012, c, seg=5)
     for fz in feats:
         if fz.startswith('horns:'):
             for sz in (-1, 1): horns(S, [hx - 0.02, hy + 0.2, sz * 0.09], fz.split(':')[1], sz)

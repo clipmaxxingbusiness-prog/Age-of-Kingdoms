@@ -38,6 +38,7 @@
     // civs that have 3D art: sprite-set prefix. Siege engines, ships and the donkey caravan are shared by every 3D civ.
     const PRE = { goths: '', franks: 'fr_' };
     // ---- 0.4.7: every other civ has its own sprite pack (packs/<civ>.js), loaded on demand so low-memory computers only pay for the civs in the match
+    window.SPR56_FP = window.SPR56_FP || /*FP80*/{"armenians":1,"athenians":1,"aztecs":1,"bengalis":1,"berbers":1,"bohemians":1,"britons":1,"bulgarians":1,"burgundians":1,"burmese":1,"byzantines":1,"carthaginians":1,"catalans":1,"celts":1,"chinese":1,"cumans":1,"danes":1,"dravidians":1,"ethiopians":1,"franks":1,"georgians":1,"goths":1,"gurjaras":1,"huns":1,"incas":1,"indians":1,"italians":1,"japanese":1,"jurchens":1,"khitans":1,"khmer":1,"koreans":1,"lithuanians":1,"magyars":1,"malay":1,"malians":1,"mapuche":1,"mayans":1,"mongols":1,"muisca":1,"numidians":1,"papal":1,"persians":1,"poles":1,"portuguese":1,"romans":1,"saracens":1,"saxons":1,"shu":1,"sicilians":1,"slavs":1,"spanish":1,"spartans":1,"syracusans":1,"taino":1,"tatars":1,"teutons":1,"tupi":1,"turks":1,"varangians":1,"vietnamese":1,"vikings":1,"wei":1,"wu":1}/*FP80END*/;   // v80: <civ>_f.js = the extra facings + town-center ages
     const PACKS = window.SPR56_PACKS || {}, loaded = {}, loading = {};
     Object.keys(PACKS).forEach(c => { PRE[c] = c + '/'; });
     S.UNI = window.SPR56_UNI = window.SPR56_UNI || {};
@@ -49,8 +50,9 @@
             // 0.5.0c: <civ>_c.js = newest overrides (unique Town Center, redrawn bow + halberd); loaded last so it wins
             const doneC = () => { if (window.G66 && G66.on && window.SPR56_VP && SPR56_VP[civ]) { const sv = document.createElement('script'); sv.async = true; sv.src = 'packs/' + civ + '_v.js?v=' + (window.SPR56_V || 1); sv.onload = sv.onerror = () => { loaded[civ] = 1; }; document.head.appendChild(sv); return; } loaded[civ] = 1; };
             const loadC = () => { if (!window.SPR56_CP || !window.SPR56_CP[civ]) return doneC(); const sk = document.createElement('script'); sk.async = true; sk.src = 'packs/' + civ + '_c.js?v=' + (window.SPR56_V || 1); sk.onload = sk.onerror = doneC; document.head.appendChild(sk); };
-            if (window.SPR56_BP && window.SPR56_BP[civ]) { const sb = document.createElement('script'); sb.async = true; sb.src = 'packs/' + civ + '_b.js?v=' + (window.SPR56_V || 1); sb.onload = sb.onerror = loadC; document.head.appendChild(sb); }
-            else loadC();
+            const loadF = () => { if (!window.SPR56_FP || !window.SPR56_FP[civ]) return loadC(); const sf = document.createElement('script'); sf.async = true; sf.src = 'packs/' + civ + '_f.js?v=' + (window.SPR56_V || 1); sf.onload = sf.onerror = loadC; document.head.appendChild(sf); };
+            if (window.SPR56_BP && window.SPR56_BP[civ]) { const sb = document.createElement('script'); sb.async = true; sb.src = 'packs/' + civ + '_b.js?v=' + (window.SPR56_V || 1); sb.onload = sb.onerror = loadF; document.head.appendChild(sb); }
+            else loadF();
         };
         sc.onerror = () => { loading[civ] = 2; console.warn('sprite pack missing for', civ); };
         document.head.appendChild(sc);
@@ -206,7 +208,7 @@
         archery_range: 'b_archery', stable: 'b_stable', siege_workshop: 'b_siege_ws', watch_tower: 'b_tower', monastery: 'b_monastery', university: 'b_university', castle: 'b_castle', dock: 'b_dock',
         tavern: 'b_tavern', outpost: 'b_outpost', trade_post: 'b_trade_post', wonder: 'b_wonder', farm: 'b_farm' };
     // 0.4.10: every building has four looks: 0 = straight, 1 = straight and mirrored, 2 = diagonal, 3 = diagonal and mirrored (b.rot; old saves only know b.flip)
-    function brot(b) { if (b.rot !== undefined && b.rot !== null) return b.rot & 3; return b.flip ? 3 : 0; }
+    function brot(b) { if (b.rot !== undefined && b.rot !== null) return b.rot & 7; return b.flip ? 7 : 0; }   // v80: eight facings
     // 0.4.12: a unit portrait (front-facing stand frame) painted onto a canvas, used by the battle cards
     S.portrait = function (u, cv) {
         try {
@@ -221,10 +223,22 @@
     };
     S.brot = brot;
     function bbase(b) { const f = factions[b.owner]; if (!f || PRE[f.civ] === undefined) return null; if (PACKS[f.civ]) { S.need(f.civ); if (!loaded[f.civ]) return null; } const k = BMAP[b.type]; if (!k) return null; return { k, pre: PRE[f.civ] }; }
+    // v80: eight facings like a compass rose. 0 front, 1 front-right diagonal, 2 side, 3 back diagonal, 4 back, 5/6/7 the mirrored 3/2/1.
+    const FACE = [['_s', 0], ['', 0], ['_y90', 0], ['_y135', 0], ['_y180', 0], ['_y135', 1], ['_y90', 1], ['', 1]];
+    const FALL = [[0], [1], [2, 0], [3, 1], [4, 0], [5, 7], [6, 0], [7]];     // what to use when a facing has not been drawn for that people yet (index into FACE; 0 mirrored where noted)
+    const FALLM = { 6: 1 };
     function bview(b) {
-        const q = bbase(b); if (!q) return null; const r = brot(b), d = D();
-        if (r < 2) { const ks = (q.pre || '') + q.k + '_s'; if (d[ks]) return { key: ks, mir: r === 1, straight: true }; }
-        const kd = (q.pre || '') + q.k; if (d[kd]) return { key: kd, mir: r === 1 || r === 3, straight: false }; return d[q.k] ? { key: q.k, mir: r === 1 || r === 3, straight: false } : null;
+        const q = bbase(b); if (!q) return null; const r = brot(b), d = D(), pre = q.pre || '';
+        const names = [q.k];
+        if (b.type === 'town_center') { const f = factions[b.owner], a = f ? (f.age | 0) : 1, sx = a <= 1 ? '_a1' : a === 2 ? '_a2' : a >= 4 ? '_a4' : ''; if (sx) names.unshift(q.k + sx); }
+        const tryF = (fi, mirOverride) => {
+            const [suf, mir] = FACE[fi];
+            for (const nm of names) { const key = pre + nm + suf; if (d[key]) return { key, mir: mirOverride !== undefined ? !!mirOverride : !!mir, straight: suf !== '' && suf !== '_y135' }; if (suf === '' && d[nm]) return { key: nm, mir: !!mir, straight: false }; }
+            return null;
+        };
+        let v = tryF(r); if (v) return v;
+        for (const fi of FALL[r]) { v = tryF(fi, fi === 0 && r >= 5 ? 1 : (fi === 0 && r === 2 ? 1 : undefined)); if (v) return v; }
+        return null;
     }
     S.bview = bview;
     function bkey(b) { const v = bview(b); return v ? v.key : null; }

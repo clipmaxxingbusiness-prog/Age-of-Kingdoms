@@ -3,7 +3,7 @@
     'use strict';
     try {
         if (typeof drawTerrainLayer !== 'function') return;
-        const _d = drawTerrainLayer;
+        const _d = drawTerrainLayer; if (window.GV78 === undefined) window.GV78 = 'C';
         const H = (a, b, s) => { let x = (a * 374761393 + b * 668265263 + s * 2147483647) | 0; x = (x ^ (x >>> 13)) * 1274126177 | 0; return ((x ^ (x >>> 16)) >>> 0) / 4294967295; };
         const grass = (r, c) => r >= 1 && c >= 1 && r < MAP_ROWS - 1 && c < MAP_COLS - 1 && mapGrid[r][c] === TERRAIN.GRASS && fogGrid[r] && fogGrid[r][c] !== 0;
         const blob = (x, y, rx, ry, rgb, a, ang) => { ctx.save(); ctx.translate(x, y); ctx.rotate(ang || 0); ctx.scale(1, ry / rx); const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx); g.addColorStop(0, 'rgba(' + rgb + ',' + a + ')'); g.addColorStop(1, 'rgba(' + rgb + ',0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, rx, 0, 6.2832); ctx.fill(); ctx.restore(); };

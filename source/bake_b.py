@@ -26,6 +26,8 @@ def bake_building(k):
     t0 = time.time(); set_team_colours(light=['#2c5ca6', '#2d5fa8'], dark=[])
     import bld
     fn, typ, size = B[k]; bld.PAD = True; S = fn(); gx0, gx1, gz0, gz1 = ground_extent(S); bld.PAD = False; S = fn(); x0, x1, y0, y1 = extents(S)       # scale is measured with the old ground pad so sizes do not change
+    if os.environ.get('BAKE_REF') and k.startswith(os.environ['BAKE_REF'] + '_'):      # v80: age variants share the scale of the base building
+        bld.PAD = True; Sr = B[os.environ['BAKE_REF']][0](); gx0, gx1, gz0, gz1 = ground_extent(Sr); bld.PAD = False
     if os.environ.get('BAKE_STRAIGHT'):      # 0.4.10: buildings stand straight on the grid; the footprint is measured at the old diagonal view so the on-screen size stays the same
         gw = (max(abs(gx0), abs(gx1)) + max(abs(gz0), abs(gz1))) * 2 / 2 * (math.cos(0.7) + math.sin(0.7)) / float(os.environ.get('BAKE_SK', '1.0'))
     else: gw = (max(abs(gx0), abs(gx1)) + max(abs(gz0), abs(gz1))) * 2 / 2 * (math.cos(YAW) + math.sin(YAW))     # diamond width of the footprint

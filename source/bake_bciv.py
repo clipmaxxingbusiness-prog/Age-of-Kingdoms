@@ -25,7 +25,7 @@ else: B.pop('stable', None)
 if isnew:
     civ_tc.CP.clear(); civ_tc.CP.update(dict(chinese=dict(tw=2, keep=3), shu=dict(tw=3, keep=4), wei=dict(tw=2, keep=5), wu=dict(tw=3, keep=3), jurchens=dict(tw=1, keep=2), khitans=dict(tw=2, keep=4), koreans=dict(tw=1, keep=3), vietnamese=dict(tw=2, keep=2)).get(cid, {}))
     tc, ca = civ_tc.get(cid)
-    if tc: B['town_center'] = (tc, 'town_center', 116)
+    if tc: B['town_center'] = ((lambda tc=tc: __import__('civ_sig').apply(tc(), cid)) if not os.environ.get('NOSIG') else tc, 'town_center', 116)
     if ca:
         def ca2(ca=ca):
             S = ca()
@@ -37,6 +37,11 @@ if isnew:
 else:
     import bld_f
     if cid == 'franks': B['town_center'] = (bld_f.town_center_f, 'town_center', 116); B['castle'] = (bld_f.castle_f, 'castle', 124)
+if os.environ.get('TCAGES') and 'town_center' in B:
+    import tc_ages, civ_sig
+    _tc = B['town_center']; _base = _tc[0]
+    B['town_center_a1'] = (lambda: tc_ages.a1(), 'town_center', _tc[2]); B['town_center_a2'] = (lambda: tc_ages.a2(), 'town_center', _tc[2])
+    B['town_center_a4'] = (tc_ages.a4(_base), 'town_center', _tc[2])
 bake_b.B.clear(); bake_b.B.update(B)
 if __name__ == '__main__':
     t0 = time.time()
