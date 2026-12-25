@@ -647,12 +647,26 @@
     function lobbyStatus(msg, cls) { const s = $('mp38-status'); if (s) { s.className = 'status ' + (cls || ''); s.textContent = msg; } }
     function hideLobby() { lob.classList.remove('on'); }
     function showLobby(html) { lob.innerHTML = `<div class="box">${html}</div>`; lob.classList.add('on'); }
+    // 0.7.5: two computers in the same house often cannot find each other because Chrome hides local addresses behind ".local" names.
+    // Allowing the microphone once makes Chrome show the real local address. Nothing is recorded: the mic is switched off straight away.
+    async function unmaskLan() {
+        const m = $('mp38-lanmsg'), say = (t, bad) => { if (m) { m.textContent = t; m.style.color = bad ? '#ff9a8a' : '#9fe3a0'; } };
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { say('This browser cannot do that. Try Chrome, or use the Chrome setting described below.', true); return; }
+        say('Your browser will ask to use the microphone. Press ALLOW. Nothing is recorded; the game just needs the permission to see your home network.');
+        let ok = false, last = null;
+        for (const c of [{ audio: true }, { video: true }]) { try { const st = await navigator.mediaDevices.getUserMedia(c); st.getTracks().forEach(t => t.stop()); ok = true; break; } catch (e) { last = e; } }
+        if (ok) { try { localStorage.setItem('aok75_lan', '1'); } catch (e) { } say('Done! Now BOTH of you press HOST / JOIN as usual. (Both of you need to press this button once.)'); }
+        else say('That did not work (' + ((last && last.name) || 'blocked') + '). Backup plan: in Chrome open  chrome://flags  search "Anonymize local IPs", set it to DISABLED, restart Chrome. Do it on BOTH computers.', true);
+    }
     function lobbyHome() {
         MP.closed = false;
         showLobby(`<h2>⚔ MULTIPLAYER</h2><div class="sub">Play a 1v1 battle against a friend over the internet. No account needed.</div>
 <div class="row" style="justify-content:center;gap:16px"><button id="mp38-host">🏰 HOST A GAME</button><button id="mp38-join">🔗 JOIN A GAME</button></div>
 <div class="note" style="text-align:center;margin-top:12px">The host's computer runs the battle, so the host should use a computer. The host gets a short ROOM CODE and tells it to the friend. Both players need the same game version (<b>v${GAME_VER}</b>).</div>
+<div class="row" style="justify-content:center;margin-top:12px"><button id="mp38-lan">🏠 PLAYING IN THE SAME HOUSE / SAME WI-FI? PRESS THIS FIRST</button></div>
+<div class="status" id="mp38-lanmsg" style="font-size:13px"></div>
 <div class="row" style="justify-content:center;margin-top:10px"><button class="ghost" id="mp38-test">📡 TEST MY CONNECTION</button><button class="ghost" id="mp38-back">BACK</button></div>`);
+        $('mp38-lan').onclick = unmaskLan;
         $('mp38-host').onclick = lobbyHost; $('mp38-join').onclick = lobbyJoin; $('mp38-back').onclick = hideLobby; $('mp38-test').onclick = lobbyTest;
     }
     async function lobbyTest() {
@@ -783,6 +797,7 @@
         if (MP.cfg) lobbyCfg(MP.cfg);
     }
     function lobbyCfg(m) { const a = $('mp38-hc'), b = $('mp38-hm'); if (a) a.textContent = (CIV_DEFS[m.hostCiv] ? CIV_DEFS[m.hostCiv].name : m.hostCiv); if (b) { const T = window.MAP29 && window.MAP29.TYPES[m.mapType]; b.textContent = (T ? T.label : (m.mapType === 'random' ? 'Random map' : m.mapType)) + ' · ' + m.mapSize; } }
+    try { if (localStorage.getItem('aok75_lan') && navigator.mediaDevices) navigator.mediaDevices.getUserMedia({ audio: true }).then(st => st.getTracks().forEach(t => t.stop())).catch(() => { }); } catch (e) { }
     MP.open = lobbyHome; MP._send = send; MP._hostGo = hostGo2; MP._G = () => G;
 
     // ------------------------------------------------------------------ the title-screen button
