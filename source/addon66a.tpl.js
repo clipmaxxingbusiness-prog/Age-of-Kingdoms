@@ -376,6 +376,16 @@
         const UPG = [null, { food: 500, gold: 300 }, { food: 800, gold: 500, wood: 400 }, { food: 1200, gold: 800, wood: 600 }];
         try { Object.assign(BUILDING_DEFS.mining_camp, { name: 'Mine', icon: '⛏️', cost: { wood: 100, gold: 100 } }); } catch (e) { }
         const isMine = b => b.type === 'mining_camp' && b.built;
+        // v78: a Mine is built ON the ore patch, so ore (gold / iron / coal) must not count as "something in the way" for it (trees, berries and rock still do)
+        try {
+            const _ivm = isValidBuildLocation;
+            isValidBuildLocation = function (wx, wy, size) {
+                if (typeof buildPlacementType === 'undefined' || buildPlacementType !== 'mining_camp' || size !== BUILDING_DEFS.mining_camp.size) return _ivm(wx, wy, size);
+                const hid = [];
+                try { resourcesList.forEach(r => { if (ORES.indexOf(r.type) >= 0 && r.amount > 0 && Math.abs(r.x - wx) < size + 80 && Math.abs(r.y - wy) < size + 80) { hid.push([r, r.amount]); r.amount = 0; } }); } catch (e) { }
+                try { return _ivm(wx, wy, size); } finally { hid.forEach(h => { h[0].amount = h[1]; }); }
+            };
+        } catch (e) { }
         const capOf = b => CAPS[Math.min(3, (b.lvl66 || 1) - 1)];
         const nodeOf = id => resourcesList.find(r => r.id === id);
         const MINED = new Set();

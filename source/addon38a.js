@@ -63,10 +63,10 @@
         link.buffered = () => dc.bufferedAmount;
         return link;
     }
-    const GAME_VER = '0.4.6';
+    const GAME_VER = '0.4.7'; const BUILD77 = '0.7.7';
     // v49: several STUN servers (they also reveal strict routers), a public relay (TURN) as a last resort, and the player's own relay if they saved one
     const STUN49 = ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478', 'stun:global.stun.twilio.com:3478'];
-    const TURN49 = [{ urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443?transport=tcp', 'turns:openrelay.metered.ca:443?transport=tcp'], username: 'openrelayproject', credential: 'openrelayproject' }];
+    const TURN49 = [];
     function customTurn() {   // one relay per line:  turn:host:3478  username  password
         const out = []; try { String(localStorage.getItem('aok49_turn') || '').split('\n').forEach(l => { const p = l.trim().split(/\s+/); if (p.length >= 3 && /^turns?:/i.test(p[0])) out.push({ urls: [p[0]], username: p[1], credential: p.slice(2).join(' ') }); }); } catch (e) { }
         return out;
@@ -112,22 +112,39 @@
     // ------------------------------------------------------------------ v49: ROOM CODES (a short code instead of two long ones) + connection test
     // The free public PeerJS matchmaking server only passes the little "hello, here is how to reach me" notes between the two browsers;
     // the game itself still flows straight between the players. If that server is unreachable, the long codes below still work.
-    const SIG_HOST = '0.peerjs.com';
+    // v77: the old free PeerJS room server stopped passing messages between players (tested live), so rooms now run over a free public MQTT message server (EMQX).
+    // Same job as before: it only carries the little "hello, here is how to reach me" notes (and the slow relay if the direct link is blocked).
+    const MQ_URL = 'wss://broker.emqx.io:8084/mqtt';
+    const mqStr = s => { const b = new TextEncoder().encode(s); return [b.length >> 8, b.length & 255, ...b]; };
+    const mqLen = n => { const o = []; do { let d = n % 128; n = Math.floor(n / 128); if (n > 0) d |= 128; o.push(d); } while (n > 0); return o; };
+    const mqPkt = (first, body) => { const o = new Uint8Array(1 + mqLen(body.length).length + body.length); o[0] = first; const l = mqLen(body.length); o.set(l, 1); o.set(body, 1 + l.length); return o; };
     class Sig {
-        constructor(id) { this.id = id; this.tok = rid(12); this.ws = null; this.closed = false; this.onmsg = null; this.tries = 0; this.hb = null; }
+        constructor(id) { this.id = id; this.closed = false; this.onmsg = null; this.tries = 0; this.hb = null; this.ws = null; this.buf = new Uint8Array(0); this.acked = false; }
         open() {
             return new Promise((res, rej) => {
                 let first = true; const fail = e => { if (first) { first = false; rej(e); } };
                 const go = () => {
-                    let ws; try { ws = new WebSocket('wss://' + (window.SIGHOST49 || SIG_HOST) + '/peerjs?key=peerjs&id=' + encodeURIComponent(this.id) + '&token=' + this.tok); } catch (e) { fail(e); return; }
-                    this.ws = ws;
-                    ws.onopen = () => { clearInterval(this.hb); this.hb = setInterval(() => this.send({ type: 'HEARTBEAT' }), 4000); };
+                    let ws; try { ws = new WebSocket(window.MQURL77 || MQ_URL, 'mqtt'); } catch (e) { fail(e); return; }
+                    ws.binaryType = 'arraybuffer'; this.ws = ws; this.buf = new Uint8Array(0);
+                    ws.onopen = () => {
+                        const cid = mqStr('aok' + rid(10)), body = new Uint8Array([0, 4, 77, 81, 84, 84, 4, 2, 0, 30, ...cid]);
+                        ws.send(mqPkt(0x10, body));
+                    };
                     ws.onmessage = ev => {
-                        let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
-                        if (m.type === 'OPEN') { if (first) { first = false; res(); } return; }
-                        if (m.type === 'ID-TAKEN') { fail(new Error('idtaken')); return; }
-                        if (m.type === 'INVALID-KEY' || m.type === 'ERROR') { fail(new Error('server ' + m.type)); return; }
-                        if (this.onmsg) this.onmsg(m);
+                        const add = new Uint8Array(ev.data), nb = new Uint8Array(this.buf.length + add.length); nb.set(this.buf); nb.set(add, this.buf.length); this.buf = nb;
+                        for (;;) {
+                            const b = this.buf; if (b.length < 2) break;
+                            let mul = 1, len = 0, i = 1, d; do { if (i >= b.length) return; d = b[i++]; len += (d & 127) * mul; mul *= 128; } while (d & 128);
+                            if (b.length < i + len) break;
+                            const type = b[0] >> 4, body = b.slice(i, i + len); this.buf = b.slice(i + len);
+                            if (type === 2) { if (body[1] !== 0) { fail(new Error('refused')); return; } const t = mqStr('aokrm77/' + this.id); ws.send(mqPkt(0x82, new Uint8Array([0, 1, ...t, 0]))); }
+                            else if (type === 9) { this.acked = true; clearInterval(this.hb); this.hb = setInterval(() => { try { if (ws.readyState === 1) ws.send(new Uint8Array([0xC0, 0])); } catch (e) { } }, 20000); if (first) { first = false; res(); } }
+                            else if (type === 3) {
+                                const tl = (body[0] << 8) | body[1]; let p = 2 + tl; if ((b[0] >> 1) & 3) p += 2;
+                                let m; try { m = JSON.parse(new TextDecoder().decode(body.slice(p))); } catch (e) { continue; }
+                                if (this.onmsg) this.onmsg(m);
+                            }
+                        }
                     };
                     ws.onerror = () => { };
                     ws.onclose = () => { clearInterval(this.hb); if (this.closed) return; if (first) { fail(new Error('closed')); return; } if (++this.tries < 40) setTimeout(go, 1500); };
@@ -135,27 +152,43 @@
                 go(); setTimeout(() => fail(new Error('timeout')), 9000);
             });
         }
-        send(o) { try { if (this.ws && this.ws.readyState === 1) this.ws.send(JSON.stringify(o)); } catch (e) { } }
-        close() { this.closed = true; clearInterval(this.hb); try { this.ws.close(); } catch (e) { } }
+        // the free server drops anything faster than ~10 messages a second, so notes wait in line and go out one per 110 ms
+        send(o) { if (!o.dst) return; (this.q || (this.q = [])).push(o); if (!this.pump) this.pump = setInterval(() => { const x = this.q.shift(); if (!x) return; this.raw(x); }, 110); }
+        qlen() { return (this.q || []).reduce((a, x) => a + JSON.stringify(x).length, 0); }
+        raw(o) {
+            try {
+                if (!this.ws || this.ws.readyState !== 1 || !this.acked) return;
+                const m = Object.assign({}, o, { src: this.id }), t = mqStr('aokrm77/' + o.dst), pl = new TextEncoder().encode(JSON.stringify(m));
+                const body = new Uint8Array(t.length + pl.length); body.set(t); body.set(pl, t.length); this.ws.send(mqPkt(0x30, body));
+            } catch (e) { }
+        }
+        close() { this.closed = true; clearInterval(this.hb); clearInterval(this.pump); try { this.ws.close(); } catch (e) { } }
     }
     MP._pcs = [];
     function closeAllPcs(keep) { MP._pcs.forEach(p => { if (p !== keep) { try { p.close(); } catch (e) { } } }); MP._pcs = keep ? [keep] : []; }
     // v76: LAST-RESORT RELAY. If the direct link is blocked (strict router, Wi-Fi that isolates devices), the game notes ride through the same free matchmaking
     // server instead. It is slower, but it always works when the room code worked.
     function relayLink(sig, peer) {
-        const link = { send: null, onmessage: null, onclose: null, open: true, relay: true, close: () => { link.open = false; try { sig.close(); } catch (e) { } link.onclose && link.onclose(); } };
-        let cid = 0; const parts = {}; const CH = 30000;
+        const link = { send: null, onmessage: null, onclose: null, open: true, relay: true, close: () => { link.open = false; clearInterval(tick); try { sig.close(); } catch (e) { } link.onclose && link.onclose(); } };
+        let cid = 0, queued = 0; const parts = {}, q = [], CH = 30000;
         link.send = str => {
             if (!link.open || !sig.ws || sig.ws.readyState !== 1) return false;
             const id = ++cid, n = Math.max(1, Math.ceil(str.length / CH));
-            for (let i = 0; i < n; i++) sig.send({ type: 'CANDIDATE', dst: peer, payload: { rly: { id, i, n, d: str.slice(i * CH, (i + 1) * CH) } } });
+            for (let i = 0; i < n; i++) { const d = str.slice(i * CH, (i + 1) * CH); q.push({ id, i, n, d }); queued += d.length; }
             return true;
         };
-        link.buffered = () => (sig.ws ? sig.ws.bufferedAmount : 0);
+        link.buffered = () => queued;
+        const tick = setInterval(() => {   // one batch about every 130 ms
+            if (!q.length) return; const batch = []; let sz = 0;
+            while (q.length && sz < 60000) { const p = q.shift(); batch.push(p); sz += p.d.length; queued -= p.d.length; }
+            sig.send({ type: 'CANDIDATE', dst: peer, payload: { rly: batch } });
+        }, 130);
         link.feed = m => {
-            const r = m && m.payload && m.payload.rly; if (!r || typeof r !== 'object') return false;
-            const p = parts[r.id] || (parts[r.id] = { n: r.n, got: 0, s: [] }); if (p.s[r.i] === undefined) { p.s[r.i] = r.d; p.got++; }
-            if (p.got === p.n) { delete parts[r.id]; link.onmessage && link.onmessage(p.s.join('')); }
+            const rr = m && m.payload && m.payload.rly; if (!rr || typeof rr !== 'object') return false;
+            (Array.isArray(rr) ? rr : [rr]).forEach(r => {
+                const p = parts[r.id] || (parts[r.id] = { n: r.n, got: 0, s: [] }); if (p.s[r.i] === undefined) { p.s[r.i] = r.d; p.got++; }
+                if (p.got === p.n) { delete parts[r.id]; link.onmessage && link.onmessage(p.s.join('')); }
+            });
             return true;
         };
         sig.onmsg = m => { link.feed(m); };
@@ -171,15 +204,17 @@
                     const src = m.src, pl = m.payload || {};
                     if (pl.gv !== GAME_VER) { sig.send({ type: 'ANSWER', dst: src, payload: { err: 'ver', gv: GAME_VER } }); say('Your friend has game version ' + pl.gv + ' but you have ' + GAME_VER + '. You both need the same version.', 'err'); return; }
                     if (done) return;
+                    if (pcs[src] && pcs[src].offer === pl.sdp.sdp && pcs[src].ans) { sig.send({ type: 'ANSWER', dst: src, payload: { sdp: pcs[src].ans } }); return; }
                     if (pcs[src]) { try { pcs[src].pc.close(); } catch (e) { } }
-                    const pc = new RTCPeerConnection(iceCfg()), q = []; pcs[src] = { pc, q }; MP._pcs.push(pc); MP._pc = pc;
+                    const pc = new RTCPeerConnection(iceCfg()), q = []; pcs[src] = { pc, q, offer: pl.sdp.sdp, ans: null }; MP._pcs.push(pc); MP._pc = pc;
                     pc.onicecandidate = e => { if (e.candidate) sig.send({ type: 'CANDIDATE', dst: src, payload: { candidate: e.candidate.toJSON() } }); };
                     pc.ondatachannel = ev => { const dc = ev.channel, go = () => { if (done) return; done = true; sig.close(); closeAllPcs(pc); ok(wrapLink(dc, pc)); }; if (dc.readyState === 'open') go(); else dc.onopen = go; };
                     pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed' && !done) say(failMsg(pc), 'err'); };
                     await pc.setRemoteDescription(pl.sdp);
                     for (const c of q.splice(0)) await pc.addIceCandidate(c).catch(() => { });
                     await pc.setLocalDescription(await pc.createAnswer());
-                    sig.send({ type: 'ANSWER', dst: src, payload: { sdp: pc.localDescription.toJSON ? pc.localDescription.toJSON() : { type: pc.localDescription.type, sdp: pc.localDescription.sdp } } });
+                    pcs[src].ans = pc.localDescription.toJSON ? pc.localDescription.toJSON() : { type: pc.localDescription.type, sdp: pc.localDescription.sdp };
+                    sig.send({ type: 'ANSWER', dst: src, payload: { sdp: pcs[src].ans } });
                     say('Your friend knocked — connecting…');
                 } else if (m.type === 'CANDIDATE' && m.payload && m.payload.rly === 'hi') {
                     if (relayOn) { sig.send({ type: 'CANDIDATE', dst: m.src, payload: { rly: 'ok' } }); return; }
@@ -204,7 +239,7 @@
         const end = (fn, v) => { if (finished) return; finished = true; try { sig.close(); } catch (e) { } fn(v); };
         const tryRelay = () => {
             if (finished || relayTried) return; relayTried = true; lastSay('Direct link blocked — switching to the relay (a bit slower)…'); let n = 0;
-            const iv = setInterval(() => { if (finished) { clearInterval(iv); return; } if (++n > 12) { clearInterval(iv); end(no, new Error(failMsg(pc))); return; } sig.send({ type: 'CANDIDATE', dst: hostId, payload: { rly: 'hi' } }); }, 1500);
+            const iv = setInterval(() => { if (finished) { clearInterval(iv); return; } if (++n > 12) { clearInterval(iv); end(no, new Error('The relay got no reply from your host (you have version ' + BUILD77 + '). Your friend must ALSO hard-reload the page (Ctrl+Shift+R) so they have ' + BUILD77 + ', then make a NEW room code.')); return; } sig.send({ type: 'CANDIDATE', dst: hostId, payload: { rly: 'hi' } }); }, 1500);
         };
         const lastSay = t => { try { say(t); } catch (e) { } };
         dc.onopen = () => { if (relayOn) return; closeAllPcs(pc); end(ok, wrapLink(dc, pc)); };
@@ -218,6 +253,7 @@
                 if (m.type === 'ANSWER') {
                     const pl = m.payload || {};
                     if (pl.err === 'ver') { end(no, new Error('Your host has game version ' + pl.gv + ' but you have ' + GAME_VER + '. You both need the same version.')); return; }
+                    if (pc.remoteDescription) return;
                     await pc.setRemoteDescription(pl.sdp);
                     for (const c of q.splice(0)) await pc.addIceCandidate(c).catch(() => { });
                     say('Found the host — connecting…');
@@ -236,7 +272,9 @@
                 await pc.setLocalDescription(await pc.createOffer());
                 sig.send({ type: 'OFFER', dst: hostId, payload: { sdp: { type: pc.localDescription.type, sdp: pc.localDescription.sdp }, gv: GAME_VER } });
                 sent = true; pend.splice(0).forEach(c => sig.send(c));
-                setTimeout(() => { if (!finished) tryRelay(); }, 15000);
+                const offerMsg = { type: 'OFFER', dst: hostId, payload: { sdp: { type: pc.localDescription.type, sdp: pc.localDescription.sdp }, gv: GAME_VER } };
+                let rs = 0; const riv = setInterval(() => { if (finished || pc.remoteDescription || ++rs > 4) { clearInterval(riv); return; } sig.send(offerMsg); }, 3500);
+                setTimeout(() => { if (!finished) tryRelay(); }, 6000);
             } catch (e) { end(no, e); }
         })();
         return { opened, close: () => { if (relayOn) return; finished = true; sig.close(); } };
