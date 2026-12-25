@@ -226,6 +226,7 @@
     MP._testNet = testNet;
 
     // ------------------------------------------------------------------ messages
+    MP.send = obj => send(obj);
     function send(obj) { if (!MP.link) return false; const s = JSON.stringify(obj); MP.stats.bytes += s.length; return MP.link.send(s); }
     function attach(link, role) {
         MP.link = link; MP.role = role;
@@ -586,6 +587,7 @@
     function onMsg(m) {
         switch (m.t) {
             case 'ping': send({ t: 'pong', at: m.at }); break;
+            case 'chat': if (window.CHAT68) window.CHAT68.recv(m); break;
             case 'pong': MP.stats.rtt = Math.round(now() - m.at); updateHud(); break;
             case 'hello': MP.peer = m; lobbyPeer(m); break;
             case 'cfg': MP.cfg = m; lobbyCfg(m); break;

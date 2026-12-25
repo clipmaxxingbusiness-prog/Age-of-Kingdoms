@@ -207,7 +207,7 @@
             for (const id in factions) {
                 const f = factions[id]; if (!f || f.eliminated) continue; const s = st(f);
                 // arrivals
-                for (let i = s.q.length - 1; i >= 0; i--) if (s.q[i].t <= gameTime) { const c = L.CARDS[s.q[i].id]; s.q.splice(i, 1); if (c) deliver(f, c); }
+                for (let i = s.q.length - 1; i >= 0; i--) if (s.q[i].t <= gameTime) { const c = L.CARDS[s.q[i].id]; s.q.splice(i, 1); if (c) L.deliver(f, c); }
                 // rank
                 const xp = xpOf(f); s.xp = Math.floor(xp);
                 const r = rankOf(xp);

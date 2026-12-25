@@ -464,7 +464,7 @@ kbd{background:#1a1109!important;border:1px solid var(--bz)!important;border-rad
                 Gather resources, forge steel, claim sacred relics, and conquer rival kingdoms.
             </p>
             <p class="mt-auto pt-6 font-ui text-[10px] text-amber-300/50 tracking-widest uppercase">
-                Private School Project • Beta 0.7.3
+                Private School Project • Beta 0.7.4
             </p>
         </div>
 
@@ -11693,7 +11693,7 @@ updateUnits = function (dt) {
 </script>
 <script>
 // ======================================================================
-// Beta 0.7.3 — rounder art (smooth blobs, softer pines), AI difficulty levels, fixed-size civ info box
+// Beta 0.7.4 — rounder art (smooth blobs, softer pines), AI difficulty levels, fixed-size civ info box
 // ======================================================================
 // ---- smooth organic outlines: every blob is a closed curve through its points, not a polygon
 blob = function (cx, cy, rad, id, n, jit) {
@@ -11777,7 +11777,7 @@ function fitCivInfo26(info) {
 </script>
 <script>
 // ======================================================================
-// Beta 0.7.3 — INSTANT MUSIC: try to start the moment the page loads; if the browser blocks it, the very first click / key / touch starts it
+// Beta 0.7.4 — INSTANT MUSIC: try to start the moment the page loads; if the browser blocks it, the very first click / key / touch starts it
 // ======================================================================
 (function () {
     const SE = SoundEngine; let started = false, armed = false, banner = null;
@@ -15619,7 +15619,7 @@ const swordOne = r => `<g transform="rotate(${r} 18 18)"><path d="M18 3.6 L20.4 
     <div class="b" data-go="civs">${SV.shield}<span>Civilizations<small>All ${emblemCivs.length} peoples, units and wonders</small></span></div>
     <div class="b" data-go="set">${SV.gear}<span>Settings<small>Sound, graphics, comforts</small></span></div>
   </div>
-  <div class="foot"><span>Beta 0.7.3</span><span>A student project</span></div>
+  <div class="foot"><span>Beta 0.7.4</span><span>A student project</span></div>
 </div>
 <div class="tip"><b>Did you know?</b><span></span></div>
 <div class="strip"></div>`;
@@ -21027,6 +21027,7 @@ ${cloth ? '' : pole}
     MP._testNet = testNet;
 
     // ------------------------------------------------------------------ messages
+    MP.send = obj => send(obj);
     function send(obj) { if (!MP.link) return false; const s = JSON.stringify(obj); MP.stats.bytes += s.length; return MP.link.send(s); }
     function attach(link, role) {
         MP.link = link; MP.role = role;
@@ -21387,6 +21388,7 @@ ${cloth ? '' : pole}
     function onMsg(m) {
         switch (m.t) {
             case 'ping': send({ t: 'pong', at: m.at }); break;
+            case 'chat': if (window.CHAT68) window.CHAT68.recv(m); break;
             case 'pong': MP.stats.rtt = Math.round(now() - m.at); updateHud(); break;
             case 'hello': MP.peer = m; lobbyPeer(m); break;
             case 'cfg': MP.cfg = m; lobbyCfg(m); break;
@@ -25345,7 +25347,7 @@ footer.medieval-panel>div:nth-child(3){display:flex!important}
 
     const map = document.createElement('div'); map.className = 'map51'; const cv = document.createElement('canvas'); map.appendChild(cv); root.insertBefore(map, root.firstChild);
     const logo = root.querySelector('.logo'); const logo51 = document.createElement('div'); logo51.className = 'logo51';
-    logo51.innerHTML = '<div class="age">EMPIRES AT WAR:</div><div class="king">Medieval</div><div class="sub"><i></i><span>BETA 0.7.3</span><i></i></div>'; root.appendChild(logo51); if (logo) logo.style.display = 'none';
+    logo51.innerHTML = '<div class="age">EMPIRES AT WAR:</div><div class="king">Medieval</div><div class="sub"><i></i><span>BETA 0.7.4</span><i></i></div>'; root.appendChild(logo51); if (logo) logo.style.display = 'none';
     const tag = root.querySelector('.tag'); if (tag) tag.remove();
 
     // gold gradient-map filter (turns any coloured crest into relief gold)
@@ -25776,7 +25778,7 @@ footer.medieval-panel>div:nth-child(3){display:flex!important}
             for (const id in factions) {
                 const f = factions[id]; if (!f || f.eliminated) continue; const s = st(f);
                 // arrivals
-                for (let i = s.q.length - 1; i >= 0; i--) if (s.q[i].t <= gameTime) { const c = L.CARDS[s.q[i].id]; s.q.splice(i, 1); if (c) deliver(f, c); }
+                for (let i = s.q.length - 1; i >= 0; i--) if (s.q[i].t <= gameTime) { const c = L.CARDS[s.q[i].id]; s.q.splice(i, 1); if (c) L.deliver(f, c); }
                 // rank
                 const xp = xpOf(f); s.xp = Math.floor(xp);
                 const r = rankOf(xp);
@@ -30533,13 +30535,13 @@ window.SPR56_CP={"armenians":1,"athenians":1,"aztecs":1,"bengalis":1,"berbers":1
     })();
     document.title = 'Empires at War: Victorian';
     setInterval(() => { try { document.querySelectorAll('h1,h2,div,span').forEach(e => { if (e.children.length === 0 && /^\s*MEDIEVAL\s*$/.test(e.textContent)) e.textContent = 'VICTORIAN'; }); } catch (e) { } }, 1500);
-    console.log('[0.7.3] Victorian mode on: ' + CARR.length + ' peoples, no stone');
+    console.log('[0.7.4] Victorian mode on: ' + CARR.length + ' peoples, no stone');
 })();
 
 </script>
 <script>
 // ======================================================================
-// 0.7.3 — ACCOUNTS (always on) and HOME CITY CARDS + DECK BUILDER (Victorian mode)
+// 0.7.4 — ACCOUNTS (always on) and HOME CITY CARDS + DECK BUILDER (Victorian mode)
 //   Accounts: a name like "Doge"; its campaign, settings, preferences and decks are kept apart from other accounts (in this browser).
 //   Home City: the Royal Levy becomes the AoE III Home City. Each people has its own pool of shipment cards; you build a deck of 25.
 // ======================================================================
@@ -30666,6 +30668,7 @@ window.SPR56_CP={"armenians":1,"athenians":1,"aztecs":1,"bengalis":1,"berbers":1
         if (/rifle|musket|infantry|archer|bow|skirm|warrior|spear|pike|swords|axe|club|jaeger|jager|samurai|ashigaru|sepoy|janissary|fusilier|guard|shot|slinger|runner|knight/.test(n)) return /archer|bow|skirm|rifle|shot|sling|runner/.test(n) ? 'archer' : 'militia';
         return null;
     }
+    const WAG = nm => { const t = nm.toLowerCase(); if (/trek/.test(t)) return null; if (/fort/.test(t)) return 'castle'; if (/outpost|blockhouse/.test(t)) return 'outpost'; if (/covered|town/.test(t)) return 'town_center'; if (/church|monast|missionary/.test(t)) return 'monastery'; if (/market|rickshaw|bank/.test(t)) return 'market'; if (/trading|post/.test(t)) return 'trade_post'; if (/prospector|mine|mining/.test(t)) return 'mining_camp'; if (/factory|arsenal|armory/.test(t)) return 'blacksmith'; if (/military|war wagon/.test(t)) return 'barracks'; if (/mill/.test(t)) return 'mill'; if (/homestead|hacienda|estate|plantation|farm|ranch/.test(t)) return 'farm'; return null; };
     const GATH = [[/hunted|hunt/i, 'gatherHunt'], [/fish|whale/i, 'gatherFish'], [/field|farm|estate|paddy|hacienda|livestock/i, 'gatherFarm'], [/wood|tree/i, 'gatherWood'], [/gold|mine|coin|mining/i, 'gatherGold'], [/berry|forage|food/i, 'gatherForage']];
     function whoOf(T) {
         const t0 = T.replace(/^(de|yp|xp)(?=[A-Z])/, ''), t = t0.toLowerCase(); const u = unitOf(t0.replace(/([a-z])([A-Z])/g, '$1 $2'));
@@ -30697,6 +30700,7 @@ window.SPR56_CP={"armenians":1,"athenians":1,"aztecs":1,"bengalis":1,"berbers":1
                 if (OWNB[nm] && OWNB[nm] !== civ && !name.toLowerCase().includes(nm.toLowerCase())) return;
                 if (/Crates? of|Cords? of|Chests? of|Sacks? of|Hoard/i.test(nm)) { const rk = /Food/i.test(nm) ? 'food' : /Wood/i.test(nm) ? 'wood' : 'gold'; if (c._resDone) return; c._resDone = 1; const per = mres ? num(mres[1]) : (/Huge/.test(nm) ? 500 : 300) * n; c.res[rk] = (c.res[rk] || 0) + per; return; }
                 if (/Treasure Chest/i.test(nm)) { return; }
+                if (/wagon|rickshaw/i.test(nm)) { const bt = WAG(nm); if (bt) { c.wagons = c.wagons || []; const ex = c.wagons.find(w => w[0] === bt); if (ex) ex[1] += n; else c.wagons.push([bt, n]); } return; }
                 const id = unitOf(nm); if (id && !UNIT_DEFS[id]) return;
                 if (id && UNIT_DEFS[id] && UNIT_DEFS[id].naval) { c.navy = (c.navy || []); c.navy.push([id, n]); return; }
                 if (id) { const ex = c.ship.find(s => s[0] === id); if (ex) ex[1] += n; else c.ship.push([id, n]); }
@@ -30717,9 +30721,9 @@ window.SPR56_CP={"armenians":1,"athenians":1,"aztecs":1,"bengalis":1,"berbers":1
         });
         // de-duplicate the same stat on the same target
         const seen = {}; c.up = c.up.filter(u => { const k = u.stat + '|' + u.who + '|' + (u.mult || u.add); if (seen[k]) return false; return seen[k] = 1; });
-        const real = c.ship.length || c.navy || Object.keys(c.res).length || c.up.length; c.info = !real;
+        const real = c.ship.length || c.wagons || c.navy || Object.keys(c.res).length || c.up.length; c.info = !real;
         if (c.ship.length) c.n = c.ship.reduce((a, s) => a + s[1], 0); if (!c.ship.length) delete c.ship; if (!Object.keys(c.res).length) delete c.res; if (!c.up.length) delete c.up;
-        c.ico = c.ship ? (UNIT_DEFS[c.ship[0][0]].isSiege ? 'cannon' : UNIT_DEFS[c.ship[0][0]].isCavalry ? 'horse' : c.ship[0][0] === 'villager' ? 'villager' : 'gun') : c.res ? (c.res.food ? 'wheat' : c.res.wood ? 'log' : 'coins') : c.up ? (/hp|hit/.test(c.up[0].stat) ? 'shield' : c.up[0].stat === 'atk' ? 'sword' : /gather/.test(c.up[0].stat) ? 'pick' : /train/.test(c.up[0].stat) ? 'hammer' : 'banner') : c.navy ? 'tower' : 'crown';
+        c.ico = c.wagons && !c.ship ? 'hammer' : c.ship ? (UNIT_DEFS[c.ship[0][0]].isSiege ? 'cannon' : UNIT_DEFS[c.ship[0][0]].isCavalry ? 'horse' : c.ship[0][0] === 'villager' ? 'villager' : 'gun') : c.res ? (c.res.food ? 'wheat' : c.res.wood ? 'log' : 'coins') : c.up ? (/hp|hit/.test(c.up[0].stat) ? 'shield' : c.up[0].stat === 'atk' ? 'sword' : /gather/.test(c.up[0].stat) ? 'pick' : /train/.test(c.up[0].stat) ? 'hammer' : 'banner') : c.navy ? 'tower' : 'crown';
         eff.forEach(e => { const t = e.match(/^(Food|Wood|Coin|Gold) trickle \+(\d+(?:\.\d+)?) per second/i); if (t) { (c.trickle = c.trickle || {})[RESW[t[1].toLowerCase()]] = num(t[2]); } });
         if (c.trickle) c.info = false;
         c.text = eff.filter(e => !/Spanish Treasure Chest|^\+330 Coin|^Gives:/.test(e) || civ === 'spanish').slice(0, 6).join('; ').slice(0, 330) + (c.info ? '  (shows in your deck; no effect in this version)' : '');
@@ -30779,6 +30783,27 @@ window.SPR56_CP={"armenians":1,"athenians":1,"aztecs":1,"bengalis":1,"berbers":1
             });
         } catch (e) { }
     }, 400);
+    // wagon cards: the buildings arrive ready-made next to your Town Center
+    const _dv = L.deliver;
+    L.deliver = function (f, c) {
+        _dv.apply(this, arguments);
+        if (!c.wagons) return;
+        try {
+            const h = buildings.find(b => b.owner === f.id && b.type === 'town_center' && b.built) || buildings.find(b => b.owner === f.id && b.built); if (!h) return; let made = 0, names = [];
+            c.wagons.forEach(([bt, n]) => {
+                const d = BUILDING_DEFS[bt]; if (!d) return; n = Math.min(n, bt === 'town_center' ? 1 : bt === 'castle' ? 2 : 4);
+                for (let i = 0; i < n; i++) {
+                    let spot = null;
+                    for (let r = h.size / 2 + d.size / 2 + 24; r < 700 && !spot; r += 30) for (let k = 0; k < 24 && !spot; k++) { const a = (k / 24) * Math.PI * 2 + r * 0.013 + made * 0.7, x = h.x + Math.cos(a) * r, y = h.y + Math.sin(a) * r; if (isValidBuildLocation(x, y, d.size)) spot = { x, y }; }
+                    if (!spot) { const rf = d.cost || {}; Object.keys(rf).forEach(k => { f.resources[k] = (f.resources[k] || 0) + rf[k]; }); continue; }
+                    const b = createBuilding(bt, f.id, spot.x, spot.y, true); buildings.push(b); made++; if (names.indexOf(d.name) < 0) names.push(d.name);
+                    try { if (window.FX27 && FX27.dust) FX27.dust(b.x, b.y + 6, 12); } catch (e) { }
+                }
+            });
+            try { updatePopCaps(); } catch (e) { }
+            if (f.id === 'player' && made) showToast('The wagons have unpacked: ' + names.join(', ') + ' ready next to your Town Center.', 'emerald');
+        } catch (e) { }
+    };
     // "+N per second" cards
     const _pk0 = L.pick; L.pick = function (f, id) { const r = _pk0.apply(this, arguments); const c = L.CARDS[id]; if (r && c && c.trickle) { f.trk67 = f.trk67 || {}; f.trk67[id] = c.trickle; } return r; };
     setInterval(() => { try { Object.keys(factions).forEach(k => { const f = factions[k]; if (!f || !f.trk67 || f.defeated) return; Object.keys(f.trk67).forEach(id => { const t = f.trk67[id]; Object.keys(t).forEach(rk => { f.resources[rk] = (f.resources[rk] || 0) + t[rk]; }); }); }); } catch (e) { } }, 1000);
@@ -30824,7 +30849,51 @@ window.SPR56_CP={"armenians":1,"athenians":1,"aztecs":1,"bengalis":1,"berbers":1
             const fl = document.getElementById('flag54'); if (fl) { fl.title = 'Home City (H)'; fl.querySelectorAll('*').forEach(e => { if (e.children.length === 0 && /ROYAL LEVY/i.test(e.textContent)) e.textContent = 'HOME CITY'; }); }
         } catch (e) { }
     }, 1000);
-    console.log('[0.7.3] Home City: ' + HCDATA.length + ' cards (AoE III data)');
+    console.log('[0.7.4] Home City: ' + HCDATA.length + ' cards (AoE III data)');
+})();
+
+</script>
+<script>
+// addon68a — multiplayer chat (0.7.4). Press Enter to talk, Enter again to send, Esc to cancel.
+(function () {
+    'use strict';
+    const MP = () => window.MP38;
+    const css = document.createElement('style');
+    css.textContent = '#chat68{position:fixed;left:12px;bottom:236px;width:360px;max-width:44vw;z-index:9500;pointer-events:none;font:14px/1.3 Georgia,serif}' +
+        '#chat68 .ln{background:rgba(12,8,4,.72);color:#f4e6bf;border-left:3px solid #c9a227;padding:3px 8px;margin-top:3px;border-radius:3px;text-shadow:0 1px 2px #000;transition:opacity 1.2s;word-wrap:break-word}' +
+        '#chat68 .ln b{color:#ffd76a}#chat68 .ln.me{border-left-color:#5fbf6a}#chat68 .ln.sys{border-left-color:#888;font-style:italic;opacity:.9}#chat68 .ln.old{opacity:0}' +
+        '#chat68 input{pointer-events:auto;display:none;width:100%;box-sizing:border-box;margin-top:5px;background:rgba(12,8,4,.92);color:#fff;border:1px solid #c9a227;border-radius:4px;padding:6px 8px;font:15px Georgia,serif;outline:none}' +
+        '#chat68.open input{display:block}#chat68.open .ln.old{opacity:.85}#chatbtn68{position:fixed;left:12px;bottom:198px;z-index:9500;display:none;background:rgba(12,8,4,.8);color:#f4e6bf;border:1px solid #8a6d2e;border-radius:5px;padding:4px 10px;font:13px Georgia,serif;cursor:pointer}';
+    document.head.appendChild(css);
+    const box = document.createElement('div'); box.id = 'chat68'; box.innerHTML = '<div id="cl68"></div><input id="ci68" maxlength="200" placeholder="Say something... (Enter to send, Esc to close)" autocomplete="off">';
+    document.body.appendChild(box);
+    const btn = document.createElement('button'); btn.id = 'chatbtn68'; btn.textContent = '💬 Chat (Enter)'; document.body.appendChild(btn);
+    const log = box.querySelector('#cl68'), inp = box.querySelector('#ci68');
+    const myName = () => { try { const a = JSON.parse(localStorage.getItem('eaw_accounts67') || 'null'); if (a && a.cur) return a.cur; } catch (e) { } const m = MP(); return m && m.role === 'host' ? 'Host' : 'Guest'; };
+    const live = () => { const m = MP(); return !!(m && m.live && m.link); };
+    function add(who, text, cls) {
+        const d = document.createElement('div'); d.className = 'ln ' + (cls || ''); if (who) { const b = document.createElement('b'); b.textContent = who + ': '; d.appendChild(b); } d.appendChild(document.createTextNode(text));
+        log.appendChild(d); while (log.children.length > 40) log.removeChild(log.firstChild);
+        setTimeout(() => d.classList.add('old'), 14000);
+    }
+    function open() { if (!live()) return; box.classList.add('open'); inp.value = ''; inp.focus(); }
+    function close() { box.classList.remove('open'); inp.blur(); inp.value = ''; }
+    function sendNow() {
+        const t = inp.value.replace(/\s+/g, ' ').trim().slice(0, 200); close(); if (!t) return;
+        const n = myName(); add(n, t, 'me'); try { MP().send({ t: 'chat', n, s: t }); } catch (e) { }
+    }
+    ['keydown', 'keyup', 'keypress'].forEach(ev => inp.addEventListener(ev, e => { e.stopPropagation(); if (ev === 'keydown') { if (e.key === 'Enter') { sendNow(); e.preventDefault(); } else if (e.key === 'Escape') { close(); e.preventDefault(); } } }));
+    window.addEventListener('keydown', e => {
+        if (e.key !== 'Enter' || e.target === inp || !live()) return; const tg = e.target && e.target.tagName; if (tg === 'INPUT' || tg === 'TEXTAREA' || tg === 'SELECT') return; open(); e.preventDefault();
+    });
+    btn.onclick = () => (box.classList.contains('open') ? close() : open());
+    let was = false;
+    setInterval(() => {
+        const l = live(); btn.style.display = l ? 'block' : 'none'; box.style.display = l ? 'block' : 'none';
+        if (l && !was) { add('', 'Chat is on. Press Enter to talk to your friend.', 'sys'); }
+        if (!l && was) close(); was = l;
+    }, 700);
+    window.CHAT68 = { recv(m) { const n = String(m.n || 'Friend').slice(0, 24), s = String(m.s || '').slice(0, 200); add(n, s, ''); try { SoundEngine.playSFX('ui'); } catch (e) { } }, say: (t) => { inp.value = t; sendNow(); } };
 })();
 
 </script>

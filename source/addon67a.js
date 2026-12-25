@@ -1,5 +1,5 @@
 // ======================================================================
-// 0.7.3 — ACCOUNTS (always on) and HOME CITY CARDS + DECK BUILDER (Victorian mode)
+// 0.7.4 — ACCOUNTS (always on) and HOME CITY CARDS + DECK BUILDER (Victorian mode)
 //   Accounts: a name like "Doge"; its campaign, settings, preferences and decks are kept apart from other accounts (in this browser).
 //   Home City: the Royal Levy becomes the AoE III Home City. Each people has its own pool of shipment cards; you build a deck of 25.
 // ======================================================================
@@ -126,6 +126,7 @@
         if (/rifle|musket|infantry|archer|bow|skirm|warrior|spear|pike|swords|axe|club|jaeger|jager|samurai|ashigaru|sepoy|janissary|fusilier|guard|shot|slinger|runner|knight/.test(n)) return /archer|bow|skirm|rifle|shot|sling|runner/.test(n) ? 'archer' : 'militia';
         return null;
     }
+    const WAG = nm => { const t = nm.toLowerCase(); if (/trek/.test(t)) return null; if (/fort/.test(t)) return 'castle'; if (/outpost|blockhouse/.test(t)) return 'outpost'; if (/covered|town/.test(t)) return 'town_center'; if (/church|monast|missionary/.test(t)) return 'monastery'; if (/market|rickshaw|bank/.test(t)) return 'market'; if (/trading|post/.test(t)) return 'trade_post'; if (/prospector|mine|mining/.test(t)) return 'mining_camp'; if (/factory|arsenal|armory/.test(t)) return 'blacksmith'; if (/military|war wagon/.test(t)) return 'barracks'; if (/mill/.test(t)) return 'mill'; if (/homestead|hacienda|estate|plantation|farm|ranch/.test(t)) return 'farm'; return null; };
     const GATH = [[/hunted|hunt/i, 'gatherHunt'], [/fish|whale/i, 'gatherFish'], [/field|farm|estate|paddy|hacienda|livestock/i, 'gatherFarm'], [/wood|tree/i, 'gatherWood'], [/gold|mine|coin|mining/i, 'gatherGold'], [/berry|forage|food/i, 'gatherForage']];
     function whoOf(T) {
         const t0 = T.replace(/^(de|yp|xp)(?=[A-Z])/, ''), t = t0.toLowerCase(); const u = unitOf(t0.replace(/([a-z])([A-Z])/g, '$1 $2'));
@@ -157,6 +158,7 @@
                 if (OWNB[nm] && OWNB[nm] !== civ && !name.toLowerCase().includes(nm.toLowerCase())) return;
                 if (/Crates? of|Cords? of|Chests? of|Sacks? of|Hoard/i.test(nm)) { const rk = /Food/i.test(nm) ? 'food' : /Wood/i.test(nm) ? 'wood' : 'gold'; if (c._resDone) return; c._resDone = 1; const per = mres ? num(mres[1]) : (/Huge/.test(nm) ? 500 : 300) * n; c.res[rk] = (c.res[rk] || 0) + per; return; }
                 if (/Treasure Chest/i.test(nm)) { return; }
+                if (/wagon|rickshaw/i.test(nm)) { const bt = WAG(nm); if (bt) { c.wagons = c.wagons || []; const ex = c.wagons.find(w => w[0] === bt); if (ex) ex[1] += n; else c.wagons.push([bt, n]); } return; }
                 const id = unitOf(nm); if (id && !UNIT_DEFS[id]) return;
                 if (id && UNIT_DEFS[id] && UNIT_DEFS[id].naval) { c.navy = (c.navy || []); c.navy.push([id, n]); return; }
                 if (id) { const ex = c.ship.find(s => s[0] === id); if (ex) ex[1] += n; else c.ship.push([id, n]); }
@@ -177,9 +179,9 @@
         });
         // de-duplicate the same stat on the same target
         const seen = {}; c.up = c.up.filter(u => { const k = u.stat + '|' + u.who + '|' + (u.mult || u.add); if (seen[k]) return false; return seen[k] = 1; });
-        const real = c.ship.length || c.navy || Object.keys(c.res).length || c.up.length; c.info = !real;
+        const real = c.ship.length || c.wagons || c.navy || Object.keys(c.res).length || c.up.length; c.info = !real;
         if (c.ship.length) c.n = c.ship.reduce((a, s) => a + s[1], 0); if (!c.ship.length) delete c.ship; if (!Object.keys(c.res).length) delete c.res; if (!c.up.length) delete c.up;
-        c.ico = c.ship ? (UNIT_DEFS[c.ship[0][0]].isSiege ? 'cannon' : UNIT_DEFS[c.ship[0][0]].isCavalry ? 'horse' : c.ship[0][0] === 'villager' ? 'villager' : 'gun') : c.res ? (c.res.food ? 'wheat' : c.res.wood ? 'log' : 'coins') : c.up ? (/hp|hit/.test(c.up[0].stat) ? 'shield' : c.up[0].stat === 'atk' ? 'sword' : /gather/.test(c.up[0].stat) ? 'pick' : /train/.test(c.up[0].stat) ? 'hammer' : 'banner') : c.navy ? 'tower' : 'crown';
+        c.ico = c.wagons && !c.ship ? 'hammer' : c.ship ? (UNIT_DEFS[c.ship[0][0]].isSiege ? 'cannon' : UNIT_DEFS[c.ship[0][0]].isCavalry ? 'horse' : c.ship[0][0] === 'villager' ? 'villager' : 'gun') : c.res ? (c.res.food ? 'wheat' : c.res.wood ? 'log' : 'coins') : c.up ? (/hp|hit/.test(c.up[0].stat) ? 'shield' : c.up[0].stat === 'atk' ? 'sword' : /gather/.test(c.up[0].stat) ? 'pick' : /train/.test(c.up[0].stat) ? 'hammer' : 'banner') : c.navy ? 'tower' : 'crown';
         eff.forEach(e => { const t = e.match(/^(Food|Wood|Coin|Gold) trickle \+(\d+(?:\.\d+)?) per second/i); if (t) { (c.trickle = c.trickle || {})[RESW[t[1].toLowerCase()]] = num(t[2]); } });
         if (c.trickle) c.info = false;
         c.text = eff.filter(e => !/Spanish Treasure Chest|^\+330 Coin|^Gives:/.test(e) || civ === 'spanish').slice(0, 6).join('; ').slice(0, 330) + (c.info ? '  (shows in your deck; no effect in this version)' : '');
@@ -239,6 +241,27 @@
             });
         } catch (e) { }
     }, 400);
+    // wagon cards: the buildings arrive ready-made next to your Town Center
+    const _dv = L.deliver;
+    L.deliver = function (f, c) {
+        _dv.apply(this, arguments);
+        if (!c.wagons) return;
+        try {
+            const h = buildings.find(b => b.owner === f.id && b.type === 'town_center' && b.built) || buildings.find(b => b.owner === f.id && b.built); if (!h) return; let made = 0, names = [];
+            c.wagons.forEach(([bt, n]) => {
+                const d = BUILDING_DEFS[bt]; if (!d) return; n = Math.min(n, bt === 'town_center' ? 1 : bt === 'castle' ? 2 : 4);
+                for (let i = 0; i < n; i++) {
+                    let spot = null;
+                    for (let r = h.size / 2 + d.size / 2 + 24; r < 700 && !spot; r += 30) for (let k = 0; k < 24 && !spot; k++) { const a = (k / 24) * Math.PI * 2 + r * 0.013 + made * 0.7, x = h.x + Math.cos(a) * r, y = h.y + Math.sin(a) * r; if (isValidBuildLocation(x, y, d.size)) spot = { x, y }; }
+                    if (!spot) { const rf = d.cost || {}; Object.keys(rf).forEach(k => { f.resources[k] = (f.resources[k] || 0) + rf[k]; }); continue; }
+                    const b = createBuilding(bt, f.id, spot.x, spot.y, true); buildings.push(b); made++; if (names.indexOf(d.name) < 0) names.push(d.name);
+                    try { if (window.FX27 && FX27.dust) FX27.dust(b.x, b.y + 6, 12); } catch (e) { }
+                }
+            });
+            try { updatePopCaps(); } catch (e) { }
+            if (f.id === 'player' && made) showToast('The wagons have unpacked: ' + names.join(', ') + ' ready next to your Town Center.', 'emerald');
+        } catch (e) { }
+    };
     // "+N per second" cards
     const _pk0 = L.pick; L.pick = function (f, id) { const r = _pk0.apply(this, arguments); const c = L.CARDS[id]; if (r && c && c.trickle) { f.trk67 = f.trk67 || {}; f.trk67[id] = c.trickle; } return r; };
     setInterval(() => { try { Object.keys(factions).forEach(k => { const f = factions[k]; if (!f || !f.trk67 || f.defeated) return; Object.keys(f.trk67).forEach(id => { const t = f.trk67[id]; Object.keys(t).forEach(rk => { f.resources[rk] = (f.resources[rk] || 0) + t[rk]; }); }); }); } catch (e) { } }, 1000);
@@ -284,5 +307,5 @@
             const fl = document.getElementById('flag54'); if (fl) { fl.title = 'Home City (H)'; fl.querySelectorAll('*').forEach(e => { if (e.children.length === 0 && /ROYAL LEVY/i.test(e.textContent)) e.textContent = 'HOME CITY'; }); }
         } catch (e) { }
     }, 1000);
-    console.log('[0.7.3] Home City: ' + HCDATA.length + ' cards (AoE III data)');
+    console.log('[0.7.4] Home City: ' + HCDATA.length + ' cards (AoE III data)');
 })();
