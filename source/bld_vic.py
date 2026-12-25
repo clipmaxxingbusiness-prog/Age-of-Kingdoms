@@ -277,9 +277,123 @@ def tavern():
     tube(S, [-1.9, 2.0, 1.5], [-1.9, 2.0, 2.2], 0.025, 0.025, BLACK, 0.5, 5); cube(S, [-1.9, 1.7, 2.2], (0.04, 0.5, 0.6), hexc('#d6b04a')); ball(S, [-1.88, 1.7, 2.2], 0.12, BLUE, 0.1)
     barrel(S, 1.8, 0, 2.2); barrel(S, 2.2, 0, 1.8, 0.9); crate(S, -2.4, 0, 1.8, 0.4)
     return S
+# ------------------------------------------------------------------ 0.6.1: farm, mill, camps, dock, wonder
+GREENC = hexc('#5f8a3a'); GOLDC = hexc('#d9bb4a'); IRONC = hexc('#4a4f56'); STEAM = hexc('#d8d6d2')
+def plantation():
+    S = Scene(); bx(S, -1.9, -0.05, -1.9, 3.8, 0.1, 3.8, hexc('#5b4630'))
+    for i in range(8):
+        z = -1.7 + i * 0.4
+        cube(S, [0, 0.16, z], (3.4, 0.2, 0.2), jit(hexc('#6a4a2c'), 0.08), 0.0)
+        for j in range(13):
+            x = -1.6 + j * 0.265; c = GREENC if i % 2 == 0 else GOLDC
+            ball(S, [x, 0.36, z], 1.0, jit(c, 0.12), 0.0, sc=(0.13, 0.2, 0.13), seg=8, rings=6)
+    for sx in (-1, 1): cube(S, [sx * 2.0, 0.3, 0], (0.05, 0.05, 4.0), TRIM); cube(S, [0, 0.3, sx * 2.0], (4.0, 0.05, 0.05), TRIM)
+    for k in range(9):
+        for sx in (-1, 1): cube(S, [sx * 2.0, 0.25, -1.9 + 0.475 * k], (0.07, 0.5, 0.07), TRIM); cube(S, [-1.9 + 0.475 * k, 0.25, sx * 2.0], (0.07, 0.5, 0.07), TRIM)
+    brick(S, 1.1, 0.0, -1.6, 0.9, 0.8, 0.8, BRICK); roof(S, 1.55, 0.8, -1.2, 0.95, 1.0, 0.4, ROOF, 0.1, ridge='z', gable=BRICK)       # tool shed
+    cube(S, [1.55, 0.4, -0.78], (0.28, 0.5, 0.03), WOODV)
+    ball(S, [-1.2, 0.4, 1.4], 0.35, hexc('#c9a93a'), 0.0, sc=(1.2, 0.8, 1.0)); ball(S, [-1.7, 0.35, 1.3], 0.3, hexc('#c9a93a'), 0.0, sc=(1.2, 0.8, 1.0))   # hay
+    tube(S, [0.2, 0, 1.4], [0.2, 1.5, 1.4], 0.04, 0.035, WOODV, 0.0, 6); tube(S, [-0.3, 1.2, 1.4], [0.7, 1.2, 1.4], 0.035, 0.035, WOODV, 0.0, 6)
+    ball(S, [0.2, 1.0, 1.4], 1.0, BLUE, 0.0, sc=(0.2, 0.3, 0.14)); ball(S, [0.2, 1.52, 1.4], 0.13, hexc('#e3c089')); V, F = cyl(0.3, 0.2, 0.01, 12); S.add(V, F, hexc('#3a3a44'), 0.0, True, t=[0.2, 1.6, 1.4]); V, F = cyl(0.15, 0.15, 0.2, 10); S.add(V, F, hexc('#3a3a44'), 0.0, True, t=[0.2, 1.62, 1.4])
+    return S
+def mill():
+    S = Scene(); pad(S, 0, 0.2, 5.2, 5.0)
+    V, F = cyl(1.5, 1.05, 3.6, 18); S.add(V, F, BRICK, 0.0, True, t=[0, 0, 0])
+    for k in range(1, 15): V, F = cyl(1.5 - 0.45 * k / 15 + 0.02, 1.5 - 0.45 * k / 15 + 0.02, 0.03, 18, False); S.add(V, F, BRICKD, 0.0, True, t=[0, k * 0.24, 0])
+    V, F = cyl(1.56, 1.52, 0.16, 18, False); S.add(V, F, TRIM, 0.0, True, t=[0, 3.6, 0])
+    V, F = lathe([(1.5, 0), (1.35, 0.14), (0.14, 1.7)], 18); S.add(V, F, ROOF, 0.1, False, t=[0, 3.7, 0]); ball(S, [0, 5.45, 0], 0.09, GOLD, 0.8)
+    for sx in (0.0,): door_v(S, 0, 0, 1.45, 0.7, 1.1)
+    for yy in (1.7, 2.7): sash(S, 0, yy, 1.32, 0.34, 0.6, 'z')
+    hub = np.array([0, 4.0, 1.55]); ball(S, hub, 0.2, WOODV); tube(S, [0, 3.9, 0.8], hub, 0.14, 0.1, WOODV, 0.0, 8)
+    for a in range(4):
+        ang = a * math.pi / 2 + 0.5; d = np.array([math.cos(ang), math.sin(ang), 0.0]); tip = hub + d * 2.8
+        tube(S, hub, tip, 0.06, 0.045, WOODV, 0.0, 6)
+        for k in range(1, 6):
+            p = hub + d * (0.55 + 0.42 * k); n = np.array([-d[1], d[0], 0.0]); cube(S, p + n * 0.22, (0.34, 0.34, 0.035), TRIM * 0.95, 0.0, R=rz(ang))
+    cube(S, [1.9, 0.0 + 0.3, 1.2], (0.5, 0.6, 0.5), hexc('#d9cfa8')); cube(S, [1.9, 0.62, 1.2], (0.5, 0.04, 0.5), TRIM); barrel(S, -1.8, 0, 1.3)
+    return S
+def lumber():
+    S = Scene(); pad(S, 0, 0, 5.4, 5.0)
+    brick(S, -2.0, 0, -1.4, 3.2, 1.6, 2.4, BRICK); quoins(S, -2.0, 0, -1.4, 3.2, 1.6, 2.4); cornice(S, -2.0, 1.6, -1.4, 3.2, 2.4)
+    roof(S, -0.4, 1.6, -0.2, 2.6, 3.4, 0.7, ROOF, 0.2, ridge='x', gable=BRICK)
+    for x in (-1.4, -0.4, 0.6): sash(S, x, 0.55, 1.0, 0.4, 0.7, 'z')
+    chimney(S, -1.4, 1.8, -0.6, 2.6, 0.5); smoke(S, -1.4, 4.7, -0.6, 4, 0.24)
+    for k in range(3): V, F = cyl(0.55, 0.55, 0.6, 16); S.add(V, F, IRONC, 0.6, True, R=rz(math.pi / 2), t=[1.9, 0.55 + 0.05 * k, 0.6 - 0.5 * k]) if False else None
+    V, F = cyl(0.62, 0.62, 0.05, 20, False); S.add(V, F, hexc('#b8bec4'), 0.9, True, R=rx(math.pi / 2), t=[1.8, 0.9, 0.4])
+    for q in range(16): a = q * math.pi / 8; cube(S, [1.8 + 0.6 * math.cos(a), 0.9 + 0.6 * math.sin(a), 0.42], (0.07, 0.07, 0.03), hexc('#b8bec4'), 0.9)
+    bx(S, 1.3, 0, -0.6, 1.2, 0.7, 2.4, WOODV); bx(S, 1.2, 0.7, -0.6, 1.4, 0.08, 2.5, hexc('#9a7345'))
+    for r in range(3):
+        for k in range(4 - r): V, F = cyl(0.24, 0.24, 1.8, 10); S.add(V, F, jit(hexc('#8a5f33'), 0.12), 0.0, True, R=rx(math.pi / 2), t=[-2.6 + 0.5 * k + 0.25 * r, 0.24 + 0.42 * r, 1.9])
+    for k in range(3): bx(S, 2.6, 0.12 * k, 1.4 - 0.1 * k, 1.1, 0.1, 0.5, hexc('#d9c28a'))
+    flagv(S, 2.3, 0, -1.2, 2.0)
+    return S
+def mining():
+    S = Scene(); pad(S, 0, 0, 5.4, 5.0)
+    for sx in (-1, 1): tube(S, [sx * 0.8, 0, -0.3], [sx * 0.15, 3.3, -0.3], 0.1, 0.08, IRONC, 0.5, 8); tube(S, [sx * 0.8, 0, 0.5], [sx * 0.15, 3.3, 0.5], 0.1, 0.08, IRONC, 0.5, 8)
+    for yy in (0.8, 1.7, 2.6): tube(S, [-0.7 + 0.18 * yy / 0.8 * 0.5, yy, -0.3], [0.7 - 0.18 * yy / 0.8 * 0.5, yy, 0.5], 0.04, 0.04, IRONC, 0.4, 6); tube(S, [0.7 - 0.18 * yy / 0.8 * 0.5, yy, -0.3], [-0.7 + 0.18 * yy / 0.8 * 0.5, yy, 0.5], 0.04, 0.04, IRONC, 0.4, 6)
+    V, F = cyl(0.52, 0.52, 0.16, 18); S.add(V, F, hexc('#3a3d42'), 0.7, True, R=rz(math.pi / 2), t=[-0.3, 3.4, 0.1]); V, F = cyl(0.52, 0.52, 0.16, 18); S.add(V, F, hexc('#3a3d42'), 0.7, True, R=rz(math.pi / 2), t=[0.3, 3.4, 0.1])
+    tube(S, [0, 3.4, 0.1], [0, 0.4, 0.1], 0.015, 0.015, hexc('#2a2420'), 0.0, 4); bx(S, -0.4, 0.3, -0.1, 0.8, 0.4, 0.5, hexc('#5a5f66'), 0.5)
+    brick(S, -2.6, 0, -1.4, 1.8, 1.4, 1.8, BRICK); roof(S, -1.7, 1.4, -0.5, 1.9, 2.0, 0.5, ROOF, 0.15, ridge='z', gable=BRICK); chimney(S, -2.2, 1.5, -0.9, 1.4, 0.4); smoke(S, -2.2, 3.1, -0.9, 3, 0.2)
+    sash(S, -1.7, 0.5, 0.4, 0.4, 0.6, 'z'); door_v(S, -1.7, 0, 0.4, 0.5, 0.9)
+    for sx in (-1, 1): bx(S, sx * 0.5 - 0.05, 0.0, 0.6, 0.1, 0.08, 2.0, hexc('#5a4a3a'))
+    for k in range(10): bx(S, -0.6 + 0.0, 0.0, 0.7 + 0.18 * k, 1.3, 0.06, 0.08, hexc('#7a5f3a'))
+    bx(S, -0.5, 0.08, 2.0, 1.0, 0.45, 0.8, hexc('#4a4f56'), 0.4)
+    for k in range(7): ball(S, [-0.3 + 0.17 * (k % 4), 0.62 + 0.07 * (k // 4), 2.0 + 0.2 * (k % 2)], 0.17, jit(hexc('#7b4a38'), 0.2), 0.1)
+    for k in range(5): ball(S, [2.2 + 0.2 * (k % 3), 0.15, -0.8 + 0.3 * k], 0.22, jit(hexc('#7b4a38'), 0.2), 0.1)
+    flagv(S, 2.5, 0, 1.5, 2.0)
+    return S
+def dock():
+    S = Scene(); bx(S, -4.0, -0.15, -1.6, 8.0, 0.2, 3.2, hexc('#6a4a2c'))
+    for k in range(9): bx(S, -3.9 + k * 0.97, -0.17, -1.6, 0.08, 0.04, 3.2, hexc('#3b2a20'))
+    for i in range(6):
+        for sz in (-1.5, 1.5): tube(S, [-3.6 + i * 1.45, -0.9, sz], [-3.6 + i * 1.45, 0.4, sz], 0.1, 0.1, WOODV, 0.0, 6)
+    brick(S, -3.6, 0.05, -1.3, 3.2, 1.9, 2.4, BRICK); quoins(S, -3.6, 0.05, -1.3, 3.2, 1.9, 2.4); cornice(S, -3.6, 1.95, -1.3, 3.2, 2.4)
+    roof(S, -2.0, 1.95, -0.1, 2.6, 3.4, 0.75, ROOF, 0.2, ridge='x', gable=BRICK)
+    for x in (-3.0, -2.0, -1.0): sash(S, x, 0.8, 1.1, 0.4, 0.8, 'z')
+    for x in (-2.6, -1.4): door_v(S, x, 0.05, 1.1, 0.6, 0.9, False)
+    chimney(S, -3.0, 2.2, -0.6, 1.0, 0.4)
+    tube(S, [0.7, 0.05, 0.8], [0.7, 2.6, 0.8], 0.14, 0.11, IRONC, 0.6, 8); tube(S, [0.7, 2.6, 0.8], [2.9, 3.1, 0.8], 0.1, 0.07, IRONC, 0.6, 8); tube(S, [0.7, 1.6, 0.8], [2.0, 3.0, 0.8], 0.05, 0.05, IRONC, 0.5, 6)
+    tube(S, [2.8, 3.05, 0.8], [2.8, 1.5, 0.8], 0.012, 0.012, hexc('#2a2420'), 0.0, 4); bx(S, 2.65, 1.2, 0.65, 0.3, 0.3, 0.3, hexc('#9a7345'))
+    for k in range(3): crate(S, 1.6 + 0.0, 0.05 + 0.5 * k, -0.9, 0.5)
+    barrel(S, 3.2, 0.05, -0.8); barrel(S, 3.6, 0.05, -1.0); barrel(S, 3.4, 0.05, -0.3)
+    flagv(S, -3.9, 1.9, 1.3, 2.2)
+    return S
+def wonder():
+    S = Scene(); pad(S, 0, 0, 10.8, 9.5)
+    bx(S, -5.0, 0, -3.2, 10.0, 0.5, 6.4, GREYS); bx(S, -4.6, 0.5, -2.8, 9.2, 0.25, 5.6, GREYD)
+    for sx in (-1, 1):
+        for k in range(6):
+            x = sx * (1.8 + 0.58 * k); h = 2.4 + 0.0 * k
+            V, F = cyl(0.17, 0.17, h, 10); S.add(V, F, TRIM, 0.0, True, t=[x, 0.75, 2.4]); V, F = cyl(0.17, 0.17, h, 10); S.add(V, F, TRIM, 0.0, True, t=[x, 0.75, -2.4])
+        cube(S, [sx * 3.45, 0.55, 0], (3.6, 0.12, 5.4), GREYS)
+    cube(S, [0, 3.35, 2.4], (9.4, 0.2, 0.3), TRIM); cube(S, [0, 3.35, -2.4], (9.4, 0.2, 0.3), TRIM)
+    for sx in (-1, 1):
+        bx(S, sx * 4.4 - 0.9, 0.75, -2.5, 1.8, 2.5, 5.0, BRICK)
+        for yy in (1.2, 2.2):
+            for z in (-1.4, 0, 1.4): sash(S, sx * 4.4 + 0.0, yy, 2.5, 0.5, 0.8, 'z') if False else None
+    for sx in (-1, 1): bx(S, sx * 3.0 - 1.2, 3.35, -2.2, 2.4, 0.9, 4.4, hexc('#9fc3d8'), 0.6)
+    bx(S, -2.0, 0.75, -2.2, 4.0, 3.2, 4.4, hexc('#9fc3d8'), 0.6)
+    for k in range(9): cube(S, [-1.9 + 0.475 * k, 2.3, 2.22], (0.05, 3.2, 0.05), TRIM)
+    for k in range(5): cube(S, [0, 0.9 + 0.65 * k, 2.23], (4.0, 0.04, 0.04), TRIM)
+    V, F = dome(2.2, 26, 10, 2.4); S.add(V, F, hexc('#a8d0e2'), 0.8, True, t=[0, 3.95, 0])
+    for q in range(12): a = q * math.pi / 6; tube(S, [0, 3.95, 0], [2.2 * math.cos(a), 3.95, 2.2 * math.sin(a)], 0.03, 0.03, IRONC, 0.5, 5) if False else None
+    for q in range(10):
+        a = q * math.pi / 5
+        for kk in range(8):
+            t0 = kk / 8 * math.pi / 2; t1 = (kk + 1) / 8 * math.pi / 2
+            p0 = np.array([2.2 * math.cos(t0) * math.cos(a), 3.95 + 2.4 * math.sin(t0), 2.2 * math.cos(t0) * math.sin(a)]); p1 = np.array([2.2 * math.cos(t1) * math.cos(a), 3.95 + 2.4 * math.sin(t1), 2.2 * math.cos(t1) * math.sin(a)])
+            tube(S, p0, p1, 0.035, 0.035, IRONC, 0.6, 5)
+    ball(S, [0, 6.4, 0], 0.2, GOLD, 0.8); tube(S, [0, 6.4, 0], [0, 7.5, 0], 0.03, 0.02, hexc('#2a2420'), 0.0, 4); flag(S, [0, 7.5, 0], 1.0, BLUE, False)
+    for sx in (-1, 1):
+        for sz in (-1, 1): bx(S, sx * 4.6 - 0.25, 0.5, sz * 3.0 - 0.25, 0.5, 4.3, 0.5, BRICK); chimney(S, sx * 4.6, 4.8, sz * 3.0, 0.8, 0.4)
+    for sx in (-1, 1): bx(S, sx * 1.6 - 0.35, 0.0, 3.2 - 0.35, 0.7, 0.5, 0.7, GREYS)
+    for k in range(7): bx(S, -1.2, 0.0 + 0.07 * k, 3.5 + 0.2 * k, 2.4, 0.07, 0.2, GREYS)
+    return S
+
 BLD = dict(house=(house, 'house', 62), town_center=(town_center, 'town_center', 116), barracks=(barracks, 'barracks', 88), archery=(archery, 'archery_range', 88), stable=(stable, 'stable', 92),
            siege_ws=(siege_ws, 'siege_workshop', 92), blacksmith=(blacksmith, 'blacksmith', 82), market=(market, 'market', 84), tower=(tower, 'watch_tower', 58), monastery=(monastery, 'monastery', 88),
-           university=(university, 'university', 90), castle=(castle, 'castle', 124), tavern=(tavern, 'tavern', 76))
+           university=(university, 'university', 90), castle=(castle, 'castle', 124), tavern=(tavern, 'tavern', 76),
+           farm=(plantation, 'farm', 68), mill=(mill, 'mill', 68), lumber=(lumber, 'lumber_camp', 68), mining=(mining, 'mining_camp', 68), dock=(dock, 'dock', 96), wonder=(wonder, 'wonder', 150))
 if __name__ == '__main__':
     import r3d
     from PIL import Image

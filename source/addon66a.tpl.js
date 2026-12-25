@@ -68,9 +68,17 @@
     // ---- 0. Victorian buildings (brick, slate, chimneys): one shared set, every people shows it
     (function () {
         const D = window.SPR55_DATA = window.SPR55_DATA || {};
-        const KS = ['house', 'town_center', 'barracks', 'archery', 'stable', 'siege_ws', 'blacksmith', 'market', 'tower', 'monastery', 'university', 'castle', 'tavern'];
+        const KS = ['house', 'town_center', 'barracks', 'archery', 'stable', 'siege_ws', 'blacksmith', 'market', 'tower', 'monastery', 'university', 'castle', 'tavern', 'farm', 'mill', 'lumber', 'mining', 'dock', 'wonder'];
         CARR.forEach(c => KS.forEach(k => { try { Object.defineProperty(D, c + '/b_' + k + '_s', { configurable: true, enumerable: true, get() { return D['vicb/b_' + k + '_s']; }, set(v) { } }); } catch (e) { } }));
         const sc = document.createElement('script'); sc.async = true; sc.src = 'packs/vic_b.js?v=' + (window.SPR56_V || 1); document.head.appendChild(sc);
+    })();
+
+    // ---- 0b. one Victorian settler (waistcoat, slouch hat) for every people; same animations and tool sets as before
+    (function () {
+        const D = window.SPR55_DATA = window.SPR55_DATA || {};
+        const NS = ['villager', 'villager_axe', 'villager_pick', 'villager_hammer', 'villager_rod', 'villager_basket', 'villager_c_wood', 'villager_c_stone', 'villager_c_gold', 'villager_c_food', 'villager_c_fish'];
+        CARR.forEach(c => NS.forEach(k => { try { Object.defineProperty(D, c + '/' + k, { configurable: true, enumerable: true, get() { return D['vicv/' + k]; }, set(v) { } }); } catch (e) { } }));
+        const sc = document.createElement('script'); sc.async = true; sc.src = 'packs/vic_v.js?v=' + (window.SPR56_V || 1); document.head.appendChild(sc);
     })();
 
     // ---- 1. peoples: only the 23 carriers are listed
@@ -101,10 +109,10 @@
     try { const _fnr = findNearestResource; findNearestResource = function (x, y, t) { return _fnr.call(this, x, y, t === 'stone' ? 'iron' : t); }; } catch (e) { }
 
     // ---- 3. ages
-    const AN = { 1: ['DISCOVERY AGE', 'Discovery Age', 'Colonial Age'], 2: ['COLONIAL AGE', 'Colonial Age', 'Industrial Age'], 3: ['INDUSTRIAL AGE', 'Industrial Age', 'Imperial Age'], 4: ['IMPERIAL AGE', 'Imperial Age', null] };
+    const AN = { 1: ['EXPLORATION AGE', 'Exploration Age', 'Commerce Age'], 2: ['COMMERCE AGE', 'Commerce Age', 'Fortress Age'], 3: ['FORTRESS AGE', 'Fortress Age', 'Industrial Age'], 4: ['INDUSTRIAL AGE', 'Industrial Age', null] };
     Object.keys(AN).forEach(k => { if (AGES[k]) { AGES[k].name = AN[k][0]; AGES[k].nextName = AN[k][2]; } });
-    try { Object.assign(AGE_SHORT17, { 1: 'Discovery Age', 2: 'Colonial Age', 3: 'Industrial Age', 4: 'Imperial Age' }); } catch (e) { }
-    try { Object.assign(AGE_NAMES, { 1: 'Discovery Age', 2: 'Colonial Age', 3: 'Industrial Age' }); } catch (e) { }
+    try { Object.assign(AGE_SHORT17, { 1: 'Exploration Age', 2: 'Commerce Age', 3: 'Fortress Age', 4: 'Industrial Age' }); } catch (e) { }
+    try { Object.assign(AGE_NAMES, { 1: 'Exploration Age', 2: 'Commerce Age', 3: 'Fortress Age' }); } catch (e) { }
 
     // ---- 4. groups: gunpowder foot soldiers count as infantry; artillery is "siege"
     try {
@@ -113,6 +121,7 @@
     } catch (e) { }
 
     // ---- 5. the unit slots (musketeer, pikeman, …)
+    window.__ORIG66 = {}; ['militia', 'spearman', 'archer', 'scout', 'knight', 'camel_rider', 'scorpion', 'cavalry_archer', 'war_elephant', 'bombard_cannon', 'hand_cannoneer'].forEach(k => { if (UNIT_DEFS[k]) __ORIG66[k] = JSON.parse(JSON.stringify(UNIT_DEFS[k])); });
     const S = {
         militia: dict => Object.assign(dict, { name: 'Musketeer', icon: '🔫', cost: { food: 50, wood: 30 }, trainTime: 9, hp: 72, atk: 12, armor: 1, range: 150, speed: 100, rof: 0.7, isRanged: true, projKind: 'shot', projSpeed: 520, ageReq: 1, bonusVs: [] }),
         spearman: dict => Object.assign(dict, { name: 'Pikeman', icon: '🔱', cost: { food: 40, wood: 25 }, trainTime: 8, hp: 85, atk: 8, armor: 2, range: 44, speed: 100, ageReq: 1, bonusVs: [{ vs: 'cavalry', add: 14 }] }),
@@ -126,53 +135,204 @@
         trebuchet: dict => Object.assign(dict, { name: 'Mortar', icon: '💣', cost: { wood: 140, iron: 90, coal: 90 }, trainTime: 24, hp: 90, atk: 30, range: 345, speed: 62, rof: 0.3, isSiege: true, isRanged: true, splash: 72, radius: 20, projKind: 'cannon', projSpeed: 330, ageReq: 3, bonusVs: [{ vs: 'building', add: 25 }] }),
         bombard_cannon: dict => Object.assign(dict, { name: 'Heavy Cannon', icon: '💣', cost: { wood: 200, iron: 130, coal: 150 }, trainTime: 28, hp: 145, atk: 40, range: 305, speed: 58, rof: 0.3, isSiege: true, isRanged: true, splash: 70, radius: 22, projKind: 'cannon', projSpeed: 380, ageReq: 4, bonusVs: [{ vs: 'building', add: 60 }] })
     };
-    const NAME = {};
-    Object.keys(S).forEach(k => { const d = UNIT_DEFS[k]; if (!d) return; const t = S[k]({}); Object.keys(t).forEach(kk => { if (kk === 'name') lockName(d, t.name); else setProp(d, kk, t[kk]); }); NAME[k] = t.name; setProp(d, '__base48', t.name); });
+    // capture the untouched medieval defs: nation units are cloned from these
+    const NAME = {}, SLOTREN = {}, AGEOV = {};
+    const SH_SHAPE = ROSTER.shared || {};
+    const curCiv = () => { try { return factions.player && factions.player.civ; } catch (e) { return null; } };
+    const civOfOwner = o => { try { return factions[o] && factions[o].civ; } catch (e) { return null; } };
+    Object.keys(S).forEach(k => {
+        const d = UNIT_DEFS[k]; if (!d) return; const t = S[k]({});
+        Object.keys(t).forEach(kk => { if (kk === 'name') return; setProp(d, kk, t[kk]); });
+        Object.defineProperty(d, 'name', { enumerable: true, configurable: true, get() { const r = SLOTREN[k]; const c = curCiv(); return (r && c && r[c]) || t.name; }, set(x) { } });
+        NAME[k] = t.name; setProp(d, '__base48', t.name); delete d.reqTech;
+    });
     lockName(UNIT_DEFS.villager, 'Settler'); NAME.villager = 'Settler';
-    try { const un = window.UNITNAME30; window.UNITNAME30 = function (owner, key) { if (NAME[key]) return NAME[key]; return un ? un(owner, key) : (UNIT_DEFS[key] || {}).name; }; } catch (e) { }
+    const nm66 = (owner, key) => { const r = SLOTREN[key]; const c = civOfOwner(owner); if (r && c && r[c]) return r[c]; return NAME[key]; };
+    try { const un = window.UNITNAME30; window.UNITNAME30 = function (owner, key) { if (NAME[key]) return nm66(owner, key); return un ? un(owner, key) : (UNIT_DEFS[key] || {}).name; }; } catch (e) { }
 
-    // ---- 6. unique units (2 per people), trained in the Fort
+    // ---- 5b. unit classes: how each kind of soldier behaves (base def + stat tweaks)
+    const SO = (slot, o) => [slot, d => Object.assign(S[slot](d), o)];
+    const AR = o => ['archer', d => Object.assign(d, { ageReq: 1, isRanged: true }, o)];
+    const MI = o => ['militia', d => Object.assign(d, { ageReq: 1 }, o)];
+    const AT = o => ['scorpion', d => Object.assign(d, { isSiege: true, isRanged: true, projKind: 'cannon', bonusVs: [{ vs: 'building', add: 8 }] }, o)];
+    const EL = (o, ranged) => ['war_elephant', d => Object.assign(d, { ageReq: 3, isCavalry: true }, ranged ? { isRanged: true } : {}, o)];
+    const CT = {
+        musk: ['militia', S.militia], pike: ['spearman', S.spearman], rifle: ['archer', S.archer], gren: ['hand_cannoneer', S.hand_cannoneer], hus: ['scout', S.scout], cuir: ['knight', S.knight], drag: ['camel_rider', S.camel_rider],
+        lmusk: SO('militia', { cost: { food: 40, wood: 25 }, hp: 62, atk: 10, range: 140, speed: 104 }),
+        skirm: AR({ icon: '🪃', cost: { food: 35, wood: 30 }, trainTime: 7, hp: 60, atk: 9, armor: 1, range: 150, speed: 112, projKind: 'javelin' }),
+        bow: AR({ cost: { food: 30, wood: 35 }, trainTime: 8, hp: 55, atk: 10, armor: 0, range: 185, speed: 108 }),
+        sling: AR({ icon: '🌀', cost: { food: 35, wood: 20 }, trainTime: 7, hp: 50, atk: 9, armor: 0, range: 145, speed: 112, projKind: 'javelin' }),
+        throw: AR({ icon: '🪓', cost: { food: 45, wood: 25 }, trainTime: 8, hp: 62, atk: 14, armor: 0, range: 95, speed: 114, projKind: 'javelin' }),
+        xbow: AR({ cost: { food: 40, wood: 40, gold: 10 }, trainTime: 9, hp: 50, atk: 4, rof: 2.4, armor: 0, range: 150, speed: 106, ageReq: 2 }),
+        flame: AR({ icon: '🔥', cost: { food: 45, coal: 30 }, trainTime: 10, hp: 85, atk: 7, rof: 2.0, armor: 1, range: 62, speed: 98, splash: 18, radius: 12, projKind: 'shot', ageReq: 2 }),
+        melee: MI({ cost: { food: 50, gold: 15 }, hp: 88, atk: 12, armor: 1, range: 28, speed: 104 }),
+        light: MI({ cost: { food: 45, wood: 15 }, hp: 70, atk: 11, armor: 0, range: 28, speed: 114 }),
+        club: MI({ icon: '🪵', cost: { food: 45, gold: 10 }, hp: 80, atk: 13, armor: 0, range: 28, speed: 110 }),
+        mace: MI({ icon: '🔨', cost: { food: 55, gold: 20 }, hp: 100, atk: 14, armor: 1, range: 28, speed: 104 }),
+        sword: MI({ cost: { food: 50, gold: 20 }, hp: 95, atk: 13, armor: 2, range: 28, speed: 102 }),
+        heavy: MI({ cost: { food: 65, gold: 40 }, trainTime: 12, hp: 125, atk: 19, armor: 3, range: 28, speed: 96 }),
+        spear: ['spearman', d => Object.assign(d, { icon: '🔱', cost: { food: 40, wood: 25 }, hp: 78, atk: 8, armor: 1, range: 44, speed: 106, ageReq: 1, bonusVs: [{ vs: 'cavalry', add: 12 }] })],
+        polearm: ['spearman', d => Object.assign(d, { icon: '🪓', cost: { food: 45, wood: 30, gold: 5 }, hp: 100, atk: 10, armor: 2, range: 46, speed: 98, ageReq: 1, bonusVs: [{ vs: 'cavalry', add: 16 }] })],
+        hcav: ['knight', d => Object.assign(S.knight(d), { cost: { food: 75, gold: 35, iron: 10 }, hp: 150, atk: 17, armor: 3, speed: 150, ageReq: 2 })],
+        lcav: ['scout', d => Object.assign(S.scout(d), { cost: { food: 65, gold: 15 }, hp: 105, atk: 14, armor: 1, speed: 168, ageReq: 1 })],
+        bcav: ['cavalry_archer', d => Object.assign(d, { icon: '🏹', cost: { wood: 45, gold: 40 }, hp: 75, atk: 9, armor: 0, range: 160, speed: 150, ageReq: 2 })],
+        jcav: ['cavalry_archer', d => Object.assign(d, { icon: '🎯', cost: { food: 55, wood: 30, gold: 20 }, hp: 90, atk: 11, armor: 1, range: 120, speed: 158, projKind: 'javelin', ageReq: 2 })],
+        gcav: ['camel_rider', d => Object.assign(S.camel_rider(d), { name: 'x', cost: { food: 65, gold: 30, coal: 10 }, hp: 100, atk: 14, range: 135, speed: 150, ageReq: 3 })],
+        camel: ['camel_rider', d => Object.assign(S.camel_rider(d), { name: 'x', icon: '🐪', cost: { food: 70, gold: 30, coal: 15 }, hp: 118, atk: 15, range: 130, speed: 142, isCamel: true, ageReq: 2 })],
+        ele_m: EL({ icon: '🐘', cost: { food: 150, gold: 60, iron: 20 }, hp: 380, atk: 22, armor: 3, speed: 100 }),
+        ele_h: EL({ icon: '🐘', cost: { food: 140, gold: 60, coal: 30 }, hp: 360, atk: 16, armor: 3, range: 150, rof: 0.7, speed: 98, projKind: 'shot', projSpeed: 520 }, true),
+        ele_f: EL({ icon: '🐘', cost: { food: 200, gold: 100, iron: 60 }, hp: 540, atk: 32, armor: 5, speed: 92, ageReq: 4, splash: 30, radius: 18 }),
+        ele_s: EL({ icon: '🐘', cost: { food: 180, gold: 90, iron: 60, coal: 60 }, hp: 420, atk: 34, armor: 3, range: 280, rof: 0.35, speed: 86, projKind: 'cannon', splash: 45, radius: 18, ageReq: 4, bonusVs: [{ vs: 'building', add: 20 }] }, true),
+        rocket: AT({ icon: '🚀', cost: { wood: 100, iron: 40, coal: 60 }, trainTime: 18, hp: 60, atk: 20, range: 300, rof: 0.35, speed: 80, splash: 55, radius: 18, ageReq: 3 }),
+        organ: AT({ icon: '🎺', cost: { wood: 110, iron: 50, coal: 40 }, trainTime: 17, hp: 80, atk: 6, rof: 2.0, range: 165, speed: 82, splash: 26, radius: 12, projKind: 'shot', ageReq: 2 }),
+        leather: AT({ icon: '🛞', cost: { wood: 60, iron: 20, coal: 15 }, trainTime: 12, hp: 55, atk: 11, range: 215, rof: 0.6, speed: 90, splash: 24, radius: 12, ageReq: 2 }),
+        quaker: AT({ icon: '🪵', cost: { wood: 50, iron: 15 }, trainTime: 10, hp: 40, atk: 9, range: 210, rof: 0.55, speed: 92, splash: 22, radius: 12, ageReq: 2 }),
+        gat: AT({ icon: '⚙️', cost: { wood: 100, iron: 80, coal: 60 }, trainTime: 20, hp: 75, atk: 7, rof: 3.0, range: 190, speed: 80, splash: 14, radius: 10, projKind: 'shot', ageReq: 4 }),
+        bomb: ['bombard_cannon', d => Object.assign(S.bombard_cannon(d), { name: 'x', icon: '💣', cost: { wood: 240, iron: 160, coal: 190 }, trainTime: 32, hp: 160, atk: 55, range: 330, rof: 0.22, speed: 50, splash: 90, radius: 24, ageReq: 4 })]
+    };
+    // ---- 6. each people's own units
+    const BMAPT = { barracks: 'barracks', range: 'archery_range', stable: 'stable', foundry: 'siege_workshop' };
+    const OWN = {}, ALLIDS = [], OWNER = {};
+    const ORIG = {}; ['militia', 'spearman', 'archer', 'scout', 'knight', 'camel_rider', 'scorpion', 'cavalry_archer', 'war_elephant', 'bombard_cannon', 'hand_cannoneer'].forEach(k => { if (window.__ORIG66 && __ORIG66[k]) ORIG[k] = __ORIG66[k]; });
+    const BT = { barracks: ['militia', 'spearman'], archery_range: ['archer', 'hand_cannoneer'], stable: ['scout', 'camel_rider', 'knight'], siege_workshop: ['scorpion', 'mangonel', 'trebuchet', 'bombard_cannon'] };
+    const castleList = [];
     CARR.forEach(c => {
-        const n = NAT[c]; const ids = [];
+        const n = NAT[c]; const fort = []; OWN[c] = [];
         n.un.forEach(u => {
-            const base = UNIT_DEFS[u.slot]; if (!base) return;
-            const d = JSON.parse(JSON.stringify(base)); delete d.name; lockName(d, u.name); d.icon = u.icon; d.isUnique = c; d.ageReq = Math.max(base.ageReq || 1, 3); d.__unique66 = u.slot;
-            if (u.hp) d.hp = Math.round(d.hp * u.hp); if (u.atk) d.atk = Math.round(d.atk * u.atk); if (u.spd) d.speed = Math.round(d.speed * u.spd); if (u.rng && d.range > 60) d.range = Math.round(d.range * u.rng);
-            d.cost = Object.assign({}, d.cost); if (u.gold) d.cost.gold = (d.cost.gold || 0) + u.gold; d.trainTime = Math.round(d.trainTime * 1.15);
-            d.cnt64 = base.cnt64; UNIT_DEFS[u.id] = d; ids.push(u.id);
-            try { if (typeof SOLDIER !== 'undefined' && SOLDIER[u.slot]) SOLDIER[u.id] = SOLDIER[u.slot]; } catch (e) { }
-            if (BUILDING_DEFS.castle.trains && !BUILDING_DEFS.castle.trains.includes(u.id)) BUILDING_DEFS.castle.trains.push(u.id);
-            NAME[u.id] = u.name;
+            let d;
+            if (u.shared) { const ct = CT[u.cls]; d = JSON.parse(JSON.stringify(ORIG[ct[0]])); ct[1](d); }
+            else if (CT[u.cls]) { const ct = CT[u.cls]; d = JSON.parse(JSON.stringify(ORIG[ct[0]])); ct[1](d); }
+            else { console.warn('[66] unknown class', u.cls, u.id); return; }
+            delete d.isUnique; delete d.reqTech; delete d.name;
+            lockName(d, u.name); const m = u.mods || {};
+            d.ageReq = u.age; d.__nat66 = c; d.__cls66 = u.cls;
+            if (m.hp) d.hp = Math.round(d.hp * m.hp); if (m.atk) d.atk = Math.round(d.atk * m.atk); if (m.spd) d.speed = Math.round(d.speed * m.spd); if (m.rng && d.range > 60) d.range = Math.round(d.range * m.rng);
+            d.cost = Object.assign({}, d.cost); if (m.gold) d.cost.gold = (d.cost.gold || 0) + m.gold;
+            if (u.icon && u.cls.indexOf('musk') < 0 && !/^(rifle|gren|hus|cuir|drag|pike)$/.test(u.cls)) d.icon = u.icon;
+            d.cnt64 = d.cnt64 || 1;
+            UNIT_DEFS[u.id] = d; NAME[u.id] = u.name; OWN[c].push(u.id); OWNER[u.id] = c;
+            try { if (typeof SOLDIER !== 'undefined') { const bk = CT[u.cls][0]; if (SOLDIER[bk]) SOLDIER[u.id] = SOLDIER[bk]; } } catch (e) { }
+            if (u.fort) { d.isUnique = c; d.__unique66 = CT[u.cls][0]; d.ageReq = Math.max(u.age, 3); fort.push(u.id); castleList.push(u.id); }
+            else { ALLIDS.push(u.id); const b = BMAPT[u.bld]; if (b && BT[b] && !BT[b].includes(u.id)) BT[b].push(u.id); }
         });
+        // renamed generic units + age overrides, per people
+        Object.keys(n.ren || {}).forEach(k => { (SLOTREN[k] = SLOTREN[k] || {})[c] = n.ren[k]; });
+        Object.keys(n.ages || {}).forEach(k => { (AGEOV[c] = AGEOV[c] || {})[k] = n.ages[k]; });
         const cd = CIV_DEFS[c];
-        cd.name = n.name; cd.units = ids; cd.techs = []; cd.team = []; cd.bonuses = n.fx.slice(); cd.noUnits = ['cavalry_archer', 'battering_ram', 'skirmisher', 'longbowman'].filter(x => UNIT_DEFS[x]); cd.noTechs = []; cd.lacks = ['eagle_scout', 'cavalry_archer', 'battering_ram', 'skirmisher', 'crossbowman', 'arquebusier'];
-        cd.bonusText = '• ' + n.txt.join('\n• ') + '\n• Unique Units: ' + n.un.map(u => u.name).join(', ') + '\n• No stone: wood, food, gold, coal & iron';
+        cd.name = n.name; cd.units = fort; cd.techs = []; cd.team = []; cd.bonuses = n.fx.slice(); cd.noUnits = ['cavalry_archer', 'battering_ram', 'skirmisher', 'longbowman'].filter(x => UNIT_DEFS[x]); cd.noTechs = [];
+        cd.bonusText = '• ' + n.txt.join('\n• ') + '\n• Your units: ' + n.un.map(u => u.name).join(', ') + '\n• No stone: wood, food, gold, coal & iron';
         cd.startVillagers = 0;
     });
-    // the Fort only lists each people's own uniques (that filter already exists); drop every medieval unique from the build list
-    BUILDING_DEFS.castle.trains = BUILDING_DEFS.castle.trains.filter(k => UNIT_DEFS[k] && UNIT_DEFS[k].__unique66);
+    // hide each people's own units from everybody else; hide the generic units a people does not have
+    const BASELACK = ['eagle_scout', 'cavalry_archer', 'battering_ram', 'skirmisher', 'crossbowman', 'arquebusier', 'war_elephant'];
+    CARR.forEach(c => { CIV_DEFS[c].lacks = BASELACK.concat(NAT[c].lacks || [], ALLIDS.filter(id => OWNER[id] !== c)); });
+    BUILDING_DEFS.castle.trains = castleList;
     try { BUILDING_DEFS.castle.name = 'Fort'; } catch (e) { }
+    // ages that differ per people (e.g. Sharpshooters arrive in the third age)
+    try { const _ult = unitLockText17; unitLockText17 = function (u, fac) { const r = _ult.apply(this, arguments); if (r) return r; const o = fac && AGEOV[fac.civ]; if (o && o[u] && (fac.age || 1) < o[u]) return 'Requires ' + ((window.AGE_SHORT17 && AGE_SHORT17[o[u]]) || ('Age ' + o[u])); return r; }; } catch (e) { }
 
     // ---- 7. buildings
     const B = BUILDING_DEFS, setB = (k, o) => { if (B[k]) Object.assign(B[k], o); };
-    setB('barracks', { name: 'Barracks', trains: ['militia', 'spearman'] });
-    setB('archery_range', { name: 'Rifle Range', icon: '🎯', trains: ['archer', 'hand_cannoneer'], ageReq: 2 });
-    setB('stable', { name: 'Cavalry Stable', trains: ['scout', 'camel_rider', 'knight'], ageReq: 1 });
-    setB('siege_workshop', { name: 'Artillery Foundry', icon: '💥', trains: ['scorpion', 'mangonel', 'trebuchet', 'bombard_cannon'], ageReq: 2 });
+    setB('barracks', { name: 'Barracks', trains: BT.barracks });
+    setB('archery_range', { name: 'Rifle Range', icon: '🎯', trains: BT.archery_range, ageReq: 1 });
+    setB('stable', { name: 'Cavalry Stable', trains: BT.stable, ageReq: 1 });
+    setB('siege_workshop', { name: 'Artillery Foundry', icon: '💥', trains: BT.siege_workshop, ageReq: 2 });
     setB('castle', { name: 'Fort', icon: '🏯', cost: { wood: 200, iron: 360, gold: 100 }, ageReq: 3 });
     setB('university', { name: 'Academy' }); setB('blacksmith', { name: 'Armory' }); setB('monastery', { name: 'Church' }); setB('watch_tower', { name: 'Blockhouse' });
     setB('farm', { name: 'Plantation' }); setB('tavern', { name: 'Saloon' }); setB('market', { name: 'Market' }); setB('lumber_camp', { name: 'Lumber Camp' }); setB('town_center', { name: 'Town Center' });
     try { B.town_center.trains = ['villager']; } catch (e) { }
-    // bots keep their personality tables but never ask for the medieval-only units
+    // the computer players pick from what their people really has (never a unit another people owns)
+    try {
+        const _apu = aiPickUnit;
+        aiPickUnit = function (fac, bld, fallback, chance) {
+            const tr = (BUILDING_DEFS[bld.type].trains || []).filter(k => UNIT_DEFS[k] && !civLacks(fac.civ, k) && !(typeof unitLockText17 === 'function' && unitLockText17(k, fac)));
+            if (!tr.length) return _apu.apply(this, arguments);
+            const own = tr.filter(k => OWNER[k] === fac.civ || (UNIT_DEFS[k].isUnique === fac.civ));
+            const pool = (own.length && Math.random() < 0.55) ? own : tr;
+            const ok = pool.filter(k => canAfford(fac.id, unitCost(k, fac.id)));
+            const pick = ok.length ? ok : pool; return pick[Math.floor(Math.random() * pick.length)];
+        };
+    } catch (e) { }
     const UN66 = {};
-    CARR.forEach(c => { UN66[c] = {}; NAT[c].un.forEach(u => { UN66[c][u.id] = [u.slot, u.name]; }); });
-    V.UN = UN66;
+    CARR.forEach(c => { UN66[c] = {}; NAT[c].un.forEach(u => { UN66[c][u.id] = [u.cls, u.name]; }); });
+    V.UN = UN66; V.OWN = OWN; V.OWNER = OWNER; V.SLOTREN = SLOTREN; V.CT = CT;
 
-    // ---- 8. cosmetics on common upgrades
-    const REN = { man_at_arms: 'Veteran Musketeers', long_swordsman: 'Guard Musketeers', two_handed_swordsman: 'Elite Line Infantry', champion: 'Imperial Guard', pikeman: 'Fixed Bayonets', halberdier: 'Square Formation',
-        forging: 'Drill Manual (+2 Melee)', fletching: 'Rifled Barrels (+2 Ranged)', armor: 'Padded Coats (+2 Armor)', light_cavalry: 'Veteran Hussars', hussar: 'Guard Hussars', cavalier: 'Heavy Cuirass', paladin_upgrade: 'Imperial Cuirassiers' };
-    Object.keys(REN).forEach(k => { const t = RESEARCH_DEFS[k]; if (t) { const old = t.name; try { setProp(t, 'name', REN[k]); } catch (e) { } } });
+    // ---- 8. upgrades: AoE III names. Per-unit-line medieval upgrades become Veteran / Guard / Imperial group upgrades
+    const E = (stat, who, add) => ({ stat, who, add });
+    const TF = {
+        // town center
+        loom: ['Great Coat'], wheelbarrow: ['Water Power'], hand_cart: ['Steam Power'], town_watch: ['Town Watch'], town_patrol: ['Gas Lighting'], hunting_dogs: ['Steel Traps'], foraging_baskets: ['Cannery'],
+        pack_mules: ['Mass Production'], sturdy_tools: ['Frontiersmen'], town_militia: ['Levy'],
+        // lumber / mining / mill
+        double_bit_axe: ['Gang Saw'], bow_saw: ['Log Flume'], two_man_saw: ['Circular Saw'], gold_mining: ['Placer Mines'], gold_shaft: ['Amalgamation'],
+        horse_collar: ['Seed Drill'], heavy_plow: ['Artificial Fertilizer'], crop_rotation: ['Gardening'],
+        // barracks
+        man_at_arms: ['Veteran Infantry', 'Infantry have +10 HP and +2 attack', [E('hp', 'infantry', 10), E('atk', 'infantry', 2)]],
+        long_swordsman: ['Guard Infantry', 'Infantry have +15 HP and +3 attack', [E('hp', 'infantry', 15), E('atk', 'infantry', 3)]],
+        two_handed_swordsman: ['Imperial Infantry', 'Infantry have +15 HP, +3 attack and +1 armor', [E('hp', 'infantry', 15), E('atk', 'infantry', 3), E('armor', 'infantry', 1)]],
+        squires: ['Military Drummers'], arson: ['Incendiary Grenades'], supplies: ['Conscription'], gambesons: ['Padded Coats'],
+        // rifle range
+        crossbowman: ['Veteran Marksmen', 'Gun and bow units have +10 HP and +2 attack', [E('hp', 'ranged', 10), E('atk', 'ranged', 2)]],
+        arbalester: ['Guard Marksmen', 'Gun and bow units have +15 HP and +3 attack', [E('hp', 'ranged', 15), E('atk', 'ranged', 3)]],
+        thumb_ring: ['Paper Cartridge'], parthian_tactics: ['Ranged Cavalry Caracole'], veteran_gunner: ['Veteran Grenadiers', 'Grenadiers: +30 HP, +8 attack'],
+        // stable
+        light_cavalry: ['Veteran Cavalry', 'Cavalry have +10 HP and +2 attack', [E('hp', 'cavalry', 10), E('atk', 'cavalry', 2)]],
+        hussar: ['Guard Cavalry', 'Cavalry have +15 HP and +3 attack', [E('hp', 'cavalry', 15), E('atk', 'cavalry', 3)]],
+        cavalier: ['Imperial Cavalry', 'Cavalry have +20 HP, +4 attack and +1 armor', [E('hp', 'cavalry', 20), E('atk', 'cavalry', 4), E('armor', 'cavalry', 1)]],
+        bloodlines: ['Cavalry Breeding'], husbandry: ['Mass Cavalry'],
+        // armory
+        forging: ['Socket Bayonet'], iron_casting: ['Bayonet Drill'], blast_furnace: ['Bayonet Charge'], fletching: ['Flint Lock'], bodkin_arrow: ['Counter Infantry Rifling'], bracer: ['Rifled Barrels'],
+        scale_mail: ['Infantry Breastplate'], chain_mail: ['Guard Breastplate'], plate_mail: ['Imperial Breastplate'], scale_barding: ['Cavalry Cuirass'], chain_barding: ['Guard Cuirass'], plate_barding: ['Imperial Cuirass'],
+        padded_archer: ['Skirmisher Coats'], leather_archer: ['Guard Skirmisher Coats'], ring_archer: ['Imperial Skirmisher Coats'],
+        // church
+        sanctity: ['Bastion'], fervor: ['Mission Fervor'], block_printing: ['Mercantilism'], illumination: ['Standing Army'], cleric: ['Veteran Missionaries'], bishop: ['Guard Missionaries'],
+        redemption: ['Mass Conversion'], atonement: ['Absolution'], herbal_medicine: ['Field Hospital'], faith: ['Fanaticism'], heresy: ['Inquisition'], theocracy: ['Divine Right'],
+        // market
+        caravan: ['Trade Routes'], coinage: ['Stock Exchange'], banking: ['Central Bank'], guilds: ['Trade Monopoly'],
+        // academy
+        masonry: ['Reinforced Walls'], architecture: ['Engineering Corps'], treadmill_crane: ['Steam Cranes'], ballistics: ['Rapid Fire'], heated_shot: ['Incendiary Rounds'], arrow_slits: ['Gun Ports'],
+        guard_tower: ['Fortified Blockhouse'], keep: ['Heavy Blockhouse'], siege_engineers: ['Artillery Corps'], chemistry: ['Chemistry'],
+        // dock
+        gillnets: ['Fishing Nets'], careening: ['Copper Plating'], dry_dock: ['Steam Dry Dock'], shipwright: ['Ironclad Hulls'], war_galley: ['Frigates'], galleon: ['Ships of the Line'], fire_ship: ['Fire Brigs'],
+        fast_fire_ship: ['Fast Fire Brigs'], demolition_ship: ['Powder Ketch'], heavy_demolition_ship: ['Heavy Powder Ketch'],
+        // artillery foundry
+        onager: ['Veteran Artillery', 'Artillery have +20 HP and +2 attack', [E('hp', 'siege', 20), E('atk', 'siege', 2)]],
+        siege_onager: ['Guard Artillery', 'Artillery have +30 HP, +3 attack and +15 range', [E('hp', 'siege', 30), E('atk', 'siege', 3), E('range', 'siege', 15)]],
+        heavy_scorpion: ["Gunner's Quadrant", 'Artillery reach 20 farther', [E('range', 'siege', 20)]],
+        counterweight_trebuchet: ['Imperial Artillery', 'Artillery have +40 HP, +5 attack and +20 range', [E('hp', 'siege', 40), E('atk', 'siege', 5), E('range', 'siege', 20)]],
+        siege_bombard: ['Heated Shot', 'Artillery deal +6 attack and bigger blasts', [E('atk', 'siege', 6)]]
+    };
+    const HIDE = new Set(['stone_wall', 'stone_mining', 'stone_shaft', 'fortified_wall', 'champion', 'pikeman', 'halberdier', 'macana_veteran', 'macana_champion', 'seasoned_scout', 'elite_skirmisher', 'heavy_cavalry_archer',
+        'paladin_upgrade', 'heavy_camel', 'capped_ram', 'siege_ram']);
+    Object.keys(TF).forEach(id => { const t = RESEARCH_DEFS[id]; if (!t) return; const r = TF[id]; try { setProp(t, 'name', r[0]); } catch (e) { } if (r[1]) t.desc = r[1]; if (r[2]) t.effects = r[2]; });
+    // the Fort: four AoE III upgrades instead of the medieval civ techs
+    const FORT = { hill_castle: ['Hill Castle', '🏰', { food: 300, wood: 250 }, 3, 'Buildings have +15% HP', [{ stat: 'hp', who: 'building', mult: 1.15 }]],
+        mountain_castle: ['Mountain Castle', '⛰️', { food: 400, wood: 300, iron: 100 }, 3, 'Towers & forts deal +4 attack', [{ stat: 'atk', who: 'tower', add: 3 }]],
+        revetment: ['Revetment', '🧱', { wood: 300, iron: 150 }, 3, 'Buildings have +15% more HP', [{ stat: 'hp', who: 'building', mult: 1.15 }]],
+        star_fort: ['Star Fort', '⭐', { wood: 500, iron: 300, gold: 200 }, 4, 'Towers & forts deal +5 attack, buildings +15% HP', [{ stat: 'atk', who: 'tower', add: 5 }, { stat: 'hp', who: 'building', mult: 1.15 }]] };
+    Object.keys(FORT).forEach(id => { const f = FORT[id]; RESEARCH_DEFS[id] = { name: f[0], icon: f[1], cost: f[2], time: 28, age: f[3], req: null, desc: f[4], effects: f[5], std: true }; });
+    Object.keys(BUILDING_DEFS).forEach(bk => { const bd = BUILDING_DEFS[bk]; if (!bd.researches) return; bd.researches = bd.researches.filter(id => { const t = RESEARCH_DEFS[id]; return t && !HIDE.has(id) && !t.civReq && !/^elite_/.test(id); }); });
+    BUILDING_DEFS.castle.researches = Object.keys(FORT);
+
+    // ---- 9. cannon recoil: the gun kicks back when it fires, then rolls forward again; a puff of smoke
+    (function () {
+        const KICK = { scorpion: 5, mangonel: 8, trebuchet: 3, bombard_cannon: 11 };
+        const BYCLS = { rocket: 2, organ: 3, leather: 5, quaker: 5, gat: 1.5, bomb: 13 };
+        const rec = (u, def) => {
+            if (!def || !def.isSiege || !def.isRanged) return null;
+            const cd = u.attackCooldown || 0, now = performance.now() / 1000;
+            if (cd > (u.__pcd66 || 0) + 0.04) { u.__rt66 = now; try { if (u.targetEntityId !== undefined || true) { const f = u.facing || 0, R = (u.radius || 12); spawnParticle(u.x + Math.cos(f) * R * 1.3, u.y + Math.sin(f) * R * 0.7 - 5, '#e9e6df', 4); spawnParticle(u.x + Math.cos(f) * R * 1.5, u.y + Math.sin(f) * R * 0.8 - 6, '#8a8780', 2); } } catch (e) { } }
+            u.__pcd66 = cd;
+            const t = now - (u.__rt66 || -9); if (t < 0 || t > 0.55) return null;
+            const mag = (def.__cls66 && BYCLS[def.__cls66]) || KICK[u.type] || 6;
+            const k = t < 0.06 ? t / 0.06 : Math.pow(1 - (t - 0.06) / 0.49, 2);
+            const f = u.facing || 0, o = mag * k;
+            return [-Math.cos(f) * o, -Math.sin(f) * o * 0.62 - (u.type === 'trebuchet' ? 1.5 * k : 0)];
+        };
+        const wrap = nm => { try { const o = window[nm] || eval(nm); } catch (e) { } };
+        try { const _f9 = drawFoot9; drawFoot9 = function (u, def, fac, col) { const r = rec(u, def); if (!r) return _f9.apply(this, arguments); ctx.save(); ctx.translate(r[0], r[1]); try { return _f9.apply(this, arguments); } finally { ctx.restore(); } }; } catch (e) { console.warn('[66] recoil hook', e); }
+    })();
     document.title = 'Empires at War: Victorian';
     setInterval(() => { try { document.querySelectorAll('h1,h2,div,span').forEach(e => { if (e.children.length === 0 && /^\s*MEDIEVAL\s*$/.test(e.textContent)) e.textContent = 'VICTORIAN'; }); } catch (e) { } }, 1500);
-    console.log('[0.6.0] Victorian mode on: ' + CARR.length + ' peoples, no stone');
+    console.log('[0.6.1] Victorian mode on: ' + CARR.length + ' peoples, no stone');
 })();

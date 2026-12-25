@@ -85,7 +85,7 @@ def build(kind, pose, pal, scene=None):
         V, F = cyl(0.04, 0.04, 0.02, 8, False)
     # tunic skirt (follows the pelvis, not the lean)
     SL = pal.get('SL', 0.30) if not pal.get('long') else 0.92; RB = pal.get('skirtR', 0.252) if not pal.get('long') else 0.38
-    V, F = cyl(0.30 if not pal.get('long') else 0.38, 0.215, SL, 16); S.add(V, F, pal['tunic'], 0.0, True, S=(1, 1, 0.74), t=[0, by + dy - SL + 0.08, 0])
+    V, F = cyl(0.30 if not pal.get('long') else 0.38, 0.215, SL, 16); S.add(V, F, pal.get('skirtc', pal['tunic']), 0.0, True, S=(1, 1, 0.74), t=[0, by + dy - SL + 0.08, 0])
     V, F = cyl(RB + 0.004, RB + 0.002, 0.05, 16, False); S.add(V, F, pal['trim'], 0.0, True, S=(1, 1, 0.74), t=[0, by + dy - SL + 0.085, 0])
     for q in range(16):                                                                          # woven pattern on the hem band
         a = 2 * math.pi * q / 16; cube(S, [RB * math.cos(a), by + dy - SL + 0.105, RB * 0.74 * math.sin(a)], (0.028, 0.026, 0.028), pal['trim2'], 0.0, R=ry(-a))
@@ -109,6 +109,9 @@ def build(kind, pose, pal, scene=None):
             else: cc = np.array([0, by + 0.20, 0.0]); sc3 = np.array([0.175, 0.24, 0.115]); yo = (yy - 0.75) * 0.44
             pos = cc + np.array([sc3[0] * math.sin(a), yo, sc3[2] * math.cos(a)]) * 1.0
             ball(S, pos + np.array([sc3[0] * math.sin(a) * 0.05, 0, sc3[2] * math.cos(a) * 0.05]), 1.0, pal['spots'], 0.0, sc=(0.032, 0.03, 0.02), seg=7, rings=5)
+    if pal.get('paint') is not None:                                                         # war paint / body stripes (natives)
+        for sa in (0.5, -0.5): cube(S, [0, by + 0.40, 0.145], (0.05, 0.30, 0.012), pal['paint'], 0.0, R=rz(sa))
+        cube(S, [0, by + 0.22, 0.12], (0.2, 0.035, 0.012), pal['paint'], 0.0)
     PL = pal.get('plate', 0)
     if pal.get('tabard') is not None:
         emb = pal.get('emb'); ec = pal.get('embc', pal['gold'])
