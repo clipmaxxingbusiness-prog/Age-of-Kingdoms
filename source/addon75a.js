@@ -2228,7 +2228,6 @@ function render3D(tms) {
   gl.bindVertexArray(T3.wvao); gl.drawElements(gl.TRIANGLES, T3.wn, gl.UNSIGNED_INT, 0); gl.bindVertexArray(T3.svao); gl.drawArrays(gl.TRIANGLES, 0, T3.sn);
   gl.depthMask(true); gl.disable(gl.BLEND); gl.bindVertexArray(null);
   drawOverlay(W, H);
-  if (window.__battle3d && frameN % 15 === 0) { const c = document.getElementById('cnt3d'); if (c) { let a = 0, b = 0; for (const u of units) { if (u.owner === 'player') a++; else if (/^bot_/.test(u.owner)) b++; } c.innerHTML = '<span style="color:#7db4ff">Blue ' + a + '</span> · <span style="color:#ff8a8a">Red ' + b + '</span>'; } }
   E3.stats = { calls: batches.size, inst: [...batches.keys()].reduce((a, g) => a + g.cnt, 0), tris: [...batches.keys()].reduce((a, g) => a + g.cnt * g.n / 3, 0) | 0 };
 }
 function upload(g) { gl.bindBuffer(gl.ARRAY_BUFFER, g.ib); const need = g.cnt * 80; if (need > g.bufBytes) { g.bufBytes = Math.max(need, g.bufBytes * 2); gl.bufferData(gl.ARRAY_BUFFER, g.bufBytes, gl.DYNAMIC_DRAW); } gl.bufferSubData(gl.ARRAY_BUFFER, 0, g.data, 0, g.cnt * 20); }
@@ -2657,113 +2656,34 @@ function enter() {
     } catch (e) { console.error(e); setMsg('3D view could not start: ' + e.message); ui && (ui.style.display = 'flex'); }
   });
 }
-function leave() {
-  on = false; if (cv) { cv.style.display = 'none'; ov.style.display = 'none'; } if (ui) ui.style.display = 'none'; canvas.style.visibility = 'visible';
-  const vw = VWc(), vh = VHc();
-  try { camera.x = cam.tx / SC - vw / 2; camera.y = cam.tz / SC - vh / 2; clampCamera(); } catch (e) { }
-}
 function syncUI() { if (!ui) return; const s = ui.querySelector('#sel3d'); if (s) s.value = LOOK.name; const r = ui.querySelector('#rev3d'); if (r) r.textContent = reveal ? 'Fog: off' : 'Fog: on'; }
 function setView(n) { const V = { rts: [0.95, 70, 0], low: [1.3, 28, 0], top: [0.25, 120, 0], tilt: [1.05, 46, 0.5] }[n]; if (V) { cam.pol = V[0]; cam.D = V[1]; cam.az = V[2]; } }
 function mkUI() {
   const par = document.querySelector('#gameCanvas').parentElement;
-  ui = document.createElement('div'); ui.id = 'ui3d'; ui.style.cssText = 'position:absolute;left:10px;top:10px;z-index:8;display:none;flex-direction:column;gap:6px;font:600 12px Georgia,serif;color:#f6e3b0;max-width:260px';
+  ui = document.createElement('div'); ui.id = 'ui3d'; ui.style.cssText = 'position:absolute;left:10px;bottom:10px;z-index:8;display:none;flex-direction:column;gap:6px;font:600 12px Georgia,serif;color:#f6e3b0;max-width:260px';
   const btn = 'background:linear-gradient(#4a3418,#2b1d0c);color:#f6e3b0;border:1px solid #c99a3b;border-radius:4px;padding:4px 9px;cursor:pointer;font:700 12px Georgia,serif';
   ui.innerHTML = `<div style="background:rgba(30,20,8,.82);border:1px solid #c99a3b;border-radius:5px;padding:6px 8px;display:flex;flex-direction:column;gap:5px">
-    <div style="color:#ffd45a;font-size:13px">3D view</div>
-    <div style="display:flex;gap:4px;flex-wrap:wrap"><button style="${btn}" id="b2d">Back to 2D</button><button style="${btn}" data-v="rts">RTS</button><button style="${btn}" data-v="low">Low</button><button style="${btn}" data-v="tilt">Angle</button><button style="${btn}" data-v="top">Top</button></div>
-    <div style="display:flex;gap:4px;align-items:center"><span>Look</span><select id="sel3d" style="background:#2b1d0c;color:#f6e3b0;border:1px solid #c99a3b;border-radius:4px;padding:2px 4px"><option value="normal">Normal</option><option value="autumn">Autumn</option><option value="jungle">Jungle</option><option value="snow">Snow</option><option value="desert">Desert</option><option value="dusk">Dusk</option></select><button style="${btn}" id="rev3d">Fog: on</button></div>
-    <div style="display:flex;gap:6px;align-items:center"><button style="${btn}" id="bat3d">Restart 30 v 30</button><span id="cnt3d" style="font-weight:700"></span></div>
+    <div style="color:#ffd45a;font-size:13px">Camera</div>
+    <div style="display:flex;gap:4px;flex-wrap:wrap"><button style="${btn}" data-v="rts">RTS</button><button style="${btn}" data-v="low">Low</button><button style="${btn}" data-v="tilt">Angle</button><button style="${btn}" data-v="top">Top</button></div>
     <div style="font-weight:400;opacity:.75;font-size:11px;line-height:1.35">Click/drag: select · Right-click: order · Middle-drag or Q/E: turn · PgUp/PgDn: tilt · Wheel: zoom · WASD: move · Phone: tap to select/order, drag to pan</div></div>
     <div id="msg3d" style="display:none;background:rgba(120,30,20,.9);border:1px solid #f0a090;border-radius:4px;padding:5px 8px;font-weight:400"></div>`;
   par.appendChild(ui);
-  ui.querySelector('#b2d').onclick = leave; ui.querySelectorAll('[data-v]').forEach(b => b.onclick = () => setView(b.dataset.v));
-  ui.querySelector('#sel3d').onchange = e => { LOOK.name = e.target.value; E3.lookSet = true; applyBiome(); };
-  ui.querySelector('#rev3d').onclick = () => { reveal = !reveal; syncUI(); };
-  ui.querySelector('#bat3d').onclick = () => E3.battle();
-  // entry buttons
-  const mk = (id, txt, title, cls) => { const b = document.createElement('button'); b.id = id; b.className = cls || ''; b.title = title; b.textContent = txt; return b; };
-  const anchor = document.getElementById('btn-center-tc');
-  if (anchor && !document.getElementById('btn-3d')) { const b = mk('btn-3d', '3D', 'Open the 3D view (watch only for now)', anchor.className); b.onclick = () => { on ? leave() : enter(); }; anchor.insertAdjacentElement('afterend', b); }
+  ui.querySelectorAll('[data-v]').forEach(b => b.onclick = () => setView(b.dataset.v));
 }
-function menuButton() {
-  if (document.getElementById('btn-menu-3d')) return true; const a = document.getElementById('btn-menu-singleplayer'); if (!a) return false;
-  const b = document.createElement('button'); b.id = 'btn-menu-3d'; b.className = a.className; b.textContent = '⚔ Watch a 3D battle (30 v 30)'; b.onclick = () => E3.battle(); a.insertAdjacentElement('afterend', b); return true;
-}
-// ---------------------------------------------------------------- 30 v 30 watch-only battle
-const ARMY_A = ['militia', 'militia', 'militia', 'militia', 'militia', 'militia', 'militia', 'militia', 'axeman', 'axeman', 'spearman', 'spearman', 'spearman', 'spearman', 'spearman', 'archer', 'archer', 'archer', 'archer', 'archer', 'crossbowman', 'crossbowman', 'crossbowman', 'skirmisher', 'skirmisher', 'knight', 'knight', 'knight', 'scout', 'mangonel'];
-function findArena() {      // an open, dry patch near the middle of the map
-  const hx = 240, hy = 340, T = TILE_SIZE; let best = null, bd = 1e12;
-  for (let cy = hy; cy < MAP_HEIGHT - hy; cy += T * 2) for (let cx = hx; cx < MAP_WIDTH - hx; cx += T * 2) {
-    const d = Math.hypot(cx - MAP_WIDTH / 2, cy - MAP_HEIGHT / 2); if (d >= bd) continue; let dry = true;
-    for (let y = cy - hy; y <= cy + hy && dry; y += T) for (let x = cx - hx; x <= cx + hx; x += T) { const r = mapGrid[Math.floor(y / T)]; if (!r || r[Math.floor(x / T)] === 2) { dry = false; break; } }
-    if (dry) { best = [cx, cy]; bd = d; }
-  }
-  return best || [MAP_WIDTH / 2, MAP_HEIGHT / 2];
-}
-function spawnArmies() {
-  const U = a => a.filter(t => UNIT_DEFS[t]);
-  const [midX, midY] = findArena(); E3.arena = [midX, midY];
-  for (let i = resourcesList.length - 1; i >= 0; i--) { const r = resourcesList[i]; if (Math.abs(r.x - midX) < 330 && Math.abs(r.y - midY) < 430) resourcesList.splice(i, 1); }
-  for (let i = animals.length - 1; i >= 0; i--) { const a = animals[i]; if (Math.abs(a.x - midX) < 330 && Math.abs(a.y - midY) < 430) animals.splice(i, 1); }
-  for (let i = buildings.length - 1; i >= 0; i--) { const b = buildings[i]; if (b.type !== 'town_center' && Math.abs(b.x - midX) < 330 && Math.abs(b.y - midY) < 430) buildings.splice(i, 1); }
-  const ids = Object.keys(factions).filter(k => k === 'player' || /^bot_/.test(k));
-  const A = ids[0], B = ids[1] || ids[0];
-  for (let i = units.length - 1; i >= 0; i--) units.splice(i, 1);
-  const mk = (list, owner, side) => {
-    const rows = [[], [], [], []]; list.forEach(t => { const d = UNIT_DEFS[t] || {}; (d.isCavalry ? rows[3] : d.isSiege ? rows[3] : d.isRanged ? rows[0] : /spear|pike/.test(t) ? rows[1] : rows[2]).push(t); });
-    // ranged at the back, spears and swords in front, cavalry on the flanks
-    const order = [[0, 150], [1, 100], [2, 62], [3, 130]];
-    for (const [ri, off] of order) { const row = rows[ri]; row.forEach((t, i) => { const n = row.length, z = (i - (n - 1) / 2) * 30 + (ri === 3 ? (i % 2 ? 170 : -170) : 0); const u = createUnit(t, owner, midX + side * off + (Math.random() - 0.5) * 8, midY + z + (Math.random() - 0.5) * 6); u.facing = side < 0 ? 0 : Math.PI; units.push(u); }); }
-  };
-  const L = U(ARMY_A); mk(L, A, -1); mk(L.map(t => t === 'militia' ? 'axeman' : t === 'axeman' ? 'militia' : t === 'skirmisher' ? 'archer' : t), B, 1);
-}
-// every unit goes for its nearest enemy and picks a new one when its target dies (units never walk through the enemy line)
-function battleOrders(first) {
-  if (!window.__battle3d) return;
-  for (const u of units) {
-    if (u.hp <= 0) continue; const cur = u.targetEntityId != null ? units.find(o => o.id === u.targetEntityId) : null;
-    if (u.state === 'attacking' && cur && cur.hp > 0) continue;
-    if (!first && u.state === 'moving' && cur && cur.hp > 0) continue;
-    const e = findNearestEnemy(u.x, u.y, u.owner, 1e9); if (e) { u.state = 'attacking'; u.targetEntityId = e.id; u.targetPos = null; }
-  }
-}
-setInterval(() => { try { if (on && window.__battle3d) battleOrders(false); } catch (e) { } }, 700);
-E3.battle = function () {
-  E3.battling = true; setTimeout(() => { E3.battling = false; }, 2500);
-  const go = () => {
-    try { document.getElementById('main-menu-overlay').style.display = 'none'; } catch (e) { }
-    window.__battle3d = true; const w = window.updateEnemyAI; window.updateEnemyAI = function () { };
-    spawnArmies(); fogGrid.forEach(r => r.fill(2)); reveal = true;
-    // the armies start in the middle of the map and march at each other; the game's own combat logic does the rest
-    const [midX, midY] = E3.arena; battleOrders(true);
-    centerCameraOn(midX, midY); E3.lookSet = false; enter(); setTimeout(() => { setView('tilt'); cam.D = 44; }, 400);
-  };
-  if (typeof gameStarted !== 'undefined' && gameStarted) return go();
-  try { skirmishConfig.mapSize = 'small'; skirmishConfig.playerCiv = 'britons'; skirmishConfig.mapChoice29 = 'river'; skirmishConfig.trade50 = 'none'; skirmishConfig.bots = [{ civ: 'franks', color: '#ef4444', team: 2 }]; startSkirmishBattle(); } catch (e) { console.error(e); }
-  setTimeout(go, 300);
-};
 // ---------------------------------------------------------------- hook into the game loop
+let entering = 0;
 function wrapRender() {
   const orig = window.renderGame; if (!orig || orig.__e3) return;
-  const w = function () { if (on && ready) { try { render3D(performance.now()); } catch (e) { console.error(e); on = false; setMsg('3D view stopped: ' + e.message); leave(); canvas.style.visibility = 'visible'; return orig.apply(this, arguments); } return; } return orig.apply(this, arguments); };
+  const w = function () {
+    const started = typeof gameStarted !== 'undefined' && gameStarted;
+    if (!started) { if (on) { on = false; if (cv) { cv.style.display = 'none'; ov.style.display = 'none'; } if (ui) ui.style.display = 'none'; } return orig.apply(this, arguments); }
+    if ((!on || T3.grid !== mapGrid) && !entering) { entering = 1; setTimeout(() => { entering = 0; }, 2500); enter(); }
+    if (on && ready) { try { render3D(performance.now()); } catch (e) { console.error(e); setMsg('3D view error: ' + e.message); } }
+  };
   w.__e3 = 1; window.renderGame = w;
 }
-function menu29() {
-  const m = document.getElementById('m29'); if (!m || m.querySelector('[data-go="b3d"]')) return !!m; const sp = m.querySelector('[data-go="sp"]'); if (!sp) return false;
-  const b = document.createElement('div'); b.className = 'b'; b.setAttribute('data-go', 'b3d'); b.style.cssText = 'border-color:#e8b84a';
-  b.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg><span>Watch a 3D Battle<small>NEW: 30 v 30 in the new 3D view</small></span>';
-  b.addEventListener('click', e => { e.stopPropagation(); try { m.classList.remove('on'); } catch (x) { } const mm = document.getElementById('main-menu-overlay'); if (mm) { mm.classList.add('hidden'); mm.style.display = 'none'; } E3.battle(); });
-  sp.insertAdjacentElement('afterend', b); return true;
-}
-function autoStart() {
-  try {
-    const f = window.startSkirmishBattle; if (typeof f !== 'function' || f.__a3) return;
-    const g = function () { if (!E3.battling) window.__battle3d = false; const r = f.apply(this, arguments); const camp = !!window.__camp50; setTimeout(() => { if (!on && !E3.noAuto && !camp && !E3.battling) enter(); }, 600); return r; }; g.__a3 = 1; window.startSkirmishBattle = g;
-  } catch (e) { }
-}
-function boot() { mkUI(); menuButton(); menu29(); setTimeout(menu29, 800); setTimeout(menu29, 2500); setTimeout(autoStart, 3000); wrapRender(); setTimeout(wrapRender, 1500); const mo = new MutationObserver(() => { menuButton(); menu29(); if (!document.getElementById('btn-3d')) mkBtnOnly(); }); mo.observe(document.body, { childList: true, subtree: true }); }
-function mkBtnOnly() { const anchor = document.getElementById('btn-center-tc'); if (anchor && !document.getElementById('btn-3d')) { const b = document.createElement('button'); b.id = 'btn-3d'; b.className = anchor.className; b.textContent = '3D'; b.title = 'Open the 3D view (watch only for now)'; b.onclick = () => { on ? leave() : enter(); }; anchor.insertAdjacentElement('afterend', b); } }
-E3.enter = enter; E3.leave = leave; E3.cam = cam; E3.setView = setView; E3.setLook = n => { LOOK.name = n; E3.lookSet = true; applyBiome(); syncUI(); };
-E3.clearCorpses = () => { corpses.length = 0; trk.clear(); }; E3.isOn = () => on; E3.reveal = v => { reveal = !!v; syncUI(); }; E3.look = look; E3.T3 = T3; E3.spawnArmies = spawnArmies;
+function boot() { mkUI(); wrapRender(); setTimeout(wrapRender, 1500); setTimeout(wrapRender, 4000); }
+E3.enter = enter; E3.cam = cam; E3.setView = setView; E3.setLook = n => { LOOK.name = n; E3.lookSet = true; applyBiome(); syncUI(); };
+E3.clearCorpses = () => { corpses.length = 0; trk.clear(); }; E3.isOn = () => on; E3.reveal = v => { reveal = !!v; syncUI(); }; E3.look = look; E3.T3 = T3;
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
