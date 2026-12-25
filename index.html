@@ -464,7 +464,7 @@ kbd{background:#1a1109!important;border:1px solid var(--bz)!important;border-rad
                 Gather resources, forge steel, claim sacred relics, and conquer rival kingdoms.
             </p>
             <p class="mt-auto pt-6 font-ui text-[10px] text-amber-300/50 tracking-widest uppercase">
-                Private School Project • Beta 0.8.0
+                Private School Project • Beta 0.9.0
             </p>
         </div>
 
@@ -11693,7 +11693,7 @@ updateUnits = function (dt) {
 </script>
 <script>
 // ======================================================================
-// Beta 0.8.0 — rounder art (smooth blobs, softer pines), AI difficulty levels, fixed-size civ info box
+// Beta 0.9.0 — rounder art (smooth blobs, softer pines), AI difficulty levels, fixed-size civ info box
 // ======================================================================
 // ---- smooth organic outlines: every blob is a closed curve through its points, not a polygon
 blob = function (cx, cy, rad, id, n, jit) {
@@ -11777,7 +11777,7 @@ function fitCivInfo26(info) {
 </script>
 <script>
 // ======================================================================
-// Beta 0.8.0 — INSTANT MUSIC: try to start the moment the page loads; if the browser blocks it, the very first click / key / touch starts it
+// Beta 0.9.0 — INSTANT MUSIC: try to start the moment the page loads; if the browser blocks it, the very first click / key / touch starts it
 // ======================================================================
 (function () {
     const SE = SoundEngine; let started = false, armed = false, banner = null;
@@ -15619,7 +15619,7 @@ const swordOne = r => `<g transform="rotate(${r} 18 18)"><path d="M18 3.6 L20.4 
     <div class="b" data-go="civs">${SV.shield}<span>Civilizations<small>All ${emblemCivs.length} peoples, units and wonders</small></span></div>
     <div class="b" data-go="set">${SV.gear}<span>Settings<small>Sound, graphics, comforts</small></span></div>
   </div>
-  <div class="foot"><span>Beta 0.8.0</span><span>A student project</span></div>
+  <div class="foot"><span>Beta 0.9.0</span><span>A student project</span></div>
 </div>
 <div class="tip"><b>Did you know?</b><span></span></div>
 <div class="strip"></div>`;
@@ -25452,7 +25452,7 @@ footer.medieval-panel>div:nth-child(3){display:flex!important}
 
     const map = document.createElement('div'); map.className = 'map51'; const cv = document.createElement('canvas'); map.appendChild(cv); root.insertBefore(map, root.firstChild);
     const logo = root.querySelector('.logo'); const logo51 = document.createElement('div'); logo51.className = 'logo51';
-    logo51.innerHTML = '<div class="age">EMPIRES AT WAR:</div><div class="king">Medieval</div><div class="sub"><i></i><span>BETA 0.8.0</span><i></i></div>'; root.appendChild(logo51); if (logo) logo.style.display = 'none';
+    logo51.innerHTML = '<div class="age">EMPIRES AT WAR:</div><div class="king">Medieval</div><div class="sub"><i></i><span>BETA 0.9.0</span><i></i></div>'; root.appendChild(logo51); if (logo) logo.style.display = 'none';
     const tag = root.querySelector('.tag'); if (tag) tag.remove();
 
     // gold gradient-map filter (turns any coloured crest into relief gold)
@@ -31280,6 +31280,842 @@ window.SPR56_CP={"armenians":1,"athenians":1,"aztecs":1,"bengalis":1,"berbers":1
         st.textContent = "#camp52 .nm52{font:700 12.5px 'IM Fell English SC',Georgia,serif;letter-spacing:1.8px;color:#f7ecd2;text-shadow:0 0 2px #000,0 0 4px rgba(0,0,0,.9),1px 1px 2px #000,-1px -1px 2px #000,1px -1px 2px #000,-1px 1px 2px #000;transform:translate(calc(var(--ms,1) * -50%),calc(var(--ms,1) * 25px)) scale(var(--ms,1))}#camp52 .nm52.sel{color:#ffd27a}";
         document.head.appendChild(st);
     } catch (e) { console.warn('camp74', e); }
+})();
+
+</script>
+<script>
+/* addon75a — 3D view (step 1: watch-only). Plain WebGL2, no libraries. The 2D game keeps running underneath; this layer reads its state and draws it.
+   Models come from packs/m3d.js (window.M3D), loaded the first time the 3D view is opened. */
+(function () {
+'use strict';
+const SC = 0.1; const VWc = () => ((typeof viewportWidth !== 'undefined' && viewportWidth) || canvas.width) / cameraZoom, VHc = () => ((typeof viewportHeight !== 'undefined' && viewportHeight) || canvas.height) / cameraZoom;
+                                  // game pixels -> 3D units
+const E3 = window.EAW3D = window.EAW3D || {};
+let gl = null, cv = null, ui = null, ov = null, ovx = null, on = false, ready = false, loadingM = false, reveal = false;
+const cam = { tx: 256, tz: 256, D: 70, az: 0.0, pol: 0.95, fov: 0.62 };
+const LOOK = { name: 'normal' };
+// ---------------------------------------------------------------- biome looks
+const BIOMES = {
+  normal: { g1: '#5f9a3c', g2: '#86b04c', dirt: '#a08458', sand: '#d2c18c', rock: '#7e7a70', fol: [1, 1, 1], sky: '#a9cde6', fog: '#bcd6e6', water: '#3f86b3', sun: [1.0, 0.94, 0.82], exp: 1.0 },
+  autumn: { g1: '#a08a34', g2: '#c9a43c', dirt: '#8f6a3c', sand: '#cdb27a', rock: '#7a7064', fol: [1.75, 0.82, 0.30], sky: '#d6c7a6', fog: '#dccaa2', water: '#4a7d96', sun: [1.0, 0.86, 0.68], exp: 1.0 },
+  jungle: { g1: '#2f7d33', g2: '#4f9f3a', dirt: '#7c5c36', sand: '#c4b57e', rock: '#66705f', fol: [0.78, 1.18, 0.72], sky: '#9fd0c8', fog: '#a9d2c2', water: '#2f8a86', sun: [0.95, 1.0, 0.82], exp: 0.95 },
+  snow:   { g1: '#dfe7ef', g2: '#f2f6fa', dirt: '#9aa0a6', sand: '#c8ccd2', rock: '#8b9097', fol: [0.85, 0.95, 1.0], sky: '#c4d4e6', fog: '#d4e0ec', water: '#4a7fa8', sun: [0.92, 0.96, 1.0], exp: 1.05 },
+  desert: { g1: '#cdb274', g2: '#dcc487', dirt: '#b08a52', sand: '#e1cf9b', rock: '#a58c6a', fol: [1.2, 1.05, 0.55], sky: '#e3d2a8', fog: '#e8d8b0', water: '#3f9aa6', sun: [1.0, 0.92, 0.74], exp: 1.05 },
+  dusk:   { g1: '#4d7a3e', g2: '#6f8f46', dirt: '#7e6446', sand: '#b9a67c', rock: '#6c6a70', fol: [0.95, 0.85, 0.7], sky: '#e0a77f', fog: '#d9a07c', water: '#3b6f94', sun: [1.0, 0.62, 0.36], exp: 0.9 }
+};
+const PAL_TO_LOOK = { euro: 'normal', alpine: 'normal', oasis: 'desert', steppe: 'normal', snow: 'snow', jungle: 'jungle', deccan: 'desert' };
+// ---------------------------------------------------------------- math
+const M4 = {
+  mul(a, b, o) { o = o || new Float32Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) o[c * 4 + r] = a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3]; return o; },
+  persp(fy, asp, n, f) { const t = 1 / Math.tan(fy / 2), o = new Float32Array(16); o[0] = t / asp; o[5] = t; o[10] = (f + n) / (n - f); o[11] = -1; o[14] = 2 * f * n / (n - f); return o; },
+  ortho(l, r, b, t, n, f) { const o = new Float32Array(16); o[0] = 2 / (r - l); o[5] = 2 / (t - b); o[10] = -2 / (f - n); o[12] = -(r + l) / (r - l); o[13] = -(t + b) / (t - b); o[14] = -(f + n) / (f - n); o[15] = 1; return o; },
+  look(e, c, up) {
+    let zx = e[0] - c[0], zy = e[1] - c[1], zz = e[2] - c[2], l = Math.hypot(zx, zy, zz); zx /= l; zy /= l; zz /= l;
+    let xx = up[1] * zz - up[2] * zy, xy = up[2] * zx - up[0] * zz, xz = up[0] * zy - up[1] * zx; l = Math.hypot(xx, xy, xz); xx /= l; xy /= l; xz /= l;
+    const yx = zy * xz - zz * xy, yy = zz * xx - zx * xz, yz = zx * xy - zy * xx, o = new Float32Array(16);
+    o[0] = xx; o[1] = yx; o[2] = zx; o[4] = xy; o[5] = yy; o[6] = zy; o[8] = xz; o[9] = yz; o[10] = zz;
+    o[12] = -(xx * e[0] + xy * e[1] + xz * e[2]); o[13] = -(yx * e[0] + yy * e[1] + yz * e[2]); o[14] = -(zx * e[0] + zy * e[1] + zz * e[2]); o[15] = 1; return o;
+  },
+  // M = T(x,y,z) * Ry(yaw) * S(sx,sy,sz)   (column major)
+  trs(o, x, y, z, yaw, sx, sy, sz) { const c = Math.cos(yaw), s = Math.sin(yaw); o[0] = c * sx; o[1] = 0; o[2] = -s * sx; o[3] = 0; o[4] = 0; o[5] = sy; o[6] = 0; o[7] = 0; o[8] = s * sz; o[9] = 0; o[10] = c * sz; o[11] = 0; o[12] = x; o[13] = y; o[14] = z; o[15] = 1; return o; },
+  // local = T(tx,ty,tz) * T(p) * Rz(a) * T(-p)   (affine, column major)
+  pivz(o, tx, ty, tz, px, py, a) { const c = Math.cos(a), s = Math.sin(a); o[0] = c; o[1] = s; o[2] = 0; o[3] = 0; o[4] = -s; o[5] = c; o[6] = 0; o[7] = 0; o[8] = 0; o[9] = 0; o[10] = 1; o[11] = 0; o[12] = tx + px - (c * px - s * py); o[13] = ty + py - (s * px + c * py); o[14] = tz; o[15] = 1; return o; }
+};
+const hex3 = h => { h = h.replace('#', ''); return [parseInt(h.slice(0, 2), 16) / 255, parseInt(h.slice(2, 4), 16) / 255, parseInt(h.slice(4, 6), 16) / 255]; };
+const lin = c => c.map(v => Math.pow(v, 2.2));
+const sm = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+function hash2(ix, iy) { let h = Math.imul(ix, 374761393) + Math.imul(iy, 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967295; }
+function vnoise(x, y) { const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy, ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy); const a = hash2(ix, iy), b = hash2(ix + 1, iy), c = hash2(ix, iy + 1), d = hash2(ix + 1, iy + 1); return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy; }
+const fbm = (x, y) => vnoise(x, y) * 0.62 + vnoise(x * 2.07, y * 2.07) * 0.28 + vnoise(x * 4.3, y * 4.3) * 0.1;
+// ---------------------------------------------------------------- shaders
+const GLSL_COMMON = `
+vec3 aces(vec3 x){ x*=0.85; return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14),0.0,1.0); }
+`;
+const VS_INST = `#version 300 es
+precision highp float;
+layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNrm; layout(location=2) in vec3 aCol; layout(location=3) in vec2 aSl;
+layout(location=4) in vec4 aM0; layout(location=5) in vec4 aM1; layout(location=6) in vec4 aM2; layout(location=7) in vec4 aM3; layout(location=8) in vec4 aInst;
+uniform mat4 uVP; uniform mat4 uLVP; uniform float uQ; uniform vec3 uFam[216]; uniform vec3 uFix[16]; uniform vec3 uFol;
+out vec3 vC; out vec3 vN; out vec3 vW; out vec4 vL;
+void main(){
+  mat4 M=mat4(aM0,aM1,aM2,aM3); vec4 wp=M*vec4(aPos*uQ,1.0);
+  float s=aSl.x; float m=aSl.y*0.01; vec3 c=aCol;
+  if(s>0.5 && s<9.5) c=uFam[int(aInst.x)*9+int(s+0.5)-1]*m;
+  else if(s>9.5 && s<10.5) c=aInst.yzw*m;
+  else if(s>10.5 && s<11.5) c=aCol*uFol;
+  else if(s>11.5) c=uFix[int(s+0.5)-12]*m;
+  vC=pow(clamp(c,0.0,1.0),vec3(2.2)); vN=normalize(mat3(M)*aNrm); vW=wp.xyz; vL=uLVP*wp; gl_Position=uVP*wp;
+}`;
+const VS_SHADOW = `#version 300 es
+precision highp float;
+layout(location=0) in vec3 aPos; layout(location=4) in vec4 aM0; layout(location=5) in vec4 aM1; layout(location=6) in vec4 aM2; layout(location=7) in vec4 aM3;
+uniform mat4 uLVP; uniform float uQ;
+void main(){ mat4 M=mat4(aM0,aM1,aM2,aM3); gl_Position=uLVP*(M*vec4(aPos*uQ,1.0)); }`;
+const FS_SHADOW = `#version 300 es
+precision mediump float; out vec4 o; void main(){ o=vec4(1.0); }`;
+const LIGHT_FN = `
+uniform highp sampler2DShadow uSh; uniform float uTexel; uniform vec3 uSunDir, uSunCol, uSkyCol, uGndCol, uFogCol, uCamPos; uniform float uFogN, uFogF, uExp, uAmb, uSunI;
+float shadowAt(vec4 l, float ndl){
+  vec3 p=l.xyz/l.w*0.5+0.5; if(p.z>=1.0||p.x<0.0||p.x>1.0||p.y<0.0||p.y>1.0) return 1.0;
+  float b=0.0016+0.0022*(1.0-ndl); float s=0.0;
+  for(int i=-1;i<=1;i++) for(int j=-1;j<=1;j++) s+=texture(uSh, vec3(p.xy+vec2(float(i),float(j))*uTexel, p.z-b));
+  return s/9.0;
+}
+vec3 shade(vec3 c, vec3 n, vec3 w, vec4 l){
+  float ndl=max(dot(n,uSunDir),0.0); float sh=shadowAt(l,ndl);
+  vec3 amb=mix(uGndCol,uSkyCol,n.y*0.5+0.5)*uAmb;
+  vec3 col=c*(amb+uSunCol*uSunI*ndl*sh);
+  float d=length(w-uCamPos); float f=smoothstep(uFogN,uFogF,d);
+  col=mix(col,pow(uFogCol,vec3(2.2)),f);
+  return col;
+}`;
+const FS_INST = `#version 300 es
+precision highp float;
+in vec3 vC; in vec3 vN; in vec3 vW; in vec4 vL; out vec4 o;
+${LIGHT_FN}
+${GLSL_COMMON}
+void main(){ vec3 n=normalize(vN); vec3 col=shade(vC,n,vW,vL); o=vec4(pow(aces(col*uExp),vec3(1.0/2.2)),1.0); }`;
+const VS_TERR = `#version 300 es
+precision highp float;
+layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNrm; layout(location=2) in vec4 aMat;
+uniform mat4 uVP; uniform mat4 uLVP;
+out vec3 vN; out vec3 vW; out vec4 vL; out vec4 vMat;
+void main(){ vN=aNrm; vW=aPos; vMat=aMat; vL=uLVP*vec4(aPos,1.0); gl_Position=uVP*vec4(aPos,1.0); }`;
+const FS_TERR = `#version 300 es
+precision highp float;
+in vec3 vN; in vec3 vW; in vec4 vL; in vec4 vMat; out vec4 o;
+uniform vec3 uG1,uG2,uDirt,uSand,uRock; uniform sampler2D uFog; uniform vec2 uMapSize; uniform float uReveal; uniform float uTime;
+${LIGHT_FN}
+${GLSL_COMMON}
+float h21(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y); }
+void main(){
+  vec3 n=normalize(vN); vec2 p=vW.xz;
+  float n1=vn(p*0.045), n2=vn(p*0.35), n3=vn(p*1.7), n4=vn(p*5.0);
+  vec3 grass=mix(uG1,uG2,clamp(n1*0.9+n2*0.35,0.0,1.0)); grass*=0.86+0.28*n3; grass*=0.93+0.14*n4;
+  vec3 dirt=uDirt*(0.84+0.3*n2)*(0.94+0.12*n4);
+  vec3 sand=uSand*(0.9+0.16*n3);
+  float wd=clamp(vMat.x+vMat.y+vMat.z,0.0,1.0);
+  vec3 c=grass*vMat.x+dirt*vMat.y+sand*vMat.z; c/=max(wd,0.001); c=mix(grass,c,step(0.001,wd));
+  // dirt patches wander across open grass
+  float dp=smoothstep(0.66,0.78,vn(p*0.06+7.0)); c=mix(c,dirt*0.98,dp*0.55*vMat.x);
+  // shores are sandy, steep bits are rocky
+  c=mix(c,sand,(1.0-smoothstep(-0.3,0.25,vW.y))*0.95);
+  c=mix(c,uRock*(0.8+0.3*n3),(1.0-smoothstep(0.62,0.80,n.y))*0.85);
+  c=mix(c,uRock*(0.6+0.3*n3)*0.8,1.0-smoothstep(-1.2,-0.2,vW.y));      // lake bed
+  vec3 lc=pow(clamp(c,0.0,1.0),vec3(2.2));
+  vec3 col=shade(lc,n,vW,vL);
+  float fg=texture(uFog,vW.xz/uMapSize).r; fg=mix(fg,1.0,uReveal);
+  col*=mix(0.0,1.0,smoothstep(0.05,0.45,fg))*mix(0.5,1.0,smoothstep(0.55,0.95,fg));
+  o=vec4(pow(aces(col*uExp),vec3(1.0/2.2)),1.0);
+}`;
+const VS_WATER = `#version 300 es
+precision highp float;
+layout(location=0) in vec3 aPos; layout(location=1) in float aDepth;
+uniform mat4 uVP; uniform float uTime; out vec3 vW; out float vD;
+void main(){ vec3 p=aPos; p.y+=0.04*sin(p.x*0.9+uTime*1.3)+0.03*cos(p.z*1.1+uTime*1.1); vW=p; vD=aDepth; gl_Position=uVP*vec4(p,1.0); }`;
+const FS_WATER = `#version 300 es
+precision highp float;
+in vec3 vW; in float vD; out vec4 o; uniform vec3 uWater, uFogCol, uCamPos, uSunDir; uniform float uTime, uFogN, uFogF, uExp; uniform sampler2D uFog; uniform vec2 uMapSize; uniform float uReveal;
+${GLSL_COMMON}
+void main(){
+  vec2 p=vW.xz; float t=uTime;
+  vec3 n=normalize(vec3(sin(p.x*1.7+t*1.2)*0.12+sin(p.y*0.9-t*0.8)*0.08, 1.0, cos(p.y*1.5+t*1.0)*0.12+cos(p.x*0.8+t*0.7)*0.08));
+  vec3 V=normalize(uCamPos-vW); float fr=pow(1.0-max(dot(n,V),0.0),3.0);
+  vec3 R=reflect(-uSunDir,n); float sp=pow(max(dot(R,V),0.0),90.0);
+  vec3 base=pow(uWater,vec3(2.2)); vec3 sky=pow(uFogCol,vec3(2.2));
+  vec3 col=mix(base*0.8,sky,0.18+0.5*fr)+vec3(1.0,0.95,0.8)*sp*1.4;
+  float foam=(1.0-smoothstep(0.0,0.30,vD))*(0.55+0.45*sin(p.x*3.0+p.y*2.0+t*2.0));
+  col=mix(col,vec3(0.95),clamp(foam,0.0,0.7));
+  float a=smoothstep(0.0,0.35,vD)*0.82+0.14; a=mix(a,1.0,0.0); if(vD<=0.0) discard;
+  float d=length(vW-uCamPos); col=mix(col,sky,smoothstep(uFogN,uFogF,d));
+  float fg=texture(uFog,vW.xz/uMapSize).r; fg=mix(fg,1.0,uReveal); col*=mix(0.0,1.0,smoothstep(0.05,0.45,fg))*mix(0.5,1.0,smoothstep(0.55,0.95,fg));
+  o=vec4(pow(aces(col*uExp),vec3(1.0/2.2)),a);
+}`;
+// ---------------------------------------------------------------- GL helpers
+function mkShader(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error('shader: ' + gl.getShaderInfoLog(s) + '\n' + src.split('\n').slice(0, 3).join('|')); return s; }
+function mkProg(vs, fs) { const p = gl.createProgram(); gl.attachShader(p, mkShader(gl.VERTEX_SHADER, vs)); gl.attachShader(p, mkShader(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('link: ' + gl.getProgramInfoLog(p)); const u = {}; const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i), nm = a.name.replace('[0]', ''); u[nm] = gl.getUniformLocation(p, a.name); } p.u = u; return p; }
+let progI, progS, progT, progW, shFBO, shTex, SH = 2048;
+// ---------------------------------------------------------------- mesh store (decoded models + procedural parts)
+const GEOS = {};          // key -> {vao, n, q, h, ...}
+const dec = (s, T) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new T(u.buffer); };
+const instBuf = { buf: null, cap: 0 };
+function makeVAO(pos, nrm, col, sl, n, q) {
+  const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+  const mk = (data, loc, size, type, norm) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, type, norm, 0, 0); };
+  mk(pos, 0, 3, pos instanceof Float32Array ? gl.FLOAT : gl.SHORT, false);
+  mk(nrm, 1, 3, nrm instanceof Float32Array ? gl.FLOAT : gl.BYTE, !(nrm instanceof Float32Array));
+  mk(col, 2, 3, col instanceof Float32Array ? gl.FLOAT : gl.UNSIGNED_BYTE, !(col instanceof Float32Array));
+  mk(sl, 3, 2, sl instanceof Float32Array ? gl.FLOAT : gl.UNSIGNED_BYTE, false);
+  const ib = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, ib); gl.bufferData(gl.ARRAY_BUFFER, 80 * 64, gl.DYNAMIC_DRAW);
+  const st = 80; for (let k = 0; k < 4; k++) { gl.enableVertexAttribArray(4 + k); gl.vertexAttribPointer(4 + k, 4, gl.FLOAT, false, st, k * 16); gl.vertexAttribDivisor(4 + k, 1); }
+  gl.enableVertexAttribArray(8); gl.vertexAttribPointer(8, 4, gl.FLOAT, false, st, 64); gl.vertexAttribDivisor(8, 1);
+  gl.bindVertexArray(null);
+  return { vao, ib, n, q, cap: 64, data: new Float32Array(20 * 64), cnt: 0, bufBytes: 80 * 64 };
+}
+function geo(key) {
+  if (GEOS[key]) return GEOS[key];
+  const m = window.M3D && window.M3D.models[key]; if (!m) return (GEOS[key] = null);
+  const n = m.n, pos = dec(m.p, Int16Array), nrm = dec(m.nm, Int8Array), c = dec(m.c, Uint8Array), s = dec(m.sl, Uint8Array);
+  const col = new Uint8Array(n * 3), sl = new Uint8Array(n * 2);
+  for (let t = 0; t < n / 3; t++) for (let v = 0; v < 3; v++) { const o = t * 3 + v; col[o * 3] = c[t * 3]; col[o * 3 + 1] = c[t * 3 + 1]; col[o * 3 + 2] = c[t * 3 + 2]; sl[o * 2] = s[t * 2]; sl[o * 2 + 1] = s[t * 2 + 1]; }
+  const g = makeVAO(pos, nrm, col, sl, n, m.s); g.h = m.h; g.fp = m.fp; g.size = m.size; g.key = key; return (GEOS[key] = g);
+}
+// ---------------------------------------------------------------- procedural unit parts
+const FIX = [ // slots 12.. (sRGB hex)
+  '#d9a679', '#4a3a2a', '#aab2bb', '#8a5f33', '#e9e2cf', '#7a5232', '#3a2a1c', '#f2f2f0', '#d6b04a', '#6a4a2c', '#8b8f96', '#5a4a3a',
+  '#9a8a76', '#b8a888', '#6f777f', '#c0392b'];
+// 12 skin, 13 dark cloth, 14 metal, 15 wood, 16 light cloth, 17 horse brown, 18 mane/dark, 19 white, 20 gold, 21 leather, 22 grey stone, 23 hull
+function MB() { return { p: [], n: [], c: [], s: [] }; }
+function qv(m, p, n, slot, mult) { m.p.push(p[0], p[1], p[2]); m.n.push(n[0], n[1], n[2]); m.s.push(slot, mult); }
+function tri(m, a, b, c, slot, mult) { const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2]; let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; const n = [nx / l, ny / l, nz / l]; qv(m, a, n, slot, mult); qv(m, b, n, slot, mult); qv(m, c, n, slot, mult); }
+function box(m, cx, cy, cz, w, h, d, slot, mult = 100, rz = 0, tx = 0, tz2 = 0) {
+  const hx = w / 2, hy = h / 2, hz = d / 2, cr = Math.cos(rz), sr = Math.sin(rz);
+  const V = []; for (const [x, y, z] of [[-hx, -hy, -hz], [hx, -hy, -hz], [hx, hy, -hz], [-hx, hy, -hz], [-hx, -hy, hz], [hx, -hy, hz], [hx, hy, hz], [-hx, hy, hz]]) {
+    let X = x * (1 + 0) , Y = y; if (tx) X += tx * (y > 0 ? 1 : -1) * 0;   // (taper handled via tapered())
+    V.push([cx + X * cr - Y * sr, cy + X * sr + Y * cr, cz + z]);
+  }
+  const F = [[0, 3, 2, 1, 100], [4, 5, 6, 7, 100], [0, 4, 7, 3, 86], [1, 2, 6, 5, 92], [3, 7, 6, 2, 112], [0, 1, 5, 4, 70]];
+  for (const [a, b, c, d2, k] of F) { tri(m, V[a], V[b], V[c], slot, mult * k / 100); tri(m, V[a], V[c], V[d2], slot, mult * k / 100); }
+}
+// frustum-like prism: bottom radius rb (x,z half sizes), top rt, height h (used for robes, hulls, roofs)
+function taper(m, cx, y0, cz, wb, db, wt, dt, h, slot, mult = 100) {
+  const B = [[-wb / 2, -db / 2], [wb / 2, -db / 2], [wb / 2, db / 2], [-wb / 2, db / 2]], T = [[-wt / 2, -dt / 2], [wt / 2, -dt / 2], [wt / 2, dt / 2], [-wt / 2, dt / 2]];
+  const P = (i, t) => t ? [cx + T[i][0], y0 + h, cz + T[i][1]] : [cx + B[i][0], y0, cz + B[i][1]];
+  for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; tri(m, P(i, 0), P(j, 0), P(j, 1), slot, mult * (0.75 + 0.12 * i)); tri(m, P(i, 0), P(j, 1), P(i, 1), slot, mult * (0.75 + 0.12 * i)); }
+  tri(m, P(0, 1), P(1, 1), P(2, 1), slot, mult * 1.1); tri(m, P(0, 1), P(2, 1), P(3, 1), slot, mult * 1.1);
+}
+function prism(m, cx, cy, cz, r, h, seg, slot, mult = 100, axis = 'y', rt = null) {        // cylinder / cone
+  const R2 = rt === null ? r : rt;
+  const pt = (a, rr, hh) => { const x = Math.cos(a) * rr, z = Math.sin(a) * rr; return axis === 'y' ? [cx + x, cy + hh, cz + z] : axis === 'x' ? [cx + hh, cy + x, cz + z] : [cx + x, cy + z, cz + hh]; };
+  for (let i = 0; i < seg; i++) {
+    const a0 = i / seg * 6.2832, a1 = (i + 1) / seg * 6.2832, k = mult * (0.8 + 0.25 * Math.cos((a0 + a1) / 2 - 0.8));
+    tri(m, pt(a0, r, -h / 2), pt(a1, r, -h / 2), pt(a1, R2, h / 2), slot, k); tri(m, pt(a0, r, -h / 2), pt(a1, R2, h / 2), pt(a0, R2, h / 2), slot, k);
+    if (R2 > 0) tri(m, pt(0, 0, h / 2), pt(a0, R2, h / 2), pt(a1, R2, h / 2), slot, mult * 1.1);
+    tri(m, pt(0, 0, -h / 2), pt(a1, r, -h / 2), pt(a0, r, -h / 2), slot, mult * 0.7);
+  }
+}
+function fin(m) {
+  const n = m.p.length / 3, pos = new Float32Array(m.p), nrm = new Float32Array(m.n), col = new Float32Array(n * 3), sl = new Float32Array(m.s);
+  for (let i = 0; i < n; i++) { col[i * 3] = col[i * 3 + 1] = col[i * 3 + 2] = 0.5; }
+  const g = makeVAO(pos, nrm, col, sl, n, 1); return g;
+}
+const PARTS = {};
+function part(key, fn) { const m = MB(); fn(m); PARTS[key] = fin(m); PARTS[key].key = key; return PARTS[key]; }
+function buildParts() {
+  const T = 10, SK = 12, DK = 13, MT = 14, WD = 15, LC = 16, HB = 17, HM = 18, WH = 19, GD = 20, LT = 21, ST = 22, HU = 23;
+  // ---- humanoid
+  part('torso', m => { box(m, 0, 1.3, 0, 0.34, 0.72, 0.6, T, 100); box(m, 0, 0.98, 0, 0.37, 0.1, 0.63, LT, 100); });
+  part('torso_mail', m => { box(m, 0, 1.3, 0, 0.36, 0.74, 0.62, MT, 100); box(m, 0.19, 1.28, 0, 0.04, 0.6, 0.4, T, 100); box(m, 0, 0.98, 0, 0.39, 0.1, 0.65, LT, 100); box(m, 0, 1.0, 0, 0.4, 0.34, 0.66, T, 100, 0); });
+  part('torso_plate', m => { box(m, 0, 1.3, 0, 0.38, 0.76, 0.66, MT, 118); box(m, 0.2, 1.32, 0, 0.05, 0.56, 0.5, T, 100); box(m, 0, 0.98, 0, 0.41, 0.1, 0.69, LT, 100); box(m, 0, 1.68, 0.4, 0.3, 0.14, 0.18, MT, 118); box(m, 0, 1.68, -0.4, 0.3, 0.14, 0.18, MT, 118); });
+  part('torso_robe', m => { taper(m, 0, 0.1, 0, 0.62, 0.7, 0.38, 0.56, 1.62, T, 100); box(m, 0, 1.0, 0, 0.44, 0.09, 0.62, GD, 100); });
+  part('torso_vill', m => { box(m, 0, 1.3, 0, 0.34, 0.72, 0.6, LC, 100); box(m, 0.19, 1.3, 0, 0.04, 0.72, 0.18, T, 100); box(m, 0, 0.98, 0, 0.37, 0.1, 0.63, LT, 100); });
+  part('head_bare', m => { box(m, 0, 1.84, 0, 0.32, 0.34, 0.32, SK, 100); box(m, 0, 1.99, 0, 0.34, 0.1, 0.34, HM, 100); });
+  part('head_cap', m => { box(m, 0, 1.84, 0, 0.32, 0.34, 0.32, SK, 100); box(m, 0, 2.0, 0, 0.36, 0.14, 0.36, LT, 100); });
+  part('head_helm', m => { box(m, 0, 1.84, 0, 0.32, 0.34, 0.32, SK, 100); box(m, 0, 2.0, 0, 0.38, 0.2, 0.38, MT, 100); box(m, 0.2, 1.88, 0, 0.04, 0.22, 0.07, MT, 100); box(m, 0, 2.14, 0, 0.1, 0.12, 0.34, T, 100); });
+  part('head_kettle', m => { box(m, 0, 1.84, 0, 0.32, 0.34, 0.32, SK, 100); prism(m, 0, 2.02, 0, 0.3, 0.07, 8, MT, 100); prism(m, 0, 2.08, 0, 0.17, 0.12, 8, MT, 110); });
+  part('head_great', m => { box(m, 0, 1.88, 0, 0.4, 0.5, 0.4, MT, 100); box(m, 0.21, 1.9, 0, 0.03, 0.06, 0.28, DK, 100); box(m, 0, 2.2, 0, 0.12, 0.22, 0.12, T, 100); });
+  part('head_turban', m => { box(m, 0, 1.84, 0, 0.32, 0.34, 0.32, SK, 100); prism(m, 0, 2.03, 0, 0.26, 0.2, 8, WH, 100); prism(m, 0, 2.17, 0, 0.12, 0.1, 6, WH, 100); });
+  part('head_hood', m => { box(m, 0, 1.84, 0, 0.32, 0.34, 0.32, SK, 100); box(m, -0.04, 1.95, 0, 0.4, 0.36, 0.4, DK, 100); });
+  part('head_straw', m => { box(m, 0, 1.84, 0, 0.32, 0.34, 0.32, SK, 100); prism(m, 0, 2.0, 0, 0.42, 0.04, 8, LC, 100); prism(m, 0, 2.06, 0, 0.18, 0.1, 8, LC, 100); });
+  part('head_feather', m => { box(m, 0, 1.84, 0, 0.32, 0.34, 0.32, SK, 100); box(m, 0, 2.0, 0, 0.36, 0.14, 0.36, DK, 100); box(m, -0.05, 2.18, 0, 0.06, 0.34, 0.06, T, 100, -0.4); box(m, -0.12, 2.3, 0, 0.05, 0.2, 0.05, WH, 100, -0.8); });
+  part('head_crown', m => { box(m, 0, 1.84, 0, 0.32, 0.34, 0.32, SK, 100); prism(m, 0, 2.03, 0, 0.2, 0.1, 6, GD, 100); });
+  part('leg', m => { box(m, 0, 0.5, 0, 0.22, 0.86, 0.24, DK, 100); box(m, 0.04, 0.09, 0, 0.32, 0.16, 0.26, LT, 100); });
+  part('leg_mail', m => { box(m, 0, 0.5, 0, 0.24, 0.86, 0.26, ST, 95); box(m, 0.04, 0.09, 0, 0.32, 0.16, 0.27, LT, 100); });
+  // arms (pivot at shoulder (0,1.62,*); the hanging arm points down -y)
+  const arm = (m, z, slot) => { box(m, 0, 1.3, z, 0.2, 0.66, 0.2, slot, 100); box(m, 0, 0.94, z, 0.16, 0.14, 0.16, SK, 100); };
+  const armT = (key, z, extra) => part(key, m => { arm(m, z, T); if (extra) extra(m, z); });
+  const hand = 0.92;
+  armT('armL', -0.4); armT('armR', 0.4);
+  part('armL_shield', m => { arm(m, -0.4, T); box(m, 0.14, 1.12, -0.52, 0.07, 0.66, 0.52, WD, 100); box(m, 0.18, 1.12, -0.52, 0.04, 0.5, 0.36, T, 100); box(m, 0.215, 1.12, -0.52, 0.04, 0.12, 0.12, MT, 100); });
+  part('armL_round', m => { arm(m, -0.4, T); prism(m, 0.16, 1.1, -0.5, 0.36, 0.07, 10, T, 100, 'x'); prism(m, 0.2, 1.1, -0.5, 0.1, 0.05, 6, MT, 100, 'x'); });
+  part('armL_kite', m => { arm(m, -0.4, T); taper(m, 0.15, 0.72, -0.52, 0.06, 0.06, 0.06, 0.5, 0.0001, T, 100); box(m, 0.15, 1.2, -0.52, 0.07, 0.5, 0.5, T, 100); box(m, 0.15, 0.82, -0.52, 0.07, 0.3, 0.3, T, 100); box(m, 0.19, 1.14, -0.52, 0.03, 0.12, 0.34, GD, 100); });
+  part('armL_bow', m => { arm(m, -0.4, LC); box(m, 0.05, 0.98, -0.42, 0.06, 1.1, 0.06, WD, 100); box(m, 0.18, 1.42, -0.42, 0.06, 0.42, 0.06, WD, 100, -0.5); box(m, 0.18, 0.54, -0.42, 0.06, 0.42, 0.06, WD, 100, 0.5); box(m, 0.28, 0.98, -0.42, 0.02, 1.1, 0.02, WH, 100); });
+  part('armL_hold', m => { arm(m, -0.4, T); });
+  part('armR_sword', m => { arm(m, 0.4, T); box(m, 0.0, 0.88, 0.4, 0.06, 0.14, 0.3, MT, 100); box(m, 0.0, 0.4, 0.4, 0.05, 0.9, 0.12, MT, 118); box(m, 0.0, 0.84, 0.4, 0.1, 0.1, 0.1, GD, 100); });
+  part('armR_axe', m => { arm(m, 0.4, T); box(m, 0, 0.35, 0.4, 0.07, 1.1, 0.07, WD, 100); box(m, 0.0, 0.18, 0.54, 0.05, 0.4, 0.34, MT, 118); box(m, 0.0, 0.2, 0.34, 0.07, 0.18, 0.1, MT, 100); });
+  part('armR_club', m => { arm(m, 0.4, T); box(m, 0, 0.4, 0.4, 0.09, 1.0, 0.09, WD, 100); box(m, 0, 0.0, 0.4, 0.2, 0.34, 0.2, WD, 82); });
+  part('armR_spear', m => { arm(m, 0.4, T); box(m, 0.9, 0.9, 0.4, 2.7, 0.07, 0.07, WD, 100); box(m, 2.35, 0.9, 0.4, 0.36, 0.14, 0.05, MT, 118); box(m, 2.25, 0.9, 0.4, 0.2, 0.2, 0.2, MT, 100, 0.0); });
+  part('armR_pike', m => { arm(m, 0.4, T); box(m, 1.1, 0.9, 0.4, 3.6, 0.07, 0.07, WD, 100); box(m, 3.0, 0.9, 0.4, 0.4, 0.1, 0.05, MT, 118); box(m, 2.5, 0.9, 0.4, 0.1, 0.22, 0.04, T, 100); });
+  part('armR_jav', m => { arm(m, 0.4, T); box(m, 0.8, 0.9, 0.4, 1.9, 0.05, 0.05, WD, 100); box(m, 1.8, 0.9, 0.4, 0.3, 0.1, 0.04, MT, 118); });
+  part('armR_staff', m => { arm(m, 0.4, T); box(m, 0.1, 0.5, 0.4, 0.07, 2.3, 0.07, WD, 100); prism(m, 0.1, 1.68, 0.4, 0.13, 0.04, 6, GD, 100); box(m, 0.1, 1.76, 0.4, 0.04, 0.2, 0.04, GD, 100); box(m, 0.1, 1.76, 0.4, 0.2, 0.04, 0.04, GD, 100); });
+  part('armR_tool', m => { arm(m, 0.4, LC); box(m, 0, 0.5, 0.4, 0.06, 0.95, 0.06, WD, 100); box(m, 0.04, 0.0, 0.4, 0.34, 0.07, 0.07, MT, 100); box(m, 0.2, -0.04, 0.4, 0.07, 0.2, 0.07, MT, 100); });
+  part('armR_draw', m => { arm(m, 0.4, T); box(m, 0.2, 0.92, 0.4, 0.5, 0.025, 0.025, WD, 100); box(m, 0.45, 0.92, 0.4, 0.14, 0.05, 0.05, WH, 100); });
+  part('armR_xbow', m => { arm(m, 0.4, T); box(m, 0.45, 0.94, 0.2, 0.9, 0.1, 0.1, WD, 100); box(m, 0.8, 0.94, 0.2, 0.1, 0.1, 0.8, MT, 100); box(m, 0.8, 0.94, 0.2, 0.02, 0.02, 0.7, WH, 100); });
+  part('armR_gun', m => { arm(m, 0.4, T); box(m, 0.75, 0.96, 0.22, 1.7, 0.1, 0.1, MT, 110); box(m, 0.0, 0.95, 0.24, 0.5, 0.16, 0.1, WD, 100); box(m, 0.35, 0.99, 0.22, 0.1, 0.1, 0.12, MT, 100); });
+  part('armR_bomb', m => { arm(m, 0.4, T); prism(m, 0.15, 0.9, 0.4, 0.16, 0.26, 8, DK, 100); box(m, 0.15, 1.08, 0.4, 0.03, 0.12, 0.03, GD, 100); });
+  part('armR_hold', m => { arm(m, 0.4, T); });
+  // ---- mounts
+  part('horse_body', m => {
+    box(m, 0, 1.2, 0, 1.2, 0.66, 0.54, HB, 100); box(m, 0.55, 1.25, 0, 0.5, 0.7, 0.5, HB, 106); box(m, -0.55, 1.2, 0, 0.5, 0.66, 0.5, HB, 96);
+    box(m, 0.88, 1.52, 0, 0.34, 0.74, 0.28, HB, 100, -0.42); box(m, 1.16, 1.88, 0, 0.5, 0.26, 0.24, HB, 108, -0.1); box(m, 1.4, 1.82, 0, 0.18, 0.16, 0.2, DK, 100);
+    box(m, 0.8, 1.7, 0, 0.1, 0.55, 0.06, HM, 100, -0.42); box(m, -0.95, 1.18, 0, 0.1, 0.6, 0.1, HM, 100, 0.6);
+    box(m, 1.05, 2.04, 0.1, 0.06, 0.13, 0.05, HB, 90); box(m, 1.05, 2.04, -0.1, 0.06, 0.13, 0.05, HB, 90);
+    box(m, 0.05, 1.56, 0, 0.7, 0.08, 0.6, T, 100); box(m, 0.05, 1.46, 0.28, 0.7, 0.34, 0.05, T, 100); box(m, 0.05, 1.46, -0.28, 0.7, 0.34, 0.05, T, 100); });
+  part('horse_leg', m => { box(m, 0, 0.0, 0, 0.16, 0.9, 0.16, HB, 100); box(m, 0.02, -0.5, 0, 0.18, 0.1, 0.18, LT, 100); }, 0);
+  part('camel_body', m => {
+    box(m, 0, 1.45, 0, 1.3, 0.72, 0.58, HB, 128); box(m, -0.2, 1.95, 0, 0.36, 0.4, 0.4, HB, 122); box(m, 0.35, 1.85, 0, 0.3, 0.3, 0.4, HB, 122);
+    box(m, 0.95, 1.9, 0, 0.3, 1.0, 0.26, HB, 128, -0.28); box(m, 1.3, 2.38, 0, 0.5, 0.24, 0.24, HB, 132); box(m, 1.52, 2.34, 0, 0.16, 0.15, 0.2, DK, 100);
+    box(m, 0.05, 1.7, 0, 0.7, 0.07, 0.6, T, 100); box(m, -1.0, 1.4, 0, 0.08, 0.6, 0.08, HM, 100, 0.5); });
+  part('camel_leg', m => { box(m, 0, 0.0, 0, 0.13, 1.25, 0.13, HB, 120); box(m, 0.02, -0.68, 0, 0.2, 0.12, 0.2, LT, 100); });
+  part('ele_body', m => {
+    box(m, 0, 2.0, 0, 2.5, 1.35, 1.25, ST, 90); box(m, 1.1, 2.2, 0, 0.9, 1.2, 1.1, ST, 94); box(m, 1.55, 2.0, 0, 0.5, 0.9, 0.6, ST, 96);
+    box(m, 1.9, 1.35, 0, 0.3, 1.2, 0.3, ST, 96, 0.15); box(m, 2.0, 0.78, 0, 0.22, 0.7, 0.22, ST, 96, 0.5); box(m, 1.8, 2.0, 0.28, 0.9, 0.08, 0.08, WH, 100, -0.3); box(m, 1.8, 2.0, -0.28, 0.9, 0.08, 0.08, WH, 100, -0.3);
+    box(m, 1.1, 2.55, 0.62, 0.6, 0.9, 0.08, ST, 80, 0.2); box(m, 1.1, 2.55, -0.62, 0.6, 0.9, 0.08, ST, 80, -0.2);
+    box(m, 0.0, 2.75, 0, 1.5, 0.12, 1.1, T, 100); box(m, 0.0, 2.95, 0.55, 1.5, 0.4, 0.08, T, 100); box(m, 0.0, 2.95, -0.55, 1.5, 0.4, 0.08, T, 100); box(m, -0.75, 2.95, 0, 0.08, 0.4, 1.1, T, 100);
+    box(m, -1.3, 1.8, 0, 0.1, 0.9, 0.1, ST, 80, 0.2); });
+  part('ele_leg', m => { box(m, 0, 0.0, 0, 0.5, 1.5, 0.5, ST, 92); box(m, 0.0, -0.8, 0, 0.56, 0.12, 0.56, LT, 80); });
+  part('rider_torso', m => { box(m, 0, 1.3, 0, 0.34, 0.72, 0.6, T, 100); box(m, 0, 0.98, 0, 0.37, 0.1, 0.63, LT, 100); box(m, 0.12, 0.62, 0.33, 0.3, 0.7, 0.22, DK, 100); box(m, 0.12, 0.62, -0.33, 0.3, 0.7, 0.22, DK, 100); box(m, 0.2, 0.3, 0.33, 0.3, 0.14, 0.24, LT, 100); box(m, 0.2, 0.3, -0.33, 0.3, 0.14, 0.24, LT, 100); });
+  part('rider_torso_mail', m => { box(m, 0, 1.3, 0, 0.36, 0.74, 0.62, MT, 100); box(m, 0.19, 1.28, 0, 0.04, 0.6, 0.4, T, 100); box(m, 0, 0.98, 0, 0.39, 0.1, 0.65, LT, 100); box(m, 0.12, 0.62, 0.33, 0.3, 0.7, 0.22, ST, 100); box(m, 0.12, 0.62, -0.33, 0.3, 0.7, 0.22, ST, 100); box(m, 0.2, 0.3, 0.33, 0.3, 0.14, 0.24, LT, 100); box(m, 0.2, 0.3, -0.33, 0.3, 0.14, 0.24, LT, 100); });
+  // ---- carts / siege / ships
+  part('wheel', m => { prism(m, 0, 0, 0, 0.5, 0.12, 10, WD, 100, 'z'); prism(m, 0, 0, 0, 0.14, 0.2, 6, LT, 100, 'z'); });
+  part('cart_body', m => { box(m, 0, 0.9, 0, 1.9, 0.4, 1.2, WD, 100); box(m, 0, 1.25, 0.58, 1.9, 0.3, 0.07, WD, 90); box(m, 0, 1.25, -0.58, 1.9, 0.3, 0.07, WD, 90); taper(m, 0, 1.1, 0, 1.8, 1.1, 1.6, 0.9, 0.9, LC, 100); box(m, 0, 1.6, 0, 1.5, 0.05, 0.8, T, 100); });
+  part('siege_base', m => { box(m, 0, 0.75, 0, 2.6, 0.3, 1.5, WD, 100); box(m, 0, 0.58, 0, 2.2, 0.1, 1.9, WD, 80); });
+  part('ram_top', m => { taper(m, 0, 0.9, 0, 2.6, 1.5, 2.4, 1.1, 1.0, WD, 100); box(m, 0, 1.0, 0, 2.7, 0.08, 1.6, T, 100); box(m, 0.5, 1.02, 0, 3.4, 0.4, 0.4, WD, 85); box(m, 2.3, 1.02, 0, 0.35, 0.5, 0.5, MT, 100); });
+  part('cata_top', m => { box(m, 0, 1.2, 0.6, 1.2, 1.0, 0.1, WD, 100, 0.0); box(m, 0, 1.2, -0.6, 1.2, 1.0, 0.1, WD, 100); box(m, 0, 1.75, 0, 0.12, 0.12, 1.3, WD, 100); box(m, 0.4, 0.95, 0.0, 1.2, 0.1, 0.4, T, 100); });
+  part('cata_arm', m => { box(m, 0.0, 0.0, 0, 0.14, 2.2, 0.16, WD, 110); box(m, 0.0, 1.15, 0, 0.5, 0.2, 0.5, LT, 100); });
+  part('treb_top', m => { box(m, 0, 1.9, 0.9, 0.22, 2.2, 0.22, WD, 100, 0.0); box(m, 0, 1.9, -0.9, 0.22, 2.2, 0.22, WD, 100); box(m, 0, 3.0, 0, 0.2, 0.2, 2.0, WD, 100); box(m, 0.7, 1.4, 0.9, 0.2, 1.8, 0.2, WD, 90, -0.6); box(m, 0.7, 1.4, -0.9, 0.2, 1.8, 0.2, WD, 90, -0.6); box(m, -0.8, 1.4, 0.9, 0.2, 1.8, 0.2, WD, 90, 0.6); box(m, -0.8, 1.4, -0.9, 0.2, 1.8, 0.2, WD, 90, 0.6); });
+  part('treb_arm', m => { box(m, 0.0, 0.2, 0, 0.16, 3.2, 0.16, WD, 110); box(m, 0.0, -1.6, 0, 0.6, 0.6, 0.5, ST, 90); box(m, 0.0, 1.8, 0, 0.3, 0.14, 0.3, LT, 100); });
+  part('cannon_top', m => { prism(m, 0.2, 1.1, 0, 0.32, 2.2, 10, MT, 80, 'x', 0.24); prism(m, 1.3, 1.1, 0, 0.36, 0.14, 10, MT, 100, 'x'); box(m, -0.1, 0.9, 0.0, 1.8, 0.3, 1.0, WD, 100); });
+  part('ballista_top', m => { box(m, 0.2, 1.15, 0, 1.6, 0.14, 0.14, WD, 100); box(m, 0.9, 1.15, 0, 0.16, 0.16, 1.9, WD, 100); box(m, 0.9, 1.15, 0, 0.04, 0.04, 1.8, WH, 100); box(m, 0.4, 1.3, 0, 1.0, 0.06, 0.06, MT, 100); box(m, -0.3, 0.9, 0, 0.6, 0.5, 0.5, WD, 90); });
+  part('hull', m => { taper(m, 0, 0, 0, 3.4, 1.5, 3.6, 2.2, 0.9, HU, 100); box(m, 0, 0.92, 0, 3.4, 0.06, 2.0, WD, 120); box(m, 1.9, 0.5, 0, 0.9, 0.9, 0.9, HU, 96, 0.6); box(m, -1.9, 0.8, 0, 0.5, 1.2, 1.2, HU, 90); box(m, -1.7, 1.5, 0, 0.8, 0.5, 1.3, WD, 100); });
+  part('mast', m => { box(m, 0, 2.2, 0, 0.14, 3.2, 0.14, WD, 100); box(m, 0.05, 3.2, 0, 0.1, 0.1, 2.2, WD, 100); box(m, 0.08, 2.4, 0, 0.04, 1.7, 2.0, LC, 100); box(m, 0.1, 2.4, 0, 0.04, 0.5, 2.0, T, 100); box(m, 0, 4.0, 0.0, 0.5, 0.3, 0.04, T, 100); });
+  part('oars', m => { for (let i = -3; i <= 3; i++) { box(m, i * 0.45, 0.5, 1.5, 0.08, 0.08, 1.2, WD, 100); box(m, i * 0.45, 0.5, -1.5, 0.08, 0.08, 1.2, WD, 100); } });
+  part('arrow', m => { box(m, 0, 0, 0, 0.9, 0.05, 0.05, WD, 100); box(m, 0.5, 0, 0, 0.16, 0.08, 0.08, MT, 100); box(m, -0.42, 0, 0, 0.14, 0.14, 0.02, WH, 100); box(m, -0.42, 0, 0, 0.14, 0.02, 0.14, WH, 100); });
+  part('ball', m => { prism(m, 0, 0, 0, 0.3, 0.6, 8, DK, 100, 'y'); prism(m, 0, 0, 0, 0.6 * 0.5, 0.3, 8, DK, 120, 'x'); });
+  part('rock', m => { prism(m, 0, 0, 0, 0.3, 0.55, 7, ST, 100); prism(m, 0, 0, 0, 0.45, 0.28, 7, ST, 110, 'x'); });
+  part('bar', m => { box(m, 0, 0, 0, 1, 1, 1, 14, 100); });
+  part('disc', m => { prism(m, 0, 0.05, 0, 1.0, 0.1, 14, WH, 100); });
+}
+// ---------------------------------------------------------------- unit classification
+const LOOKS = {};
+function look(type) {
+  if (LOOKS[type]) return LOOKS[type];
+  const d = (typeof UNIT_DEFS !== 'undefined' && UNIT_DEFS[type]) || {}, t = type.toLowerCase();
+  const L = { cls: 'inf', w: 'sword', sh: null, head: 'helm', torso: 'torso_mail', leg: 'leg', scale: 1, mount: null, big: 1 };
+  const has = re => re.test(t);
+  if (d.canGather || t === 'villager') { L.cls = 'vill'; L.w = 'tool'; L.head = 'head_straw'; L.torso = 'torso_vill'; }
+  else if (d.naval || d.kind24) { L.cls = 'ship'; L.kind = d.kind24 || 'war'; if (d.isTrader || /trade/.test(t)) L.kind = 'trade'; }
+  else if (d.isTrader || /caravan/.test(t)) { L.cls = 'cart'; }
+  else if (d.isSiege) { L.cls = 'siege'; L.kind = has(/ram/) ? 'ram' : has(/trebuchet/) ? 'treb' : has(/mangonel|catapult|polybolos|hwacha|iron_pagoda/) ? 'cata' : has(/bombard|organ|cannon/) ? 'cannon' : has(/scorpion|ballista/) ? 'ballista' : 'cata'; }
+  else if (d.isPriest || has(/priest|warden|monk|druid/)) { L.cls = 'priest'; L.w = 'staff'; L.head = has(/warrior/) ? 'head_helm' : 'head_hood'; L.torso = 'torso_robe'; }
+  else {
+    L.big = d.isUnique ? 1.06 : 1;
+    const rng = d.isRanged;
+    const pk = d.projKind || '';
+    if (has(/elephant/)) { L.cls = 'cav'; L.mount = 'ele'; L.w = rng ? 'bow' : 'spear'; }
+    else if (d.isCamel || has(/camel/)) { L.cls = 'cav'; L.mount = 'camel'; L.w = rng ? 'bow' : 'spear'; }
+    else if (d.isCavalry) { L.cls = 'cav'; L.mount = 'horse'; L.w = rng ? 'bow' : has(/lance|knight|paladin|cataphract|hussar|huszar|boyar|kona|tiger|sipahi|jaguar|crusader|rider|horseman|cavalry|tarkan|mameluke|conquistador|coustillier|serjeant/) ? 'spear' : 'sword'; }
+    if (L.cls === 'cav') { L.torso = 'rider_torso_mail'; if (L.w === 'bow') L.torso = 'rider_torso'; }
+    if (L.w === 'bow' || rng) {
+      if (L.cls !== 'cav') L.w = /bolt/.test(pk) || has(/crossbow|chukonu|arbalest|genoese/) ? 'xbow' : /shot|cannon|rocket/.test(pk) || has(/cannon|arquebus|musket|janissary|handgun|organ|bombard|conquistador|grenad/) ? 'gun' : /javelin/.test(pk) || has(/skirmisher|javelin|gaetul|massyl|numidian|plumed/) ? 'jav' : /chakram/.test(pk) ? 'jav' : 'bow';
+      if (L.cls !== 'cav') { L.head = L.w === 'gun' ? 'head_kettle' : 'head_cap'; L.torso = L.w === 'gun' || L.w === 'xbow' ? 'torso_mail' : 'torso'; if (L.w === 'bomb') L.torso = 'torso'; }
+      if (has(/grenad/)) L.w = 'bomb';
+    } else {
+      if (has(/spear|pike|kamayuk|lance|hirdman|kona|paika|gaetul|sarissa|spartiate|janissary_spear|druzhinnik|polear|halberd|swiss|thegn|hoplite|pikeman/)) L.w = has(/pike|swiss|kamayuk/) ? 'pike' : 'spear';
+      else if (has(/axe|berserk|woad|huskarl|tomahawk|valiant/)) L.w = 'axe';
+      else if (has(/club|macana|jaguar|tupinamba|guecha/)) L.w = 'club';
+      else L.w = 'sword';
+      if (L.cls !== 'cav') L.sh = has(/archer|axeman|berserk|woad|jaguar|eagle|pike|swiss|kamayuk|skirmish/) ? null : has(/militia|legion|centurion|samurai|knight|paladin|varang|teut|serj|thegn|hirdman|huskarl|spartiate|almogavar|swiss_guard/) ? 'armL_shield' : 'armL_round';
+      if (L.w === 'pike') L.sh = null;
+      if (L.cls !== 'cav') L.head = has(/knight|paladin|teutonic|templar|crusader/) ? 'head_great' : has(/samurai|liao|huskarl|legion|centurion|varang|spartiate|thegn|hirdman|militia/) ? 'head_helm' : has(/woad|berserk|jaguar|eagle|tupinamba|macana/) ? 'head_bare' : 'head_kettle';
+      if (L.cls !== 'cav') L.torso = has(/woad|berserk|jaguar|eagle|tupinamba|macana|guecha|zanj|nat_/) ? 'torso' : has(/knight|paladin|teutonic|cataphract|templar|crusader|centurion|swiss/) ? 'torso_plate' : 'torso_mail';
+      L.leg = L.torso === 'torso_plate' ? 'leg_mail' : 'leg';
+    }
+    if (/turk|janissary|sipahi|persian|saracen|mameluke|camel|shotelai|gbeto|sami|bedouin|arambai|rajput|nair/.test(t) && L.head !== 'head_great') L.head = 'head_turban';
+    if (/knight|paladin|cataphract|hussar|huszar|boyar|plumed|winged/.test(t) && L.cls === 'cav') L.head = 'head_great';
+    if (/winged|plumed|huszar/.test(t)) L.head = 'head_feather';
+    if (/king|hero|centurion/.test(t)) L.head = 'head_crown';
+    if (L.cls === 'cav' && !L.head) L.head = 'head_helm';
+    if (L.cls === 'cav' && L.mount === 'ele') L.scale = 1.0;
+  }
+  L.armL = L.cls === 'cav' ? (L.sh || (L.w === 'bow' ? 'armL_bow' : 'armL_shield')) : (L.w === 'bow' ? 'armL_bow' : (L.w === 'xbow' || L.w === 'gun') ? 'armL_hold' : (L.sh || (L.cls === 'vill' || L.cls === 'priest' ? 'armL' : 'armL')));
+  L.armR = L.w === 'bow' ? 'armR_draw' : 'armR_' + (L.w === 'bomb' ? 'bomb' : L.w);
+  if (!PARTS[L.armR]) L.armR = 'armR_hold';
+  return (LOOKS[type] = L);
+}
+// ---------------------------------------------------------------- terrain
+const T3 = { vx: 0, vz: 0, h: null, vao: null, n: 0, wvao: null, wn: 0, fogTex: null, fogData: null, grid: null, key: '', waterY: -0.35, bio: 'normal' };
+function terrainBuild() {
+  const cols = MAP_COLS, rows = MAP_ROWS, vx = cols * 2 + 1, vz = rows * 2 + 1, sp = TILE_SIZE * SC / 2;
+  const tile = (c, r) => { c = Math.max(0, Math.min(cols - 1, c)); r = Math.max(0, Math.min(rows - 1, r)); return mapGrid[r] ? mapGrid[r][c] : 0; };
+  const samp = (fn, i, j) => { const fx = i / 2 - 0.5, fz = j / 2 - 0.5, c0 = Math.floor(fx), r0 = Math.floor(fz), tx = fx - c0, tz = fz - r0; const g = (c, r) => fn(tile(c, r)); return (g(c0, r0) * (1 - tx) + g(c0 + 1, r0) * tx) * (1 - tz) + (g(c0, r0 + 1) * (1 - tx) + g(c0 + 1, r0 + 1) * tx) * tz; };
+  const h = new Float32Array(vx * vz), wat = new Float32Array(vx * vz), mat = new Float32Array(vx * vz * 4);
+  for (let j = 0; j < vz; j++) for (let i = 0; i < vx; i++) {
+    const k = j * vx + i, X = i * sp, Z = j * sp;
+    const w = samp(t => t === 2 ? 1 : 0, i, j), d = samp(t => t === 1 ? 1 : 0, i, j), s = samp(t => t === 3 ? 1 : 0, i, j);
+    wat[k] = w; mat[k * 4] = Math.max(0, 1 - d - s - w * 0.5); mat[k * 4 + 1] = d; mat[k * 4 + 2] = s + w * 0.6; mat[k * 4 + 3] = w;
+    const hills = (fbm(X / 26, Z / 26) - 0.5) * 2.2 + (fbm(X / 70 + 9, Z / 70 + 4) - 0.5) * 2.6;
+    const ed = Math.min(X, Z, (vx - 1) * sp - X, (vz - 1) * sp - Z), ef = sm(0, 9, ed);
+    h[k] = ((hills * 0.8 + 1.1) * (1 - Math.min(1, w * 1.4)) - 1.7 * Math.min(1, w * 1.25)) * ef + (1 - ef) * -1.6; if (ed < 9) wat[k] = Math.max(wat[k], 1 - ef);
+  }
+  // soften once so banks slope instead of stepping
+  const h2 = new Float32Array(h);
+  for (let j = 1; j < vz - 1; j++) for (let i = 1; i < vx - 1; i++) { const k = j * vx + i; h2[k] = (h[k] * 4 + h[k - 1] + h[k + 1] + h[k - vx] + h[k + vx]) / 8; }
+  T3.h = h2; T3.vx = vx; T3.vz = vz; T3.sp = sp;
+  const pos = new Float32Array(vx * vz * 3), nrm = new Float32Array(vx * vz * 3);
+  for (let j = 0; j < vz; j++) for (let i = 0; i < vx; i++) { const k = j * vx + i; pos[k * 3] = i * sp; pos[k * 3 + 1] = h2[k]; pos[k * 3 + 2] = j * sp; }
+  for (let j = 0; j < vz; j++) for (let i = 0; i < vx; i++) { const k = j * vx + i, a = h2[j * vx + Math.max(0, i - 1)], b = h2[j * vx + Math.min(vx - 1, i + 1)], c = h2[Math.max(0, j - 1) * vx + i], d = h2[Math.min(vz - 1, j + 1) * vx + i]; const nx = (a - b) / (2 * sp), nz = (c - d) / (2 * sp), l = Math.hypot(nx, 1, nz); nrm[k * 3] = nx / l; nrm[k * 3 + 1] = 1 / l; nrm[k * 3 + 2] = nz / l; }
+  const idx = []; const widx = [];
+  for (let j = 0; j < vz - 1; j++) for (let i = 0; i < vx - 1; i++) { const a = j * vx + i, b = a + 1, c = a + vx, d = c + 1; idx.push(a, c, b, b, c, d); if (h2[a] < T3.waterY + 0.12 || h2[b] < T3.waterY + 0.12 || h2[c] < T3.waterY + 0.12 || h2[d] < T3.waterY + 0.12) widx.push(a, c, b, b, c, d); }
+  if (T3.vao) gl.deleteVertexArray(T3.vao);
+  T3.vao = gl.createVertexArray(); gl.bindVertexArray(T3.vao);
+  const mkb = (data, loc, size, target) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0); };
+  mkb(pos, 0, 3); mkb(nrm, 1, 3); mkb(mat, 2, 4);
+  const eb = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, eb); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(idx), gl.STATIC_DRAW); T3.n = idx.length;
+  gl.bindVertexArray(null);
+  // water: same vertices, flat at water level, depth attribute = how far the ground is below the surface
+  const wpos = new Float32Array(vx * vz * 3), dep = new Float32Array(vx * vz);
+  for (let k = 0; k < vx * vz; k++) { wpos[k * 3] = pos[k * 3]; wpos[k * 3 + 1] = T3.waterY; wpos[k * 3 + 2] = pos[k * 3 + 2]; dep[k] = T3.waterY - h2[k]; }
+  if (T3.wvao) gl.deleteVertexArray(T3.wvao);
+  T3.wvao = gl.createVertexArray(); gl.bindVertexArray(T3.wvao);
+  const mkw = (data, loc, size) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0); };
+  mkw(wpos, 0, 3); mkw(dep, 1, 1);
+  const web = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, web); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(widx), gl.STATIC_DRAW); T3.wn = widx.length;
+  gl.bindVertexArray(null);
+  { const MW = (vx - 1) * sp, MH = (vz - 1) * sp, F = 900, q = [];
+    const quad = (x0, z0, x1, z1) => q.push(x0, T3.waterY, z0, 2, x1, T3.waterY, z0, 2, x0, T3.waterY, z1, 2, x1, T3.waterY, z0, 2, x1, T3.waterY, z1, 2, x0, T3.waterY, z1, 2);
+    quad(-F, -F, MW + F, 0); quad(-F, MH, MW + F, MH + F); quad(-F, 0, 0, MH); quad(MW, 0, MW + F, MH);
+    const sp2 = new Float32Array(q.length / 4 * 3), dd = new Float32Array(q.length / 4); for (let i = 0; i < dd.length; i++) { sp2[i * 3] = q[i * 4]; sp2[i * 3 + 1] = q[i * 4 + 1]; sp2[i * 3 + 2] = q[i * 4 + 2]; dd[i] = q[i * 4 + 3]; }
+    if (T3.svao) gl.deleteVertexArray(T3.svao); T3.svao = gl.createVertexArray(); gl.bindVertexArray(T3.svao);
+    const mk2 = (data, loc, size) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0); };
+    mk2(sp2, 0, 3); mk2(dd, 1, 1); T3.sn = dd.length; gl.bindVertexArray(null); }
+  T3.grid = mapGrid; T3.cols = cols; T3.rows = rows;
+  if (T3.fogTex) gl.deleteTexture(T3.fogTex);
+  T3.fogTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, T3.fogTex); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, cols, rows, 0, gl.RED, gl.UNSIGNED_BYTE, null);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  T3.fogData = new Uint8Array(cols * rows);
+}
+function gY(gx, gy) {     // ground height at game coordinates
+  if (!T3.h) return 0;
+  const sp = T3.sp, fx = Math.max(0, Math.min(T3.vx - 1.001, gx * SC / sp)), fz = Math.max(0, Math.min(T3.vz - 1.001, gy * SC / sp)), i = fx | 0, j = fz | 0, tx = fx - i, tz = fz - j, h = T3.h, vx = T3.vx;
+  return (h[j * vx + i] * (1 - tx) + h[j * vx + i + 1] * tx) * (1 - tz) + (h[(j + 1) * vx + i] * (1 - tx) + h[(j + 1) * vx + i + 1] * tx) * tz;
+}
+function fogUpdate() {
+  if (!T3.fogData || typeof fogGrid === 'undefined') return;
+  const c = T3.cols, r = T3.rows, d = T3.fogData;
+  for (let y = 0; y < r; y++) { const row = fogGrid[y]; if (!row) continue; for (let x = 0; x < c; x++) { const v = row[x] | 0; d[y * c + x] = v >= 2 ? 255 : v === 1 ? 150 : 0; } }
+  gl.bindTexture(gl.TEXTURE_2D, T3.fogTex); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, c, r, gl.RED, gl.UNSIGNED_BYTE, d);
+}
+// ---------------------------------------------------------------- batches (instances per mesh)
+const batches = new Map();
+function batchFor(g) { let b = batches.get(g); if (!b) { b = g; batches.set(g, b); } return b; }
+function addInst(g, M, fam, tr, tg, tb) {
+  let b = g; if (b.cnt >= b.cap) { b.cap *= 2; const nd = new Float32Array(b.cap * 20); nd.set(b.data); b.data = nd; }
+  const o = b.cnt * 20, d = b.data; for (let i = 0; i < 16; i++) d[o + i] = M[i]; d[o + 16] = fam; d[o + 17] = tr; d[o + 18] = tg; d[o + 19] = tb; b.cnt++;
+  if (b.cnt === 1) batches.set(g, g);
+}
+// ---------------------------------------------------------------- families / palettes
+let famIdx = {}, famArr = new Float32Array(216 * 3);
+function setupFam() {
+  const P = window.M3D && window.M3D.pal || {}, names = Object.keys(P); famIdx = {};
+  names.forEach((n, i) => { famIdx[n] = i; P[n].forEach((h, s) => { const c = hex3(h); famArr.set(c, (i * 9 + s) * 3); }); });
+}
+function famOf(owner) {
+  const f = typeof factions !== 'undefined' && factions[owner]; const civ = f && f.civ; const M = window.M3D || {};
+  const key = (M.fam && M.fam[civ]) || 'west'; return famIdx[key] || 0;
+}
+function teamRGB(owner) { const f = typeof factions !== 'undefined' && factions[owner]; const c = f && f.color || '#3b82f6'; return hex3(c.length === 7 ? c : '#3b82f6'); }
+// ---------------------------------------------------------------- scene gathering
+const tmpM = new Float32Array(16), tmpB = new Float32Array(16), tmpL = new Float32Array(16), tmpR = new Float32Array(16);
+const trk = new Map();          // unit id -> smoothed pose / animation state
+let corpses = [], frameN = 0, vpM = null, camPos = [0, 0, 0], T = 0, lastT = 0, dtF = 0.016, frustum = null;
+const vis = { f: (gx, gy) => true };
+function fogAt(gx, gy) { if (reveal) return 2; const r = fogGrid[Math.floor(gy / TILE_SIZE)]; return r ? (r[Math.floor(gx / TILE_SIZE)] | 0) : 0; }
+function inView(x, y, z, r) {
+  const m = vpM, cx = m[0] * x + m[4] * y + m[8] * z + m[12], cy = m[1] * x + m[5] * y + m[9] * z + m[13], cw = m[3] * x + m[7] * y + m[11] * z + m[15];
+  if (cw < -r) return false; const k = r * 1.8 + 0.001; return Math.abs(cx) <= cw + k * m[0] + k && Math.abs(cy) <= cw + k;
+}
+const ISWALL = t => t === 'palisade_wall' || t === 'palisade_gate';
+function gatherBuildings() {
+  for (const b of buildings) {
+    if (!reveal && fogAt(b.x, b.y) < 1 && !isAlly(b.owner)) continue;
+    const g = geo('b_' + (b.type === 'town_center' ? tcKey(b) : b.type)) || geo('b_' + b.type); if (!g) continue;
+    const gx = b.x * SC, gz = b.y * SC, gy = gY(b.x, b.y), sz = (b.size || g.size || 60) * SC * 1.08 / (g.fp || 8), prog = b.built === false ? Math.max(0.12, (b.buildProgress || 0) / (b.buildTime || 1)) : 1;
+    if (!inView(gx, gy + 3, gz, g.fp * sz)) continue;
+    let yaw = -((b.rot | 0) % 8) * Math.PI / 4;
+    if (ISWALL(b.type)) yaw = wallYaw(b);
+    M4.trs(tmpM, gx, gy - 0.12, gz, yaw, sz, sz * (0.25 + 0.75 * prog), sz);
+    const t = teamRGB(b.owner); addInst(g, tmpM, famOf(b.owner), t[0], t[1], t[2]);
+  }
+}
+function tcKey(b) { const a = typeof factions !== 'undefined' && factions[b.owner] ? (factions[b.owner].age | 0) : 3; return a <= 1 ? 'town_center_a1' : a === 2 ? 'town_center_a2' : a >= 4 ? 'town_center_a4' : 'town_center'; }
+function isAlly(o) { try { return o === 'player' || isAllied(o, 'player'); } catch (e) { return false; } }
+function wallYaw(b) { let h = 0, v = 0; for (const o of buildings) { if (o === b || !ISWALL(o.type)) continue; const dx = Math.abs(o.x - b.x), dy = Math.abs(o.y - b.y); if (dx < 70 && dy < 20) h++; else if (dy < 70 && dx < 20) v++; } return v > h ? Math.PI / 2 : 0; }
+const TREEN = { oak: 3, maple: 3, pine: 3, snowpine: 2, snowfir: 2, birch: 2, palm: 2, acacia: 2, jungle: 2, banyan: 2 };
+function gatherResources() {
+  for (const r of resourcesList) {
+    if (!reveal && fogAt(r.x, r.y) < 1) continue;
+    let key, sc = 1, yawv = hash2(r.id | 0, 7) * 6.28;
+    if (r.type === 'wood') { let k = r.tree29 || (window.TREES29 && TREES29.treeKind ? TREES29.treeKind(r) : 'oak'); if (!TREEN[k]) k = 'oak'; const n = TREEN[k]; key = 'p_' + k + (((r.treeV29 | 0) + (r.id | 0)) % n); sc = 0.62 + 0.3 * hash2(r.id | 0, 3); }
+    else if (r.type === 'gold') { key = 'p_gold'; sc = 1.1; } else if (r.type === 'stone') { key = 'p_stone' + ((r.id | 0) % 2 ? '1' : ''); sc = 1.15; }
+    else if (r.type === 'iron') { key = 'p_iron'; sc = 1.1; } else if (r.type === 'coal') { key = 'p_coal'; sc = 1.1; }
+    else if (r.type === 'food') { key = 'p_food' + ((r.berry29 === 'blueberry' || (window.TREES29 && TREES29.berryKind && TREES29.berryKind(r) === 'blueberry')) ? 1 : 0); sc = 0.62; }
+    else if (r.type === 'carcass') { const g = geo(ANIM_MODEL[r.animalType] || 'a_deer'); if (!g) continue; const gx = r.x * SC, gz = r.y * SC, gy = gY(r.x, r.y); if (!inView(gx, gy + 1, gz, 3)) continue; const s0 = 0.55 + 0.3 * Math.max(0, Math.min(1, (r.amount || 1) / (r.maxAmount || 1))); M4.trs(tmpM, gx, gy + 0.3, gz, yawv, s0, s0, s0); const rx = new Float32Array(16); rx[0] = 1; rx[5] = 0; rx[6] = 1; rx[9] = -1; rx[10] = 0; rx[15] = 1; M4.mul(tmpM, rx, tmpB); addInst(g, tmpB, 0, 0, 0, 0); continue; }
+    else continue;
+    const g = geo(key); if (!g) continue; const gx = r.x * SC, gz = r.y * SC, gy = gY(r.x, r.y);
+    if (!inView(gx, gy + 3, gz, 6)) continue;
+    const amt = r.maxAmount ? Math.max(0.55, r.amount / r.maxAmount) : 1; if (r.type !== 'wood') sc *= 0.7 + 0.3 * amt;
+    M4.trs(tmpM, gx, gy - 0.05, gz, yawv, sc, sc, sc); addInst(g, tmpM, 0, 0, 0, 0);
+  }
+}
+const ANIM_MODEL = { deer: 'a_deer', boar: 'a_boar', wolf: 'a_wolf', bear: 'a_bear', moose: 'a_moose', hare: 'a_hare', rabbit: 'a_hare' };
+function gatherAnimals() {
+  for (const a of animals) {
+    if (a.hp <= 0 || (!reveal && fogAt(a.x, a.y) < 2)) continue;
+    const g = geo(ANIM_MODEL[a.type] || 'a_deer'); if (!g) continue;
+    let t = trk.get('a' + a.id); if (!t) { t = { x: a.x, y: a.y, ph: hash2(a.id | 0, 1) * 6, yaw: -(a.facing || 0) }; trk.set('a' + a.id, t); }
+    const dx = a.x - t.x, dy = a.y - t.y, mv = Math.hypot(dx, dy); t.x = a.x; t.y = a.y; t.seen = frameN; t.ph += mv * 0.12; const want = -(a.facing || 0); let df = want - t.yaw; df = Math.atan2(Math.sin(df), Math.cos(df)); t.yaw += df * Math.min(1, dtF * 8);
+    const gx = a.x * SC, gz = a.y * SC, gy = gY(a.x, a.y); if (!inView(gx, gy + 1, gz, 3)) continue;
+    const s = a.type === 'hare' ? 1 : a.type === 'boar' ? 0.8 : a.type === 'moose' ? 0.85 : a.type === 'bear' ? 0.9 : 0.8;
+    M4.trs(tmpM, gx, gy + Math.abs(Math.sin(t.ph * 3)) * 0.05 * Math.min(1, mv), gz, t.yaw, s, s, s); addInst(g, tmpM, 0, 0, 0, 0);
+  }
+}
+// pose parameters for the humanoid rigs
+const riderB = new Float32Array(16), riderM = new Float32Array(16);
+function drawRig(owner, L, base, P) {
+  const st = teamRGB(owner), W = P.walk, ph = P.ph, A = P.A, sw = Math.sin(ph) * 0.75 * W, bob = Math.abs(Math.sin(ph)) * 0.07 * W;
+  const put = (B, key, tx, ty, tz, px, py, ang) => { const g = PARTS[key]; if (!g) return; M4.pivz(tmpL, tx, ty, tz, px, py, ang); M4.mul(B, tmpL, tmpR); addInst(g, tmpR, 0, st[0], st[1], st[2]); };
+  if (L.cls === 'cav' || L.cls === 'cart') {
+    const mount = L.cls === 'cart' ? 'horse' : L.mount, bk = mount + '_body', lk = mount + '_leg';
+    const lgx = mount === 'ele' ? 0.8 : mount === 'camel' ? 0.5 : 0.52, lz = mount === 'ele' ? 0.5 : 0.2, ly = mount === 'ele' ? 1.45 : mount === 'camel' ? 1.3 : 0.92;
+    const gal = Math.sin(ph * (mount === 'ele' ? 0.7 : 1.15)) * (mount === 'ele' ? 0.45 : 0.85) * W, bb = Math.abs(Math.sin(ph * 1.15)) * 0.1 * W;
+    put(base, bk, 0, bb, 0, 0, 0, 0);
+    put(base, lk, lgx, ly, lz, 0, 0, gal); put(base, lk, lgx, ly, -lz, 0, 0, -gal); put(base, lk, -lgx, ly, lz, 0, 0, -gal); put(base, lk, -lgx, ly, -lz, 0, 0, gal);
+    if (L.cls === 'cart') { put(base, 'cart_body', -1.0, 0.3 + bb, 0, 0, 0, 0); for (const [x, z] of [[-1.45, 0.75], [-1.45, -0.75], [-0.45, 0.75], [-0.45, -0.75]]) { put(base, 'wheel', x, 0.5, z, 0, 0, ph * 0.9 * W); } return; }
+    const ry = mount === 'ele' ? 2.95 : mount === 'camel' ? 1.8 : 1.58, rs = mount === 'ele' ? 0.85 : 0.95;
+    M4.trs(riderB, 0.05, ry - 0.95 * rs + bb, 0, 0, rs, rs, rs); M4.mul(base, riderB, riderM);
+    put(riderM, L.torso, 0, 0, 0, 0, 0, 0); put(riderM, L.head || 'head_helm', 0, 0, 0, 0, 0, 0);
+    const bow = L.w === 'bow', aR = A.on ? (bow ? 1.3 : A.r) : (bow ? 1.35 : 0.5), aL = bow ? 1.4 : 0.2;
+    put(riderM, L.armL, 0, 0, 0, 0, 1.62, aL); put(riderM, L.armR, A.on && !bow ? A.tx : 0, 0, 0, 0, 1.62, aR);
+    return;
+  }
+  if (L.cls === 'priest') {
+    put(base, L.torso, 0, bob, 0, 0, 0, 0); put(base, L.head, 0, bob, 0, 0, 0, 0);
+    put(base, 'armL', 0, bob, 0, 0, 1.62, P.cast ? 2.4 : -sw * 0.5); put(base, 'armR_staff', 0, bob, 0, 0, 1.62, P.cast ? 2.2 : 0.15 + sw * 0.2); return;
+  }
+  const leg = L.leg || 'leg';
+  put(base, leg, 0, bob, 0.15, 0, 0.95, sw); put(base, leg, 0, bob, -0.15, 0, 0.95, -sw);
+  put(base, L.torso, 0, bob, 0, 0, 0, 0); put(base, L.head, 0, bob, 0, 0, 0, 0);
+  let aR, aL, tx = 0;
+  if (L.w === 'bow') { if (A.on) { aL = 1.45; aR = 1.4; tx = -0.3 * (1 - A.k); } else { aL = 0.5 + sw * 0.4; aR = 0.2 - sw * 0.4; } }
+  else if (L.w === 'xbow' || L.w === 'gun') { if (A.on) { aL = 1.25; aR = 1.2; } else { aL = -sw * 0.4; aR = 0.3 + sw * 0.3; } }
+  else if (L.w === 'spear' || L.w === 'pike') { if (A.on) { aR = 0.9 + A.k * 0.5; tx = Math.sin(A.k * 3.14) * 0.7; aL = 0.5; } else { aR = 0.3 + sw * 0.35; aL = -sw * 0.4; } }
+  else if (L.w === 'jav') { aR = A.on ? A.r : 0.4 + sw * 0.4; aL = A.on ? 0.9 : -sw * 0.4; }
+  else { aR = A.on ? A.r : 0.18 + sw * 0.5; aL = A.on ? 0.55 : (L.armL === 'armL_shield' || L.armL === 'armL_round' ? -sw * 0.15 : -sw * 0.45); }
+  if (L.cls === 'vill' && P.work) { aR = P.wk; aL = 0.5; }
+  if (L.cls === 'vill' && P.carry) { aR = 1.0; aL = 1.0; }
+  put(base, L.armL, 0, bob, 0, 0, 1.62, aL); put(base, L.armR, tx, bob, 0, 0, 1.62, aR);
+}
+const UNIT_K = 1.3;
+const RES_COL = { food: '#d94a4a', wood: '#7a5230', gold: '#d6b04a', stone: '#9a9a9a', iron: '#6f777f', coal: '#222' };
+function gatherUnits() {
+  const seen = new Set();
+  for (const u of units) {
+    seen.add(u.id);
+    const friendly = isAlly(u.owner);
+    if (!reveal && !friendly && fogAt(u.x, u.y) < 2) { const tt0 = trk.get(u.id); if (tt0) { tt0.x = u.x; tt0.y = u.y; tt0.seen = frameN; } continue; }
+    const L = look(u.type);
+    let t = trk.get(u.id); if (!t) { t = { x: u.x, y: u.y, ph: hash2(u.id | 0, 5) * 6, yaw: -(u.facing || 0), atkT: 0, lastCd: 0 }; trk.set(u.id, t); }
+    const dx = u.x - t.x, dy = u.y - t.y, mv = Math.hypot(dx, dy); t.x = u.x; t.y = u.y; t.seen = frameN;
+    t.spd = (t.spd || 0) * 0.82 + Math.min(1, mv / Math.max(0.01, dtF) / Math.max(30, u.speed || 80)) * 0.18; if (mv > 0.3) t.spd = Math.max(t.spd, 0.35);
+    const moving = t.spd > 0.12; const stride = L.cls === 'cav' ? 0.075 : L.cls === 'vill' ? 0.16 : 0.15;
+    if (moving) t.ph += mv * stride;
+    let want = -(u.facing || 0); if (mv > 0.8 && u.state !== 'attacking') want = -Math.atan2(dy, dx);
+    let df = want - t.yaw; df = Math.atan2(Math.sin(df), Math.cos(df)); t.yaw += df * Math.min(1, dtF * 10);
+    const gx = u.x * SC, gz = u.y * SC, gy = gY(u.x, u.y);
+    t.lastPose = { x: u.x, y: u.y, yaw: t.yaw, type: u.type, owner: u.owner, ph: t.ph, hp: u.hp, maxHp: u.maxHp };
+    if (!inView(gx, gy + 1.5, gz, 4)) continue;
+    // attack animation from the game's own cooldown
+    const attacking = u.state === 'attacking' && u.attackCooldown !== undefined;
+    const per = Math.max(0.6, (u.rof ? 1 / u.rof : 1.3)); let k = 0, on = false, r = 0.2;
+    if (attacking) { const cd = Math.max(0, u.attackCooldown || 0); const ph0 = 1 - Math.min(1, cd / per); if (cd !== t.lastCd && cd > t.lastCd) t.atkT = 0; t.lastCd = cd; t.atkT += dtF; on = true; k = Math.min(1, ph0 / 0.55); r = k < 0.35 ? 0.4 + (2.7 - 0.4) * (k / 0.35) : 2.7 - (2.7 - 0.45) * ((k - 0.35) / 0.65); if (L.w === 'bow' || L.w === 'xbow' || L.w === 'gun') { r = 1.2; } }
+    else t.lastCd = u.attackCooldown || 0;
+    const sizeK = ((u.radius || 12) / 12) * (L.big || 1); const sc = UNIT_K * (L.cls === 'cav' ? 1.0 * (L.big || 1) : L.cls === 'vill' ? 0.96 : sizeK > 1.35 ? 1.35 : Math.max(0.9, Math.min(1.25, sizeK)));
+    if (L.cls === 'ship' || L.cls === 'siege') { gatherVehicle(u, t, L, gx, gy, gz, on, k); continue; }
+    M4.trs(tmpM, gx, gy, gz, t.yaw, sc, sc, sc);
+    const base = new Float32Array(tmpM);
+    const work = u.state === 'gathering' || u.state === 'building' || u.state === 'hunting' || u.state === 'fishing24';
+    const wk = work ? 1.3 + Math.sin(T * 6 + (u.id | 0)) * 0.9 : 0.3;
+    drawRig(u.owner, L, base, { walk: moving ? 1 : 0, ph: t.ph, A: { on, k, r, tx: 0 }, work, wk, carry: (u.carryAmount > 0 && u.state !== 'gathering' && !!u.carryType), cast: u.state === 'converting' });
+    if (u.hp < u.maxHp * 0.99 && u.hp > 0) hpBars.push([gx, gy + (L.cls === 'cav' ? 3.6 : 2.5) * sc, gz, u.hp / u.maxHp, friendly ? '#4ade80' : '#f87171']);
+  }
+  // deaths: anything we were tracking that vanished from the game's list falls over and fades
+  for (const [id, t] of trk) { if (typeof id === 'number' && !seen.has(id) && t.seen === frameN - 1 && t.lastPose && t.lastPose.hp > 0 && corpses.length < 120) { corpses.push({ p: t.lastPose, t: 0, dir: hash2(id, 3) > 0.5 ? 1 : -1 }); } }
+  for (const [id, t] of trk) if (t.seen < frameN - 60) trk.delete(id);
+  for (let i = corpses.length - 1; i >= 0; i--) {
+    const c = corpses[i]; c.t += dtF; if (c.t > 14) { corpses.splice(i, 1); continue; }
+    const p = c.p, L = look(p.type); if (L.cls === 'ship' || L.cls === 'siege') { if (c.t > 3) { corpses.splice(i, 1); } continue; }
+    const fall = Math.min(1, c.t / 0.55), ease = fall * fall * (3 - 2 * fall), sink = c.t > 9 ? (c.t - 9) * 0.35 : 0;
+    const gx = p.x * SC, gz = p.y * SC, gy = gY(p.x, p.y) - sink; if (!inView(gx, gy + 1, gz, 4)) continue;
+    const base = new Float32Array(16); M4.trs(tmpM, gx, gy + 0.1 * ease, gz, p.yaw, 1, 1, 1);
+    const c1 = Math.cos(-1.45 * ease), s1 = Math.sin(-1.45 * ease); const rot = new Float32Array(16); rot[0] = c1; rot[1] = s1; rot[4] = -s1; rot[5] = c1; rot[10] = 1; rot[15] = 1; M4.mul(tmpM, rot, base);
+    drawRig(p.owner, L, base, { walk: 0, ph: 0, A: { on: false, k: 0, r: 0, tx: 0 }, work: false, wk: 0, carry: false, cast: false });
+  }
+}
+function gatherVehicle(u, t, L, gx, gy, gz, on, k) {
+  const st = teamRGB(u.owner), tr = st[0], tg = st[1], tb = st[2];
+  const addP = (key, M) => { const g = PARTS[key]; if (g) addInst(g, M, 0, tr, tg, tb); };
+  if (L.cls === 'ship') {
+    const bob = Math.sin(T * 1.6 + (u.id | 0)) * 0.1, sc = L.kind === 'fishing' ? 0.75 : L.kind === 'war' || L.kind === 'cannon' || L.kind === 'fire' ? 1.1 : 1.0, wy = T3.waterY + 0.05 + bob;
+    M4.trs(tmpB, gx, wy, gz, t.yaw, sc, sc, sc); const base = new Float32Array(tmpB);
+    addP('hull', base); const m2 = new Float32Array(16); M4.mul(base, M4.pivz(tmpL, 0, 0, 0, 0, 0, 0), m2); addP('mast', m2); if (L.kind === 'war' || L.kind === 'fire') addP('oars', base);
+    return;
+  }
+  // siege
+  const sc = 1.0; M4.trs(tmpB, gx, gy, gz, t.yaw, sc, sc, sc); const base = new Float32Array(tmpB);
+  addP('siege_base', base);
+  for (const [x, z] of [[0.9, 0.85], [0.9, -0.85], [-0.9, 0.85], [-0.9, -0.85]]) { M4.pivz(tmpL, x, 0.5, z, 0, 0, T * 0 + t.ph * 1.3); M4.mul(base, tmpL, tmpR); addP('wheel', new Float32Array(tmpR)); }
+  const top = { ram: 'ram_top', cata: 'cata_top', treb: 'treb_top', cannon: 'cannon_top', ballista: 'ballista_top' }[L.kind] || 'cata_top';
+  let ox = 0; if (L.kind === 'ram' && on) ox = Math.sin(k * 3.14) * 0.9;
+  M4.pivz(tmpL, ox, 0, 0, 0, 0, 0); M4.mul(base, tmpL, tmpR); addP(top, new Float32Array(tmpR));
+  if (L.kind === 'cata' || L.kind === 'treb') { const ang = on ? -0.6 + k * 2.6 : -0.45; const ay = L.kind === 'treb' ? 3.0 : 1.75; M4.pivz(tmpL, 0, ay, 0, 0, 0, ang); const tmp2 = new Float32Array(16); M4.mul(base, tmpL, tmp2); addP(L.kind === 'treb' ? 'treb_arm' : 'cata_arm', tmp2); }
+  if (u.hp < u.maxHp * 0.99 && u.hp > 0) hpBars.push([gx, gy + 3, gz, u.hp / u.maxHp, isAlly(u.owner) ? '#4ade80' : '#f87171']);
+}
+function gatherProjectiles() {
+  for (const p of projectiles) {
+    if (!reveal && fogAt(p.x, p.y) < 2) continue;
+    if (p._sx === undefined) { p._sx = p.x; p._sy = p.y; p._d = Math.max(30, Math.hypot(p.tx - p.x, p.ty - p.y)); }
+    const dist = Math.hypot(p.tx - p.x, p.ty - p.y), prog = Math.max(0, Math.min(1, 1 - dist / p._d)), arc = Math.min(6, p._d * SC * 0.22) * (p.kind === 'cannon' ? 0.3 : 1);
+    const gx = p.x * SC, gz = p.y * SC, gy = gY(p.x, p.y) + 1.5 + arc * 4 * prog * (1 - prog);
+    const slope = arc * 4 * (1 - 2 * prog) / Math.max(1, p._d * SC); const yaw = -Math.atan2(p.ty - p._sy, p.tx - p._sx);
+    const big = p.kind === 'cannon' || p.kind === 'stone' || p.kind === 'rocket' || p.splash > 0;
+    const g = PARTS[big ? (p.kind === 'cannon' ? 'ball' : 'rock') : 'arrow']; if (!g) continue;
+    if (!inView(gx, gy, gz, 3)) continue;
+    M4.trs(tmpM, gx, gy, gz, yaw, big ? 1 : 1.0, 1, 1);
+    if (!big) { const c = Math.cos(Math.atan(slope)), s = Math.sin(Math.atan(slope)); const rot = new Float32Array(16); rot[0] = c; rot[1] = s; rot[4] = -s; rot[5] = c; rot[10] = 1; rot[15] = 1; M4.mul(tmpM, rot, tmpB); addInst(g, tmpB, 0, 0, 0, 0); } else addInst(g, tmpM, 0, 0, 0, 0);
+  }
+}
+let hpBars = [];
+// ---------------------------------------------------------------- frame
+function resize() {
+  const par = cv.parentElement, w = par.clientWidth, h = par.clientHeight, d = Math.min(window.devicePixelRatio || 1, 1.75);
+  const W = Math.max(2, Math.floor(w * d)), Hh = Math.max(2, Math.floor(h * d)); if (cv.width !== W || cv.height !== Hh) { cv.width = W; cv.height = Hh; ov.width = Math.max(2, w); ov.height = Math.max(2, h); }
+}
+function applyBiome() {
+  const nm = LOOK.name, B = BIOMES[nm] || BIOMES.normal; LOOK.B = B;
+}
+function render3D(tms) {
+  if (!ready) return;
+  const now = (tms || performance.now()) / 1000; dtF = Math.min(0.06, Math.max(0.001, now - lastT)); lastT = now; T = now; frameN++;
+  if (typeof mapGrid !== 'undefined' && (T3.grid !== mapGrid || T3.cols !== MAP_COLS || T3.rows !== MAP_ROWS)) { terrainBuild(); }
+  resize(); inputTick();
+  const B = LOOK.B || BIOMES.normal, W = cv.width, H = cv.height;
+  // camera
+  const ex = cam.tx + cam.D * Math.sin(cam.pol) * Math.sin(cam.az), ey = gY(cam.tx / SC, cam.tz / SC) + cam.D * Math.cos(cam.pol), ez = cam.tz + cam.D * Math.sin(cam.pol) * Math.cos(cam.az);
+  const ty0 = gY(cam.tx / SC, cam.tz / SC); camPos = [ex, ey, ez];
+  const proj = M4.persp(cam.fov, W / H, Math.max(1, cam.D * 0.04), 900), view = M4.look(camPos, [cam.tx, ty0, cam.tz], [0, 1, 0]); vpM = M4.mul(proj, view);
+  // sun / shadow matrix
+  const sd = [-0.45, 0.78, 0.42], sl = Math.hypot(...sd), SD = sd.map(v => v / sl);
+  const R = Math.max(30, Math.min(150, cam.D * 0.78 + 14)); const tx = cam.tx, tz = cam.tz;
+  const lv = M4.look([tx + SD[0] * 200, ty0 + SD[1] * 200, tz + SD[2] * 200], [tx, ty0, tz], [0, 1, 0]);
+  const lp = M4.ortho(-R, R, -R, R, 20, 420); const lvp = M4.mul(lp, lv);
+  // snap the shadow frustum to texels so it does not swim when the camera moves
+  const tsz = 2 * R / SH; const o = [lvp[12], lvp[13]]; lvp[12] = Math.round(lvp[12] * SH / 2) / (SH / 2); lvp[13] = Math.round(lvp[13] * SH / 2) / (SH / 2);
+  // gather
+  for (const b of batches.keys()) b.cnt = 0; batches.clear(); hpBars = [];
+  if (T3.fogData && frameN % 6 === 1) fogUpdate();
+  gatherBuildings(); gatherResources(); gatherAnimals(); gatherUnits(); gatherProjectiles();
+  gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
+  // ---- shadow pass
+  gl.bindFramebuffer(gl.FRAMEBUFFER, shFBO); gl.viewport(0, 0, SH, SH); gl.clear(gl.DEPTH_BUFFER_BIT); gl.colorMask(false, false, false, false);
+  gl.useProgram(progS); gl.uniformMatrix4fv(progS.u.uLVP, false, lvp); gl.disable(gl.CULL_FACE); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 3);
+  for (const g of batches.keys()) { if (!g.cnt) continue; upload(g); gl.uniform1f(progS.u.uQ, g.q); gl.bindVertexArray(g.vao); gl.drawArraysInstanced(gl.TRIANGLES, 0, g.n, g.cnt); }
+  gl.disable(gl.POLYGON_OFFSET_FILL); gl.colorMask(true, true, true, true); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  // ---- main pass
+  gl.viewport(0, 0, W, H); const sk = hex3(B.fog); gl.clearColor(sk[0] * 0.8, sk[1] * 0.85, sk[2] * 0.95, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  const uni = (p) => {
+    const u = p.u; if (u.uVP) gl.uniformMatrix4fv(u.uVP, false, vpM); if (u.uLVP) gl.uniformMatrix4fv(u.uLVP, false, lvp);
+    if (u.uSunDir) gl.uniform3fv(u.uSunDir, SD); if (u.uSunCol) gl.uniform3fv(u.uSunCol, B.sun); if (u.uSkyCol) gl.uniform3fv(u.uSkyCol, lin(hex3('#bcd4f0')).map((v, i) => v * [0.95, 1, 1.1][i]));
+    if (u.uGndCol) gl.uniform3fv(u.uGndCol, lin(hex3('#8a7a55'))); if (u.uFogCol) gl.uniform3fv(u.uFogCol, hex3(B.fog)); if (u.uCamPos) gl.uniform3fv(u.uCamPos, camPos);
+    if (u.uFogN) gl.uniform1f(u.uFogN, 110 + cam.D * 1.2); if (u.uFogF) gl.uniform1f(u.uFogF, 360 + cam.D * 2.5); if (u.uExp) gl.uniform1f(u.uExp, B.exp * 1.1); if (u.uAmb) gl.uniform1f(u.uAmb, 0.85); if (u.uSunI) gl.uniform1f(u.uSunI, 2.3);
+    if (u.uTexel) gl.uniform1f(u.uTexel, 1 / SH); if (u.uSh) gl.uniform1i(u.uSh, 5); if (u.uTime) gl.uniform1f(u.uTime, T);
+  };
+  gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, shTex);
+  // terrain
+  gl.useProgram(progT); uni(progT);   gl.uniform3fv(progT.u.uG1, hex3(B.g1)); gl.uniform3fv(progT.u.uG2, hex3(B.g2)); gl.uniform3fv(progT.u.uDirt, hex3(B.dirt)); gl.uniform3fv(progT.u.uSand, hex3(B.sand)); gl.uniform3fv(progT.u.uRock, hex3(B.rock));
+  gl.uniform2f(progT.u.uMapSize, MAP_WIDTH * SC, MAP_HEIGHT * SC); gl.uniform1f(progT.u.uReveal, reveal ? 1 : 0);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, T3.fogTex); gl.uniform1i(progT.u.uFog, 0);
+  gl.bindVertexArray(T3.vao); gl.drawElements(gl.TRIANGLES, T3.n, gl.UNSIGNED_INT, 0);
+  // instanced models
+  gl.useProgram(progI); uni(progI); gl.uniform3fv(progI.u.uFam, famArr); gl.uniform3fv(progI.u.uFix, FIXA); gl.uniform3fv(progI.u.uFol, B.fol);
+  for (const g of batches.keys()) { if (!g.cnt) continue; gl.uniform1f(progI.u.uQ, g.q); gl.bindVertexArray(g.vao); gl.drawArraysInstanced(gl.TRIANGLES, 0, g.n, g.cnt); }
+  // water
+  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+  gl.useProgram(progW); const u = progW.u; gl.uniformMatrix4fv(u.uVP, false, vpM); gl.uniform1f(u.uTime, T); gl.uniform3fv(u.uWater, hex3(B.water)); gl.uniform3fv(u.uFogCol, hex3(B.fog)); gl.uniform3fv(u.uCamPos, camPos); gl.uniform3fv(u.uSunDir, SD);
+  gl.uniform1f(u.uFogN, 110 + cam.D * 1.2); gl.uniform1f(u.uFogF, 360 + cam.D * 2.5); gl.uniform1f(u.uExp, B.exp * 1.1); gl.uniform2f(u.uMapSize, MAP_WIDTH * SC, MAP_HEIGHT * SC); gl.uniform1f(u.uReveal, reveal ? 1 : 0);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, T3.fogTex); gl.uniform1i(u.uFog, 0);
+  gl.bindVertexArray(T3.wvao); gl.drawElements(gl.TRIANGLES, T3.wn, gl.UNSIGNED_INT, 0); gl.bindVertexArray(T3.svao); gl.drawArrays(gl.TRIANGLES, 0, T3.sn);
+  gl.depthMask(true); gl.disable(gl.BLEND); gl.bindVertexArray(null);
+  drawOverlay(W, H);
+  if (window.__battle3d && frameN % 15 === 0) { const c = document.getElementById('cnt3d'); if (c) { let a = 0, b = 0; for (const u of units) { if (u.owner === 'player') a++; else if (/^bot_/.test(u.owner)) b++; } c.innerHTML = '<span style="color:#7db4ff">Blue ' + a + '</span> · <span style="color:#ff8a8a">Red ' + b + '</span>'; } }
+  E3.stats = { calls: batches.size, inst: [...batches.keys()].reduce((a, g) => a + g.cnt, 0), tris: [...batches.keys()].reduce((a, g) => a + g.cnt * g.n / 3, 0) | 0 };
+}
+function upload(g) { gl.bindBuffer(gl.ARRAY_BUFFER, g.ib); const need = g.cnt * 80; if (need > g.bufBytes) { g.bufBytes = Math.max(need, g.bufBytes * 2); gl.bufferData(gl.ARRAY_BUFFER, g.bufBytes, gl.DYNAMIC_DRAW); } gl.bufferSubData(gl.ARRAY_BUFFER, 0, g.data, 0, g.cnt * 20); }
+function drawOverlay(W, H) {
+  ovx.clearRect(0, 0, ov.width, ov.height); const k = ov.width / W, m = vpM;
+  for (const b of hpBars) {
+    const x = b[0], y = b[1], z = b[2], cx = m[0] * x + m[4] * y + m[8] * z + m[12], cy = m[1] * x + m[5] * y + m[9] * z + m[13], cw = m[3] * x + m[7] * y + m[11] * z + m[15]; if (cw <= 0) continue;
+    const sx = (cx / cw * 0.5 + 0.5) * ov.width, sy = (1 - (cy / cw * 0.5 + 0.5)) * ov.height, w = Math.max(14, Math.min(34, 900 / cam.D * 0.5));
+    ovx.fillStyle = 'rgba(0,0,0,.65)'; ovx.fillRect(sx - w / 2 - 1, sy - 1, w + 2, 5); ovx.fillStyle = b[4]; ovx.fillRect(sx - w / 2, sy, w * Math.max(0, b[3]), 3);
+  }
+}
+// ---------------------------------------------------------------- input / camera
+const keys = {}; let drag = null;
+function inputTick() {
+  const sp = (0.55 + cam.D * 0.022) * (keys.shift ? 2.2 : 1) * 60 * dtF; let fx = 0, fz = 0;
+  if (keys.w || keys.arrowup) fz -= 1; if (keys.s || keys.arrowdown) fz += 1; if (keys.a || keys.arrowleft) fx -= 1; if (keys.d || keys.arrowright) fx += 1;
+  if (fx || fz) { const c = Math.cos(cam.az), s = Math.sin(cam.az); cam.tx += (fx * c + fz * s) * sp; cam.tz += (-fx * s + fz * c) * sp; }
+  if (keys.q) cam.az -= 1.4 * dtF; if (keys.e) cam.az += 1.4 * dtF;
+  cam.tx = Math.max(0, Math.min(MAP_WIDTH * SC, cam.tx)); cam.tz = Math.max(0, Math.min(MAP_HEIGHT * SC, cam.tz));
+  // keep the 2D camera (and so the minimap rectangle) pointed at what we are looking at
+  const vw = VWc(), vh = VHc();
+  const c2x = camera.x + vw / 2, c2y = camera.y + vh / 2;
+  if (Math.abs(c2x - E3._lx) > 2 || Math.abs(c2y - E3._ly) > 2) { cam.tx = c2x * SC; cam.tz = c2y * SC; }     // minimap click moved the 2D camera
+  camera.x = cam.tx / SC - vw / 2; camera.y = cam.tz / SC - vh / 2; try { clampCamera(); } catch (e) { }
+  E3._lx = camera.x + vw / 2; E3._ly = camera.y + vh / 2;
+  if (frameN % 8 === 0) { try { renderMinimap(); } catch (e) { } }
+}
+function bindInput() {
+  cv.addEventListener('contextmenu', e => e.preventDefault());
+  cv.addEventListener('mousedown', e => { drag = { x: e.clientX, y: e.clientY, b: e.button, tx: cam.tx, tz: cam.tz }; cv.focus(); });
+  window.addEventListener('mouseup', () => { drag = null; });
+  window.addEventListener('mousemove', e => {
+    if (!drag || !on) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY;
+    if (drag.b === 2 || drag.b === 1) { cam.az -= dx * 0.006; cam.pol = Math.max(0.12, Math.min(1.42, cam.pol - dy * 0.005)); }
+    else { const k = cam.D * 0.0017; const c = Math.cos(cam.az), s = Math.sin(cam.az); cam.tx -= (dx * c + dy * s) * k; cam.tz -= (-dx * s + dy * c) * k; }
+  });
+  cv.addEventListener('wheel', e => { e.preventDefault(); cam.D = Math.max(10, Math.min(230, cam.D * Math.exp(e.deltaY * 0.0011))); }, { passive: false });
+  window.addEventListener('keydown', e => { if (!on) return; const t = e.target; if (t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA')) return; const k = e.key.toLowerCase(); keys[k] = true; keys.shift = e.shiftKey; if ('wasdqe'.includes(k) || k.startsWith('arrow')) { e.stopImmediatePropagation(); } }, true);
+  window.addEventListener('keyup', e => { const k = e.key.toLowerCase(); keys[k] = false; keys.shift = e.shiftKey; }, true);
+  // touch: one finger pans, two fingers pinch/rotate
+  let tch = null;
+  cv.addEventListener('touchstart', e => { tch = [...e.touches].map(t => [t.clientX, t.clientY]); }, { passive: true });
+  cv.addEventListener('touchmove', e => { e.preventDefault(); const n = [...e.touches].map(t => [t.clientX, t.clientY]); if (!tch) { tch = n; return; }
+    if (n.length === 1 && tch.length === 1) { const dx = n[0][0] - tch[0][0], dy = n[0][1] - tch[0][1], k = cam.D * 0.0017, c = Math.cos(cam.az), s = Math.sin(cam.az); cam.tx -= (dx * c + dy * s) * k; cam.tz -= (-dx * s + dy * c) * k; }
+    else if (n.length >= 2 && tch.length >= 2) { const d0 = Math.hypot(tch[0][0] - tch[1][0], tch[0][1] - tch[1][1]), d1 = Math.hypot(n[0][0] - n[1][0], n[0][1] - n[1][1]); cam.D = Math.max(10, Math.min(230, cam.D * d0 / Math.max(1, d1))); const a0 = Math.atan2(tch[1][1] - tch[0][1], tch[1][0] - tch[0][0]), a1 = Math.atan2(n[1][1] - n[0][1], n[1][0] - n[0][0]); cam.az += (a0 - a1) * 0.9; cam.pol = Math.max(0.12, Math.min(1.42, cam.pol - ((n[0][1] + n[1][1]) - (tch[0][1] + tch[1][1])) * 0.0025)); }
+    tch = n; }, { passive: false });
+}
+// ---------------------------------------------------------------- UI + lifecycle
+const FIXA = new Float32Array(16 * 3);
+function initGL() {
+  const par = document.querySelector('#gameCanvas').parentElement;
+  cv = document.createElement('canvas'); cv.id = 'canvas3d'; cv.tabIndex = 0; cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;z-index:2;display:none;outline:none;touch-action:none';
+  ov = document.createElement('canvas'); ov.id = 'overlay3d'; ov.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;z-index:3;display:none;pointer-events:none';
+  par.appendChild(cv); par.appendChild(ov); ovx = ov.getContext('2d');
+  gl = cv.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: true }); if (!gl) throw new Error('This browser has no WebGL2');
+  progI = mkProg(VS_INST, FS_INST); progS = mkProg(VS_SHADOW, FS_SHADOW); progT = mkProg(VS_TERR, FS_TERR); progW = mkProg(VS_WATER, FS_WATER);
+  shTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, shTex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, SH, SH, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL);
+  shFBO = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, shFBO); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, shTex, 0); gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  FIX.forEach((h, i) => FIXA.set(hex3(h), i * 3));
+  buildParts(); setupFam(); bindInput();
+}
+function loadModels(cb) {
+  if (window.M3D) return cb(); if (loadingM) return; loadingM = true;
+  const s = document.createElement('script'); s.src = 'packs/m3d.js?v=' + (window.SPR56_V || 1); s.onload = () => { loadingM = false; cb(); }; s.onerror = () => { loadingM = false; setMsg('Could not load packs/m3d.js (3D models). Is the packs folder next to the game?'); }; document.head.appendChild(s);
+}
+function setMsg(t) { const m = document.getElementById('msg3d'); if (m) { m.textContent = t; m.style.display = t ? 'block' : 'none'; } }
+function detectLook() { try { const P = window.MAP29 && MAP29.TYPES && MAP29.TYPES[skirmishConfig.mapType]; const pal = P && P.pal; return PAL_TO_LOOK[pal] || 'normal'; } catch (e) { return 'normal'; } }
+function enter() {
+  if (typeof gameStarted === 'undefined' || !gameStarted) { return; }
+  loadModels(() => {
+    try {
+      if (!gl) initGL(); setupFam();
+      if (!T3.vao || T3.grid !== mapGrid) terrainBuild();
+      const vw = VWc(), vh = VHc();
+      cam.tx = (camera.x + vw / 2) * SC; cam.tz = (camera.y + vh / 2) * SC; E3._lx = camera.x + vw / 2; E3._ly = camera.y + vh / 2;
+      if (!E3.lookSet) { LOOK.name = detectLook(); } applyBiome();
+      ready = true; on = true; cv.style.display = 'block'; ov.style.display = 'block'; ui.style.display = 'flex'; canvas.style.visibility = 'hidden'; cv.focus(); syncUI(); setMsg('');
+    } catch (e) { console.error(e); setMsg('3D view could not start: ' + e.message); ui && (ui.style.display = 'flex'); }
+  });
+}
+function leave() {
+  on = false; if (cv) { cv.style.display = 'none'; ov.style.display = 'none'; } if (ui) ui.style.display = 'none'; canvas.style.visibility = 'visible';
+  const vw = VWc(), vh = VHc();
+  try { camera.x = cam.tx / SC - vw / 2; camera.y = cam.tz / SC - vh / 2; clampCamera(); } catch (e) { }
+}
+function syncUI() { if (!ui) return; const s = ui.querySelector('#sel3d'); if (s) s.value = LOOK.name; const r = ui.querySelector('#rev3d'); if (r) r.textContent = reveal ? 'Fog: off' : 'Fog: on'; }
+function setView(n) { const V = { rts: [0.95, 70, 0], low: [1.3, 28, 0], top: [0.25, 120, 0], tilt: [1.05, 46, 0.5] }[n]; if (V) { cam.pol = V[0]; cam.D = V[1]; cam.az = V[2]; } }
+function mkUI() {
+  const par = document.querySelector('#gameCanvas').parentElement;
+  ui = document.createElement('div'); ui.id = 'ui3d'; ui.style.cssText = 'position:absolute;left:10px;top:10px;z-index:8;display:none;flex-direction:column;gap:6px;font:600 12px Georgia,serif;color:#f6e3b0;max-width:260px';
+  const btn = 'background:linear-gradient(#4a3418,#2b1d0c);color:#f6e3b0;border:1px solid #c99a3b;border-radius:4px;padding:4px 9px;cursor:pointer;font:700 12px Georgia,serif';
+  ui.innerHTML = `<div style="background:rgba(30,20,8,.82);border:1px solid #c99a3b;border-radius:5px;padding:6px 8px;display:flex;flex-direction:column;gap:5px">
+    <div style="color:#ffd45a;font-size:13px">3D view <span style="font-weight:400;opacity:.8">(watch only)</span></div>
+    <div style="display:flex;gap:4px;flex-wrap:wrap"><button style="${btn}" id="b2d">Back to 2D</button><button style="${btn}" data-v="rts">RTS</button><button style="${btn}" data-v="low">Low</button><button style="${btn}" data-v="tilt">Angle</button><button style="${btn}" data-v="top">Top</button></div>
+    <div style="display:flex;gap:4px;align-items:center"><span>Look</span><select id="sel3d" style="background:#2b1d0c;color:#f6e3b0;border:1px solid #c99a3b;border-radius:4px;padding:2px 4px"><option value="normal">Normal</option><option value="autumn">Autumn</option><option value="jungle">Jungle</option><option value="snow">Snow</option><option value="desert">Desert</option><option value="dusk">Dusk</option></select><button style="${btn}" id="rev3d">Fog: on</button></div>
+    <div style="display:flex;gap:6px;align-items:center"><button style="${btn}" id="bat3d">Restart 30 v 30</button><span id="cnt3d" style="font-weight:700"></span></div>
+    <div style="font-weight:400;opacity:.75;font-size:11px;line-height:1.35">Left-drag: move · Right-drag: rotate/tilt · Wheel: zoom · WASD: move · Q/E: turn</div></div>
+    <div id="msg3d" style="display:none;background:rgba(120,30,20,.9);border:1px solid #f0a090;border-radius:4px;padding:5px 8px;font-weight:400"></div>`;
+  par.appendChild(ui);
+  ui.querySelector('#b2d').onclick = leave; ui.querySelectorAll('[data-v]').forEach(b => b.onclick = () => setView(b.dataset.v));
+  ui.querySelector('#sel3d').onchange = e => { LOOK.name = e.target.value; E3.lookSet = true; applyBiome(); };
+  ui.querySelector('#rev3d').onclick = () => { reveal = !reveal; syncUI(); };
+  ui.querySelector('#bat3d').onclick = () => E3.battle();
+  // entry buttons
+  const mk = (id, txt, title, cls) => { const b = document.createElement('button'); b.id = id; b.className = cls || ''; b.title = title; b.textContent = txt; return b; };
+  const anchor = document.getElementById('btn-center-tc');
+  if (anchor && !document.getElementById('btn-3d')) { const b = mk('btn-3d', '3D', 'Open the 3D view (watch only for now)', anchor.className); b.onclick = () => { on ? leave() : enter(); }; anchor.insertAdjacentElement('afterend', b); }
+}
+function menuButton() {
+  if (document.getElementById('btn-menu-3d')) return true; const a = document.getElementById('btn-menu-singleplayer'); if (!a) return false;
+  const b = document.createElement('button'); b.id = 'btn-menu-3d'; b.className = a.className; b.textContent = '⚔ Watch a 3D battle (30 v 30)'; b.onclick = () => E3.battle(); a.insertAdjacentElement('afterend', b); return true;
+}
+// ---------------------------------------------------------------- 30 v 30 watch-only battle
+const ARMY_A = ['militia', 'militia', 'militia', 'militia', 'militia', 'militia', 'militia', 'militia', 'axeman', 'axeman', 'spearman', 'spearman', 'spearman', 'spearman', 'spearman', 'archer', 'archer', 'archer', 'archer', 'archer', 'crossbowman', 'crossbowman', 'crossbowman', 'skirmisher', 'skirmisher', 'knight', 'knight', 'knight', 'scout', 'mangonel'];
+function findArena() {      // an open, dry patch near the middle of the map
+  const hx = 240, hy = 340, T = TILE_SIZE; let best = null, bd = 1e12;
+  for (let cy = hy; cy < MAP_HEIGHT - hy; cy += T * 2) for (let cx = hx; cx < MAP_WIDTH - hx; cx += T * 2) {
+    const d = Math.hypot(cx - MAP_WIDTH / 2, cy - MAP_HEIGHT / 2); if (d >= bd) continue; let dry = true;
+    for (let y = cy - hy; y <= cy + hy && dry; y += T) for (let x = cx - hx; x <= cx + hx; x += T) { const r = mapGrid[Math.floor(y / T)]; if (!r || r[Math.floor(x / T)] === 2) { dry = false; break; } }
+    if (dry) { best = [cx, cy]; bd = d; }
+  }
+  return best || [MAP_WIDTH / 2, MAP_HEIGHT / 2];
+}
+function spawnArmies() {
+  const U = a => a.filter(t => UNIT_DEFS[t]);
+  const [midX, midY] = findArena(); E3.arena = [midX, midY];
+  for (let i = resourcesList.length - 1; i >= 0; i--) { const r = resourcesList[i]; if (Math.abs(r.x - midX) < 330 && Math.abs(r.y - midY) < 430) resourcesList.splice(i, 1); }
+  for (let i = animals.length - 1; i >= 0; i--) { const a = animals[i]; if (Math.abs(a.x - midX) < 330 && Math.abs(a.y - midY) < 430) animals.splice(i, 1); }
+  for (let i = buildings.length - 1; i >= 0; i--) { const b = buildings[i]; if (b.type !== 'town_center' && Math.abs(b.x - midX) < 330 && Math.abs(b.y - midY) < 430) buildings.splice(i, 1); }
+  const ids = Object.keys(factions).filter(k => k === 'player' || /^bot_/.test(k));
+  const A = ids[0], B = ids[1] || ids[0];
+  for (let i = units.length - 1; i >= 0; i--) units.splice(i, 1);
+  const mk = (list, owner, side) => {
+    const rows = [[], [], [], []]; list.forEach(t => { const d = UNIT_DEFS[t] || {}; (d.isCavalry ? rows[3] : d.isSiege ? rows[3] : d.isRanged ? rows[0] : /spear|pike/.test(t) ? rows[1] : rows[2]).push(t); });
+    // ranged at the back, spears and swords in front, cavalry on the flanks
+    const order = [[0, 150], [1, 100], [2, 62], [3, 130]];
+    for (const [ri, off] of order) { const row = rows[ri]; row.forEach((t, i) => { const n = row.length, z = (i - (n - 1) / 2) * 30 + (ri === 3 ? (i % 2 ? 170 : -170) : 0); const u = createUnit(t, owner, midX + side * off + (Math.random() - 0.5) * 8, midY + z + (Math.random() - 0.5) * 6); u.facing = side < 0 ? 0 : Math.PI; units.push(u); }); }
+  };
+  const L = U(ARMY_A); mk(L, A, -1); mk(L.map(t => t === 'militia' ? 'axeman' : t === 'axeman' ? 'militia' : t === 'skirmisher' ? 'archer' : t), B, 1);
+}
+E3.battle = function () {
+  const go = () => {
+    try { document.getElementById('main-menu-overlay').style.display = 'none'; } catch (e) { }
+    window.__battle3d = true; const w = window.updateEnemyAI; window.updateEnemyAI = function () { };
+    spawnArmies(); fogGrid.forEach(r => r.fill(2)); reveal = true;
+    // the armies start in the middle of the map and march at each other; the game's own combat logic does the rest
+    const [midX, midY] = E3.arena; units.forEach(u => { u.state = 'moving'; u.targetPos = { x: midX + (u.x < midX ? 40 : -40), y: u.y }; u.attackMove24 = true; });
+    centerCameraOn(midX, midY); E3.lookSet = false; enter(); setTimeout(() => { setView('tilt'); cam.D = 44; }, 400);
+  };
+  if (typeof gameStarted !== 'undefined' && gameStarted) return go();
+  try { skirmishConfig.mapSize = 'small'; skirmishConfig.playerCiv = 'britons'; skirmishConfig.mapChoice29 = 'river'; skirmishConfig.trade50 = 'none'; skirmishConfig.bots = [{ civ: 'franks', color: '#ef4444', team: 2 }]; startSkirmishBattle(); } catch (e) { console.error(e); }
+  setTimeout(go, 300);
+};
+// ---------------------------------------------------------------- hook into the game loop
+function wrapRender() {
+  const orig = window.renderGame; if (!orig || orig.__e3) return;
+  const w = function () { if (on && ready) { try { render3D(performance.now()); } catch (e) { console.error(e); on = false; setMsg('3D view stopped: ' + e.message); leave(); canvas.style.visibility = 'visible'; return orig.apply(this, arguments); } return; } return orig.apply(this, arguments); };
+  w.__e3 = 1; window.renderGame = w;
+}
+function boot() { mkUI(); menuButton(); wrapRender(); setTimeout(wrapRender, 1500); const mo = new MutationObserver(() => { menuButton(); if (!document.getElementById('btn-3d')) mkBtnOnly(); }); mo.observe(document.body, { childList: true, subtree: true }); }
+function mkBtnOnly() { const anchor = document.getElementById('btn-center-tc'); if (anchor && !document.getElementById('btn-3d')) { const b = document.createElement('button'); b.id = 'btn-3d'; b.className = anchor.className; b.textContent = '3D'; b.title = 'Open the 3D view (watch only for now)'; b.onclick = () => { on ? leave() : enter(); }; anchor.insertAdjacentElement('afterend', b); } }
+E3.enter = enter; E3.leave = leave; E3.cam = cam; E3.setView = setView; E3.setLook = n => { LOOK.name = n; E3.lookSet = true; applyBiome(); syncUI(); };
+E3.isOn = () => on; E3.reveal = v => { reveal = !!v; syncUI(); }; E3.look = look; E3.T3 = T3; E3.spawnArmies = spawnArmies;
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
 
 </script>
