@@ -276,13 +276,13 @@ function rates22() {
 function stats22() {
     const c = { wood: 0, food: 0, gold: 0, stone: 0, build: 0, idle: 0, vills: 0 };
     for (const u of units) {
-        if (u.owner !== 'player' || u.type !== 'villager') continue;
+        if (u.owner !== 'player' || !(u.type === 'villager' || (UNIT_DEFS[u.type] && UNIT_DEFS[u.type].canGather))) continue;   // v78: every kind of worker counts (other peoples' villagers, Coureurs…)
         c.vills++;
         const s = u.state;
         if (s === 'idle') c.idle++;
         else if (s === 'building') c.build++;
         else if (s === 'hunting') c.food++;
-        else if (s === 'gathering' || s === 'returning') { let t = u.gatherType || u.carryType || 'wood'; if (t === 'carcass') t = 'food'; if (c[t] !== undefined) c[t]++; }
+        else if (s === 'gathering' || s === 'returning' || (s === 'moving' && u.gatherType && u.carryAmount > 0)) { let t = u.gatherType || u.carryType || 'wood'; if (t === 'carcass') t = 'food'; if (c[t] !== undefined) c[t]++; }
     }
     return c;
 }

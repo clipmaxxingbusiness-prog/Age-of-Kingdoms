@@ -191,7 +191,7 @@
         bomb: ['bombard_cannon', d => Object.assign(S.bombard_cannon(d), { name: 'x', icon: '💣', cost: { wood: 240, iron: 160, coal: 190 }, trainTime: 32, hp: 160, atk: 55, range: 330, rof: 0.22, speed: 50, splash: 90, radius: 24, ageReq: 4 })]
     };
     // ---- 6. each people's own units
-    const BMAPT = { barracks: 'barracks', range: 'archery_range', stable: 'stable', foundry: 'siege_workshop' };
+    const BMAPT = { barracks: 'barracks', range: 'barracks', stable: 'stable', foundry: 'siege_workshop' };   // v78: one Barracks for melee AND ranged infantry (no separate Rifle Range)
     const OWN = {}, ALLIDS = [], OWNER = {};
     const ORIG = {}; ['militia', 'spearman', 'archer', 'scout', 'knight', 'camel_rider', 'scorpion', 'cavalry_archer', 'war_elephant', 'bombard_cannon', 'hand_cannoneer'].forEach(k => { if (window.__ORIG66 && __ORIG66[k]) ORIG[k] = __ORIG66[k]; });
     const BT = { barracks: ['militia', 'spearman'], archery_range: ['archer', 'hand_cannoneer'], stable: ['scout', 'camel_rider', 'knight'], siege_workshop: ['scorpion', 'mangonel', 'trebuchet', 'bombard_cannon'] };
@@ -231,12 +231,16 @@
     // ages that differ per people (e.g. Sharpshooters arrive in the third age)
     try { const _ult = unitLockText17; unitLockText17 = function (u, fac) { const r = _ult.apply(this, arguments); if (r) return r; const o = fac && AGEOV[fac.civ]; if (o && o[u] && (fac.age || 1) < o[u]) return 'Requires ' + ((window.AGE_SHORT17 && AGE_SHORT17[o[u]]) || ('Age ' + o[u])); return r; }; } catch (e) { }
 
+    // v78: the old Rifle Range units (archers, hand cannoneers…) now train at the Barracks; the Range itself is gone
+    BT.archery_range.forEach(k => { if (!BT.barracks.includes(k)) BT.barracks.push(k); }); BT.archery_range.length = 0;
+    CARR.forEach(c => { const cd = CIV_DEFS[c]; cd.noBuildings = (cd.noBuildings || []).concat(['archery_range']); });
     // ---- 7. buildings
     const B = BUILDING_DEFS, setB = (k, o) => { if (B[k]) Object.assign(B[k], o); };
-    setB('barracks', { name: 'Barracks', trains: BT.barracks });
-    setB('archery_range', { name: 'Rifle Range', icon: '🎯', trains: BT.archery_range, ageReq: 1 });
+    setB('barracks', { name: 'Barracks', icon: '🏛️', trains: BT.barracks });
+    setB('archery_range', { name: 'Rifle Range (unused)', icon: '🎯', trains: [], ageReq: 99 });
     setB('stable', { name: 'Cavalry Stable', trains: BT.stable, ageReq: 1 });
     setB('siege_workshop', { name: 'Artillery Foundry', icon: '💥', trains: BT.siege_workshop, ageReq: 2 });
+    try { const rr = (B.archery_range.researches || []).slice(); B.barracks.researches = (B.barracks.researches || []).concat(rr.filter(t => !(B.barracks.researches || []).includes(t))); B.archery_range.researches = []; } catch (e) { }
     setB('castle', { name: 'Fort', icon: '🏯', cost: { wood: 200, iron: 360, gold: 100 }, ageReq: 3 });
     setB('university', { name: 'Academy' }); setB('blacksmith', { name: 'Armory' }); setB('monastery', { name: 'Church' }); setB('watch_tower', { name: 'Blockhouse' });
     setB('farm', { name: 'Plantation' }); setB('tavern', { name: 'Saloon' }); setB('market', { name: 'Market' }); setB('lumber_camp', { name: 'Lumber Camp' }); setB('town_center', { name: 'Town Center' });
@@ -487,7 +491,7 @@
         try {
             const _drn = drawResourceNode;
             drawResourceNode = function (res) {
-                if (ORES.indexOf(res.type) < 0) return _drn.apply(this, arguments);
+                if (ORES.indexOf(res.type) < 0 || !window.FLATORE66) return _drn.apply(this, arguments);   // v78: ore is drawn with the real 3D rock/ore models again (the flat brown patch looked like dirt with dots)
                 const ratio = Math.max(0.35, res.amount / (res.maxAmount || res.amount || 1)), R = (res.radius || 18) * (0.9 + 0.3 * ratio), id = res.id || 1;
                 const base = res.type === 'coal' ? ['#16161b', '#2c2c35', '#4a4a56'] : res.type === 'iron' ? ['#4a3426', '#8a4a2a', '#9aa6bd'] : ['#4a3a1c', '#b8902a', '#ffd84a'];
                 ctx.save(); ctx.translate(res.x, res.y);

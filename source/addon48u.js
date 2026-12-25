@@ -40,6 +40,24 @@
     addR('archery_range', 'veteran_gunner'); addR('castle', 'veteran_gunner');
     addR('monastery', 'cleric'); addR('monastery', 'bishop');
     addR('barracks', 'macana_veteran'); addR('barracks', 'macana_champion'); addR('barracks', 'seasoned_scout');
+    // v78: a unit-line tech only shows for civs that can actually train that unit (Spartans were being offered Aztec Macana / Eagle Scout upgrades)
+    try {
+        const TU = { macana_veteran: 'macana_warrior', macana_champion: 'macana_warrior', seasoned_scout: 'eagle_scout', counterweight_trebuchet: 'trebuchet', siege_bombard: 'bombard_cannon', veteran_gunner: 'hand_cannoneer', cleric: 'priest', bishop: 'priest' };
+        const canTrain = (civ, u) => {
+            const c = CIV_DEFS[civ] || {}; if ((c.noUnits || []).includes(u) || (typeof civLacks === 'function' && civLacks(civ, u))) return false;
+            return Object.keys(BUILDING_DEFS).some(b => (BUILDING_DEFS[b].trains || []).includes(u));
+        };
+        const _cn48 = civNoTech17;
+        civNoTech17 = function (civ, k) { if (TU[k] && !canTrain(civ, TU[k])) return true; return _cn48(civ, k); };
+    } catch (e) { console.warn('techfilter78', e); }
+    // peoples of the ancient era have no gunpowder
+    try {
+        ['romans', 'athenians', 'spartans', 'syracusans', 'carthaginians', 'numidians', 'huns', 'goths', 'celts', 'saxons', 'vikings', 'varangians', 'shu', 'wei', 'wu', 'khitans', 'gurjaras'].forEach(k => {
+            const c = CIV_DEFS[k]; if (!c) return; c.noUnits = c.noUnits || []; c.noTechs = c.noTechs || [];
+            ['hand_cannoneer', 'bombard_cannon', 'organ_gun', 'arquebusier', 'hwacha'].forEach(u => { if (!c.noUnits.includes(u)) c.noUnits.push(u); });
+            ['chemistry', 'veteran_gunner', 'siege_bombard'].forEach(t => { if (!c.noTechs.includes(t)) c.noTechs.push(t); });
+        });
+    } catch (e) { console.warn('ancient guns', e); }
     const LINES = {
         trebuchet: [['counterweight_trebuchet', 'Counterweight Trebuchet']],
         bombard_cannon: [['siege_bombard', 'Siege Bombard']],

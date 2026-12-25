@@ -94,6 +94,8 @@
     const bAcct = document.createElement('button'); bAcct.className = 'b67'; bAcct.onclick = openAcct; bar.appendChild(bAcct);
     const bDeck = document.createElement('button'); bDeck.className = 'b67'; bDeck.textContent = '🃏 Home City'; bDeck.style.display = 'none'; bar.appendChild(bDeck);
     document.body.appendChild(bar);
+    // the grand-campaign top bar has its own buttons in the same corner (End Turn was hidden under the name tag): tuck the tag away while that bar is on screen
+    setInterval(() => { try { const t = document.getElementById('top52'); const on = t && t.offsetWidth > 0 && t.offsetHeight > 0; bar.style.visibility = on ? 'hidden' : ''; } catch (e) { } }, 400);
     setInterval(() => {
         const mm = document.getElementById('main-menu-overlay'); const vis = mm && getComputedStyle(mm).display !== 'none';
         bar.style.display = vis ? 'flex' : 'none'; const d = load(); bAcct.textContent = d.cur ? '👤 ' + d.cur : '👤 Sign in';
@@ -117,6 +119,7 @@
     }
     function unitOf(raw) {
         let n = raw.toLowerCase().replace(/^(elite|veteran|guard|imperial|disciplined|honored|royal guard|champion)\s+/, '').trim(); if (n.endsWith('s') && !nameMap[n] && !ALIAS[n]) n = n.slice(0, -1);
+        if (/coureur|settler|villager|voyageur|homesteader|pioneer|rickshaw/.test(n) && !/wagon|fort|house|lodge/.test(n)) return 'villager';   // v78: workers ship as workers (Coureurs des Bois were arriving as riflemen)
         if (ALIAS[n]) return ALIAS[n]; if (nameMap[n]) return nameMap[n];
         if (/caravel|galleon|frigate|man-o|boat|ship|junk|canoe|dhow|xebec|fuchuan|atakebune|privateer|steamer|monitor|ironclad|galleass|corsair|raft/.test(n)) return /monitor|ironclad|steamer|man-o|galleass/.test(n) ? 'cannon_galleon' : 'galley';
         if (/blowgun|gunner|rifle|musket|shooter|gun rider|carbine/.test(n)) return 'archer';

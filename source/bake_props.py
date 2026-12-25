@@ -100,7 +100,41 @@ def horns(S, a, kind, sz, col='#d8caa4'):
     elif kind == 'spiral':
         p = a
         for i in range(5): n = p + np.array([-0.03 * i, 0.13, sz * 0.05 * math.sin(i * 1.3)]); tube(S, p, n, 0.03, 0.025, C('#2a2218'), seg=5); p = n
+
+def boar2(ph=None):
+    """v78: a proper wild boar: heavy humped shoulders, short stout legs, long wedge head, round snout disc, upcurved tusks, bristle crest"""
+    S = Scene(); body = '#4d3c2f'; bel = '#6d5a49'; dk = '#241a13'; bc = C(body)
+    by = 0.82
+    ball(S, (0.0, by, 0), 1, bc, 0.03, sc=(1.28, 0.54, 0.5), seg=16, rings=10)
+    ball(S, (0.6, by + 0.12, 0), 1, bc, 0.03, sc=(0.5, 0.6, 0.55), seg=12, rings=8)
+    ball(S, (-0.7, by - 0.03, 0), 1, bc, 0.03, sc=(0.46, 0.48, 0.46), seg=12, rings=8)
+    ball(S, (0.0, by - 0.26, 0), 1, C(bel), 0.0, sc=(0.85, 0.22, 0.38), seg=10, rings=6)
+    for (sx, sz) in [(1, 1), (1, -1), (-1, 1), (-1, -1)]:
+        x = sx * 0.62 + (0.05 if sx > 0 else -0.1); z = sz * 0.27; fx = fy = 0.0
+        if ph is not None:
+            sw = math.sin(ph + (math.pi if sx * sz < 0 else 0)); fx = 0.11 * sw; fy = max(0.0, math.cos(ph + (math.pi if sx * sz < 0 else 0))) * 0.07
+        tube(S, (x, by - 0.3, z), (x + fx, 0.18 + fy, z), 0.13, 0.07, bc, 0.03, seg=7)
+        tube(S, (x + fx, 0.17 + fy, z), (x + fx + 0.02, 0.0 + fy, z), 0.075, 0.09, C('#16100b'), seg=6)
+    # head: low, long wedge, snout disc
+    hx, hy = 1.28, by - 0.1
+    tube(S, (0.75, by + 0.1, 0), (hx, hy, 0), 0.36, 0.24, bc, 0.03, seg=9)
+    ball(S, (hx + 0.12, hy - 0.02, 0), 1, shade(body, 1.05), 0.03, sc=(0.42, 0.27, 0.26), seg=11, rings=7)
+    tube(S, (hx + 0.35, hy - 0.04, 0), (hx + 0.72, hy - 0.16, 0), 0.19, 0.15, C('#5a4638'), 0.03, seg=8)
+    ball(S, (hx + 0.76, hy - 0.17, 0), 1, C('#8a6a60'), 0.05, sc=(0.07, 0.16, 0.17), seg=9, rings=5)
+    for sz in (-1, 1):
+        ball(S, (hx + 0.8, hy - 0.17, sz * 0.06), 0.03, C('#1a1210'), 0.3, seg=5, rings=3)
+        ball(S, (hx + 0.3, hy + 0.1, sz * 0.2), 0.045, C('#0c0806'), 0.6, seg=6, rings=4)
+        a = np.array([hx + 0.55, hy - 0.2, sz * 0.15]); b = a + np.array([0.09, 0.11, sz * 0.05]); c2 = b + np.array([0.0, 0.18, sz * 0.02])
+        tube(S, a, b, 0.045, 0.03, C('#efe6cf'), seg=5); tube(S, b, c2, 0.03, 0.012, C('#efe6cf'), seg=5)
+        ball(S, (hx - 0.12, hy + 0.3, sz * 0.2), 1, shade(body, 0.75), 0.0, sc=(0.05, 0.17, 0.09), seg=6, rings=4, R=rx(sz * 0.35))
+    # bristle crest from the neck to the rump, tallest over the shoulders
+    for i in range(10):
+        x = 1.0 - i * 0.2; h = 0.5 - 0.03 * abs(i - 2) * (1.0 if i > 2 else 0.4)
+        ball(S, (x, by + 0.34 + h * 0.5, 0), 0.07, C(dk), 0.0, sc=(0.7, 1.9 + 0.1 * (i < 5), 0.5), seg=5, rings=3)
+    tube(S, (-1.12, by + 0.02, 0), (-1.26, by + 0.2, 0), 0.05, 0.03, shade(body, 0.8), seg=5); ball(S, (-1.28, by + 0.24, 0), 0.05, C(dk), 0.0, seg=5, rings=3)
+    return S
 def mk_animal(name, sp, ph=None):
+    if name == 'boar': return boar2(ph)
     k = 0.17; feats = sp.get('feats') or []; fs = ' '.join(feats)
     L = sp['bl'] * k; H = sp['bh'] * 0.14; leg = sp['ll'] * 0.095; legr = sp['lw'] * 0.075 / 1.55; nk = sp['nk']
     nx = 0.35 + 0.07 * nk[0]; ny = -nk[1] * 0.13 + (0.25 if nk[1] > -2 else 0)
@@ -159,6 +193,7 @@ def animals():
     skip = {'ostrich', 'turkey'}
     for name, sp in SPJ.items():
         if name in skip: continue
+        if os.environ.get('ONLY') and name != os.environ['ONLY']: continue
         ppm = int((40 if sp['r'] < 20 else 32) * HDK); W, H, ox, oy = 9, 9, 4.5, 1.2
         frames = []; stand = []; walk = [[] for _ in range(4)]
         for yi, Y in enumerate(YAWS):

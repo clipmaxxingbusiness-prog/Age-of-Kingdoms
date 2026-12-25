@@ -239,7 +239,7 @@
         const fr = set.meta.fr[0], k = set.meta.k, half = b.size / 2;
         const sel = (typeof selectedEntities !== 'undefined') && selectedEntities.some(e => e.id === b.id);
         const p = b.built ? 1 : Math.max(0.12, Math.min(1, (b.buildProgress || 0) / (b.buildTime || 1)));
-        const bsc = NOSC[b.type] ? 1 : S.bscale;
+        const bsc = NOSC[b.type] ? 1 : S.bscale * (vw.straight ? 0.76 : 1);   // v78: the straight views were baked 1.35x larger than the diagonal ones, so a rotated building seemed to shrink
         ctx.save(); ctx.translate(b.x, b.y); ctx.scale(bsc, bsc); if (vw.mir) ctx.scale(-1, 1);
         // soft ground shadow
         if (b.type !== 'farm') { const g = ctx.createRadialGradient(half * 0.2, half * 0.25, half * 0.3, half * 0.2, half * 0.25, half * 1.5); g.addColorStop(0, 'rgba(10,8,4,0.40)'); g.addColorStop(1, 'rgba(10,8,4,0)');
