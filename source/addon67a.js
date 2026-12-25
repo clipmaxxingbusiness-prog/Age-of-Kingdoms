@@ -181,13 +181,38 @@
         const seen = {}; c.up = c.up.filter(u => { const k = u.stat + '|' + u.who + '|' + (u.mult || u.add); if (seen[k]) return false; return seen[k] = 1; });
         const real = c.ship.length || c.wagons || c.navy || Object.keys(c.res).length || c.up.length; c.info = !real;
         if (c.ship.length) c.n = c.ship.reduce((a, s) => a + s[1], 0); if (!c.ship.length) delete c.ship; if (!Object.keys(c.res).length) delete c.res; if (!c.up.length) delete c.up;
-        c.ico = c.wagons && !c.ship ? 'hammer' : c.ship ? (UNIT_DEFS[c.ship[0][0]].isSiege ? 'cannon' : UNIT_DEFS[c.ship[0][0]].isCavalry ? 'horse' : c.ship[0][0] === 'villager' ? 'villager' : 'gun') : c.res ? (c.res.food ? 'wheat' : c.res.wood ? 'log' : 'coins') : c.up ? (/hp|hit/.test(c.up[0].stat) ? 'shield' : c.up[0].stat === 'atk' ? 'sword' : /gather/.test(c.up[0].stat) ? 'pick' : /train/.test(c.up[0].stat) ? 'hammer' : 'banner') : c.navy ? 'tower' : 'crown';
+        c.ico = iconFor(c);
         eff.forEach(e => { const t = e.match(/^(Food|Wood|Coin|Gold) trickle \+(\d+(?:\.\d+)?) per second/i); if (t) { (c.trickle = c.trickle || {})[RESW[t[1].toLowerCase()]] = num(t[2]); } });
         if (c.trickle) c.info = false;
         c.text = eff.filter(e => !/Spanish Treasure Chest|^\+330 Coin|^Gives:/.test(e) || civ === 'spanish').slice(0, 6).join('; ').slice(0, 330) + (c.info ? '  (shows in your deck; no effect in this version)' : '');
         c.team = c.kind === 'green'; c.endless = c.kind === 'purple' || !!c.endlessLike;
         if (c.up) RESEARCH_DEFS['lv51_' + c.id] = { name: c.name, cost: {}, time: 0, effects: c.up.map(e => Object.assign({ hide: true }, e)), hidden51: true };
         L.CARDS[c.id] = c; return c;
+    }
+    // ---- more coin pictures
+    Object.assign(L.GL, {
+        ship: '<path d="M2 21h28l-4.5 7H7z"/><rect x="15" y="3" width="2.2" height="18"/><path d="M17.5 4c7 3 9.5 9 9.5 15H17.5z"/><path d="M14.7 7c-5 2-8 6-8 12h8z" fill-opacity=".85"/><path d="M17 3h6l-2 2.4z"/>',
+        wagon: '<path d="M4 20V13c0-6 5-9 12-9s12 3 12 9v7z"/><path d="M7 14c2-4 5-6 9-6" stroke="#fff" stroke-opacity=".45" stroke-width="1.4" fill="none"/><rect x="2" y="19" width="28" height="3.4" rx="1"/><circle cx="9" cy="25" r="4.6"/><circle cx="9" cy="25" r="1.6" fill="#fff" fill-opacity=".55"/><circle cx="23.5" cy="25" r="4.6"/><circle cx="23.5" cy="25" r="1.6" fill="#fff" fill-opacity=".55"/>',
+        book: '<path d="M2 5c6-2.2 10-1.2 14 2 4-3.2 8-4.2 14-2v21c-6-2.2-10-1.2-14 2-4-3.2-8-4.2-14-2z"/><path d="M16 7v21" stroke="#fff" stroke-opacity=".5" stroke-width="1.4"/><path d="M5 10c3-.8 6-.4 8 1M5 14c3-.8 6-.4 8 1M19 11c2-1.4 5-1.8 8-1M19 15c2-1.4 5-1.8 8-1" stroke="#fff" stroke-opacity=".35" stroke-width="1" fill="none"/>',
+        chest: '<path d="M3 15c0-6 4-9 13-9s13 3 13 9z"/><rect x="3" y="15" width="26" height="13" rx="1.2"/><rect x="2" y="13.5" width="28" height="3" fill="#fff" fill-opacity=".3"/><rect x="13.6" y="16.5" width="4.8" height="7" rx="1" fill="#000" fill-opacity=".45"/><circle cx="16" cy="19.5" r="1.3" fill="#fff" fill-opacity=".7"/>',
+        flag: '<rect x="5" y="2" width="2.6" height="28"/><path d="M7.6 4c5-2 8 2 12 0s5 0 7 .6v12c-2-.6-4.2-1.6-7 0s-7-2-12 0z"/>'
+    });
+    const ICONRULES = [[/church|mission|priest|vodou|nightingale|surgeon|healer|herbal|medicine|monast|cathedral|faith/i, 'cross'], [/dock|fleet|naval|ship|navy|ironclad|port\b|boat|marine|privateer|corsair|gunboat|xebec|schooner|sloop|steamer|frigate|galleon|caravel|monitor|battleship|junk|canoe|buccaneer|harbor|whal/i, 'ship'],
+        [/wagon|rickshaw|settlement|immigrant|homestead|trek|pioneer/i, 'wagon'], [/cannon|artillery|battery|mortar|culverin|falconet|rocket|gatling|bombard|howitzer|gun\b|guns\b|espingol|barrage/i, 'cannon'],
+        [/cavalry|dragoon|hussar|rider|lancer|horse|cuirass|mameluke|uhlan|cossack|knight|stradiot|charro|llanero|gaucho|cattle|stable|riding/i, 'horse'], [/musket|rifle|jaeger|jager|grenadier|sharpshoot|ranger|skirmish|fusilier|carbine|insurgent|regular|redcoat|minuteman|militia/i, 'gun'],
+        [/bow\b|bowm|archer|crossbow|arrow|flaming|yumi|blowgun|longbow|bolas|sling/i, 'bow'], [/spear|pike|halberd|lance\b|naginata|javelin/i, 'spear'], [/sword|samurai|warrior|blade|legion|guard|saber|sabre|janissar|highlander|boarding|fencib|fencing/i, 'sword'],
+        [/fort\b|fort |wall|defens|border|castle|fortif|tower|blockhouse|outpost|alamo|bastille|suomenlinna|garrison/i, 'tower'], [/school|academy|univers|science|engineer|steel|drill|reform|law\b|code|decree|edict|learning|printing|kuleli|turku/i, 'book'],
+        [/market|trade|trading|spice|coffee|textile|factory|capital|exploit|invest|import|export|company|economy|bank|tycoon|customs|silk|tea\b|rum|tobacco|sugar|cigar/i, 'scales'], [/chest|coin|silver|treasure|tribute/i, 'chest'],
+        [/gold|mine\b|mining|prospect|diamond|quarry|pick|nugget|salitrera|guano/i, 'pick'], [/wood|lumber|timber|forest|sawmill|axe|hardwood|log\b/i, 'log'], [/food|crop|harvest|farm|plow|plough|mill\b|agrar|livestock|sheep|ranch|plantation|chinampa|granary|silo|fish|cow|hacienda|estate|pepper|banana|wheat|rice|corn|potato/i, 'wheat'],
+        [/ally|allies|army|regiment|banner|company|brigade|nation|independence|liberation|republic|revolution|patriot|march|parade|national|uprising|crown|royal/i, 'flag']];
+    function iconFor(c) {
+        if (c.wagons && !c.ship) return 'wagon'; if (c.navy && !c.ship) return 'ship';
+        for (const [re, ic] of ICONRULES) if (re.test(c.name)) return ic;
+        if (c.ship) { const u = UNIT_DEFS[c.ship[0][0]] || {}; return c.ship[0][0] === 'villager' ? 'villager' : u.isSiege ? 'cannon' : u.isCavalry ? 'horse' : 'gun'; }
+        if (c.res) return c.res.food ? 'wheat' : c.res.wood ? 'log' : 'chest';
+        if (c.trickle) return 'coins';
+        if (c.up && c.up[0]) { const e = c.up[0]; if (/gather/.test(e.stat)) return /Wood/.test(e.stat) ? 'log' : /Gold/.test(e.stat) ? 'pick' : /Farm|Forage|Hunt|Fish/.test(e.stat) ? 'wheat' : 'pick'; if (e.stat === 'hp') return 'shield'; if (e.stat === 'atk') return e.who === 'siege' ? 'cannon' : 'sword'; if (e.stat === 'range') return 'bow'; if (e.stat === 'speed') return 'arrow'; if (e.stat === 'trainTime') return 'hammer'; return 'banner'; }
+        return 'crown';
     }
     const POOL = {};
     function poolFor(civ) {
