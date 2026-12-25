@@ -10,7 +10,7 @@ const cam = { tx: 256, tz: 256, D: 70, az: 0.0, pol: 0.95, fov: 0.62 };
 const LOOK = { name: 'normal' };
 // ---------------------------------------------------------------- biome looks
 const BIOMES = {
-  normal: { g1: '#5f9a3c', g2: '#86b04c', dirt: '#a08458', sand: '#d2c18c', rock: '#7e7a70', fol: [1, 1, 1], sky: '#a9cde6', fog: '#bcd6e6', water: '#3f86b3', sun: [1.0, 0.94, 0.82], exp: 1.0 },
+  normal: { g1: '#2b581e', g2: '#547c2c', dirt: '#8c6c46', sand: '#d2c18c', rock: '#7e7a70', fol: [0.68, 0.78, 0.62], sky: '#a9cde6', fog: '#c4d4d8', water: '#3a7fa8', sun: [1.0, 0.91, 0.76], exp: 1.0 },
   autumn: { g1: '#a08a34', g2: '#c9a43c', dirt: '#8f6a3c', sand: '#cdb27a', rock: '#7a7064', fol: [1.75, 0.82, 0.30], sky: '#d6c7a6', fog: '#dccaa2', water: '#4a7d96', sun: [1.0, 0.86, 0.68], exp: 1.0 },
   jungle: { g1: '#2f7d33', g2: '#4f9f3a', dirt: '#7c5c36', sand: '#c4b57e', rock: '#66705f', fol: [0.78, 1.18, 0.72], sky: '#9fd0c8', fog: '#a9d2c2', water: '#2f8a86', sun: [0.95, 1.0, 0.82], exp: 0.95 },
   snow:   { g1: '#dfe7ef', g2: '#f2f6fa', dirt: '#9aa0a6', sand: '#c8ccd2', rock: '#8b9097', fol: [0.85, 0.95, 1.0], sky: '#c4d4e6', fog: '#d4e0ec', water: '#4a7fa8', sun: [0.92, 0.96, 1.0], exp: 1.05 },
@@ -44,19 +44,22 @@ const fbm = (x, y) => vnoise(x, y) * 0.62 + vnoise(x * 2.07, y * 2.07) * 0.28 + 
 // ---------------------------------------------------------------- shaders
 const GLSL_COMMON = `
 vec3 aces(vec3 x){ x*=0.85; return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14),0.0,1.0); }
+vec3 grade(vec3 c){ float l=dot(c,vec3(0.299,0.587,0.114)); c=mix(vec3(l),c,1.07); c=mix(c,c*c*(3.0-2.0*c),0.34); c*=mix(vec3(0.95,1.0,1.06),vec3(1.05,1.0,0.92),smoothstep(0.18,0.78,l)); return clamp(c,0.0,1.0); }
+float cH(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.0-2.0*f); float a=fract(sin(dot(i,vec2(127.1,311.7)))*43758.5453),b=fract(sin(dot(i+vec2(1,0),vec2(127.1,311.7)))*43758.5453),c=fract(sin(dot(i+vec2(0,1),vec2(127.1,311.7)))*43758.5453),d=fract(sin(dot(i+vec2(1,1),vec2(127.1,311.7)))*43758.5453); return mix(mix(a,b,f.x),mix(c,d,f.x),f.y); }
+float cloudSh(vec2 w, float t){ vec2 q=w*0.0085+vec2(t*0.012,t*0.006); float n=cH(q)*0.6+cH(q*2.3+7.0)*0.4; return 1.0-0.30*smoothstep(0.50,0.74,n); }
 `;
 const VS_INST = `#version 300 es
 precision highp float;
 layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNrm; layout(location=2) in vec3 aCol; layout(location=3) in vec2 aSl;
 layout(location=4) in vec4 aM0; layout(location=5) in vec4 aM1; layout(location=6) in vec4 aM2; layout(location=7) in vec4 aM3; layout(location=8) in vec4 aInst;
-uniform mat4 uVP; uniform mat4 uLVP; uniform float uQ; uniform vec3 uFam[216]; uniform vec3 uFix[20]; uniform vec3 uFol;
+uniform mat4 uVP; uniform mat4 uLVP; uniform float uQ; uniform float uTime; uniform vec3 uFam[216]; uniform vec3 uFix[20]; uniform vec3 uFol;
 out vec3 vC; out vec3 vN; out vec3 vW; out vec4 vL;
 void main(){
   mat4 M=mat4(aM0,aM1,aM2,aM3); vec4 wp=M*vec4(aPos*uQ,1.0);
-  float s=aSl.x; float m=aSl.y*0.01; vec3 c=aCol;
+  float s=aSl.x; if(s>10.5 && s<11.5 && aSl.y>200.0){ float k=aPos.y*aPos.y; wp.x+=sin(uTime*1.9+wp.x*0.8+wp.z*0.5)*0.11*k; wp.z+=cos(uTime*1.5+wp.z*0.7+wp.x*0.4)*0.07*k; } float m=aSl.y*0.01; vec3 c=aCol;
   if(s>0.5 && s<9.5) c=uFam[int(aInst.x)*9+int(s+0.5)-1]*m;
   else if(s>9.5 && s<10.5) c=aInst.yzw*m;
-  else if(s>10.5 && s<11.5) c=aCol*uFol;
+  else if(s>10.5 && s<11.5) c=aCol*uFol*(vec3(1.0)+aInst.yzw);
   else if(s>11.5) c=uFix[int(s+0.5)-12]*m;
   vC=pow(clamp(c,0.0,1.0),vec3(2.2)); vN=normalize(mat3(M)*aNrm); vW=wp.xyz; vL=uLVP*wp; gl_Position=uVP*wp;
 }`;
@@ -68,7 +71,7 @@ void main(){ mat4 M=mat4(aM0,aM1,aM2,aM3); gl_Position=uLVP*(M*vec4(aPos*uQ,1.0)
 const FS_SHADOW = `#version 300 es
 precision mediump float; out vec4 o; void main(){ o=vec4(1.0); }`;
 const LIGHT_FN = `
-uniform highp sampler2DShadow uSh; uniform float uTexel; uniform vec3 uSunDir, uSunCol, uSkyCol, uGndCol, uFogCol, uCamPos; uniform float uFogN, uFogF, uExp, uAmb, uSunI;
+uniform highp sampler2DShadow uSh; uniform float uTime; uniform float uTexel; uniform vec3 uSunDir, uSunCol, uSkyCol, uGndCol, uFogCol, uCamPos; uniform float uFogN, uFogF, uExp, uAmb, uSunI;
 float shadowAt(vec4 l, float ndl){
   vec3 p=l.xyz/l.w*0.5+0.5; if(p.z>=1.0||p.x<0.0||p.x>1.0||p.y<0.0||p.y>1.0) return 1.0;
   float b=0.0016+0.0022*(1.0-ndl); float s=0.0;
@@ -76,7 +79,7 @@ float shadowAt(vec4 l, float ndl){
   return s/9.0;
 }
 vec3 shade(vec3 c, vec3 n, vec3 w, vec4 l){
-  float ndl=max(dot(n,uSunDir),0.0); float sh=shadowAt(l,ndl);
+  float ndl=max(dot(n,uSunDir),0.0); float sh=shadowAt(l,ndl)*cloudSh(w.xz,uTime);
   vec3 amb=mix(uGndCol,uSkyCol,n.y*0.5+0.5)*uAmb;
   vec3 col=c*(amb+uSunCol*uSunI*ndl*sh);
   float d=length(w-uCamPos); float f=smoothstep(uFogN,uFogF,d);
@@ -86,9 +89,9 @@ vec3 shade(vec3 c, vec3 n, vec3 w, vec4 l){
 const FS_INST = `#version 300 es
 precision highp float;
 in vec3 vC; in vec3 vN; in vec3 vW; in vec4 vL; out vec4 o;
-${LIGHT_FN}
 ${GLSL_COMMON}
-void main(){ vec3 n=normalize(vN); vec3 col=shade(vC,n,vW,vL); o=vec4(pow(aces(col*uExp),vec3(1.0/2.2)),1.0); }`;
+${LIGHT_FN}
+void main(){ vec3 n=normalize(vN); float gn=cH(vW.xz*9.0+vW.y*5.0)*0.6+cH(vW.xz*33.0+vW.y*19.0)*0.4; vec3 col=shade(vC*(0.88+0.24*gn),n,vW,vL); o=vec4(grade(pow(aces(col*uExp),vec3(1.0/2.2))),1.0); }`;
 const VS_TERR = `#version 300 es
 precision highp float;
 layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNrm; layout(location=2) in vec4 aMat;
@@ -98,40 +101,55 @@ void main(){ vN=aNrm; vW=aPos; vMat=aMat; vL=uLVP*vec4(aPos,1.0); gl_Position=uV
 const FS_TERR = `#version 300 es
 precision highp float;
 in vec3 vN; in vec3 vW; in vec4 vL; in vec4 vMat; out vec4 o;
-uniform vec3 uG1,uG2,uDirt,uSand,uRock; uniform sampler2D uFog; uniform sampler2D uDirtM; uniform vec2 uMapSize; uniform float uReveal; uniform float uTime;
-${LIGHT_FN}
+uniform vec3 uG1,uG2,uDirt,uSand,uRock; uniform sampler2D uFog; uniform sampler2D uDirtM; uniform sampler2D uPatch; uniform vec2 uMapSize; uniform float uReveal;
 ${GLSL_COMMON}
+${LIGHT_FN}
 float h21(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
 float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y); }
+float hgt(vec2 p){ return vn(p*2.3)*0.5+vn(p*6.1)*0.32+vn(p*15.0)*0.18; }
 void main(){
-  vec3 n=normalize(vN); vec2 p=vW.xz;
-  float n1=vn(p*0.045), n2=vn(p*0.35), n3=vn(p*1.7), n4=vn(p*5.0);
+  vec3 n=normalize(vN); vec2 p=vW.xz; float dist=length(vW-uCamPos);
+  float near=1.0-smoothstep(40.0,150.0,dist);                                   // fine detail fades with distance (no shimmer)
+  float n0=vn(p*0.011+9.0), n1=vn(p*0.045), n2=vn(p*0.35), n3=vn(p*1.7), n4=vn(p*5.0);
   float pn=vn(p*0.09+3.0), cl=vn(p*0.8+11.0), bl=vn(vec2(p.x*11.0,p.y*2.6)+5.0);
-  vec3 grass=mix(uG1,uG2,clamp(n1*1.05+n2*0.35-0.08,0.0,1.0));
-  grass=mix(grass,grass*vec3(1.06,1.02,0.86),smoothstep(0.55,0.8,pn)*0.4);      // sun-dried patches
-  grass*=0.86+0.28*n3; grass*=0.93+0.14*n4; grass*=0.98+0.04*bl;                    // clumps + blade streaks
-  grass=mix(grass,grass*0.78,smoothstep(0.58,0.74,cl)*0.7);                       // dark tufts
-  vec3 dirt=uDirt*(0.82+0.3*n2)*(0.92+0.16*n4);
-  vec3 sand=uSand*(0.9+0.16*n3);
+  // ---- grass: deep / mid / sunlit / dry meadow, with big soft patches and fine clumps
+  vec3 deep=uG1*vec3(0.62,0.74,0.58), mid=mix(uG1,uG2,0.5), lit=uG2*vec3(1.02,1.04,0.92), dry=mix(uG2,uDirt,0.50)*vec3(1.08,1.04,0.84);
+  vec3 grass=mix(deep,mid,smoothstep(0.25,0.65,n1*0.8+n0*0.5));
+  grass=mix(grass,lit,smoothstep(0.52,0.85,n0*0.55+n2*0.45)*0.75);
+  grass=mix(grass,dry,smoothstep(0.58,0.82,pn+(n3-0.5)*0.16)*0.55);              // sun-dried meadows
+  grass*=0.84+0.32*n3; grass*=mix(1.0,0.92+0.16*n4,near); grass*=mix(1.0,0.96+0.08*bl,near);
+  grass=mix(grass,grass*0.66,smoothstep(0.60,0.76,cl)*0.75);                      // dark tufts
+    // ---- earth: warm brown with pebbles and drying cracks
+  float crk=smoothstep(0.46,0.5,abs(vn(p*2.2)-0.5)+vn(p*6.0)*0.08);
+  vec3 dirt=uDirt*(0.78+0.34*n2)*(0.90+0.2*n4); dirt*=mix(1.0,0.82+0.2*crk,near);
+  float peb=step(0.955,h21(floor(p*11.0))); dirt=mix(dirt,vec3(0.52,0.47,0.40)*(0.7+0.6*n3),peb*0.65*near);
+  vec3 sand=uSand*(0.9+0.16*n3)*(0.95+0.1*n4);
   float wd=clamp(vMat.x+vMat.y+vMat.z,0.0,1.0);
   vec3 c=grass*vMat.x+dirt*vMat.y+sand*vMat.z; c/=max(wd,0.001); c=mix(grass,c,step(0.001,wd));
-  // dirt patches wander across open grass, with ragged edges
-  float dp=smoothstep(0.62,0.74,vn(p*0.06+7.0)+(n3-0.5)*0.12); c=mix(c,dirt*0.98,dp*0.8*vMat.x);
-  // packed dirt around buildings (AoE-style yard) with pebbles
-  float dm=texture(uDirtM,vW.xz/uMapSize).r; float dk=smoothstep(0.3,0.58,dm+(n3-0.5)*0.34+(n2-0.5)*0.26);
-  vec3 yard=uDirt*vec3(0.92,0.88,0.82)*(0.86+0.22*n2)*(0.92+0.14*n4);
-  float pb=step(0.94,h21(floor(p*8.0))); yard=mix(yard,vec3(0.62,0.58,0.52),pb*0.7);
+  // earth patches wander over open grass, ragged edge with a fringe of tall grass
+  float dpv=texture(uPatch,vW.xz/uMapSize).r+(n3-0.5)*0.12+(n4-0.5)*0.05; float dp=smoothstep(0.60,0.66,dpv);
+  c=mix(c,dirt*0.98,dp*0.85*vMat.x); c=mix(c,grass*1.08,smoothstep(0.55,0.59,dpv)*(1.0-dp)*0.5*vMat.x);
+  // trampled yard around buildings
+  float dm=texture(uDirtM,vW.xz/uMapSize).r; float dk=smoothstep(0.26,0.56,dm+(n3-0.5)*0.36+(n2-0.5)*0.28);
+  vec3 yard=uDirt*vec3(0.95,0.86,0.76)*(0.80+0.26*n2)*(0.9+0.18*n4); yard=mix(yard,vec3(0.60,0.55,0.48),step(0.93,h21(floor(p*9.0)))*0.7);
+  yard*=mix(1.0,0.84+0.2*crk,near);
   c=mix(c,yard,dk*(1.0-vMat.z));
-  c=mix(c,grass*0.92,smoothstep(0.05,0.0,dm)*0.0);
-  // shores are sandy, steep bits are rocky
+  // wet verges, shores, rock
+  c=mix(c,c*vec3(0.7,0.76,0.7),(1.0-smoothstep(0.0,0.7,vW.y))*0.5*vMat.x);
   c=mix(c,sand,(1.0-smoothstep(-0.3,0.25,vW.y))*0.95);
-  c=mix(c,uRock*(0.8+0.3*n3),(1.0-smoothstep(0.62,0.80,n.y))*0.85);
-  c=mix(c,uRock*(0.6+0.3*n3)*0.8,1.0-smoothstep(-1.2,-0.2,vW.y));      // lake bed
+  c=mix(c,uRock*(0.8+0.3*n3)*(0.9+0.2*n4),(1.0-smoothstep(0.62,0.80,n.y))*0.85);
+  c=mix(c,uRock*(0.6+0.3*n3)*0.8,1.0-smoothstep(-1.2,-0.2,vW.y));
+  // ---- micro relief: the lighting sees little bumps in the grass and dirt
+  float e=0.06; float h0=hgt(p); vec2 gr=vec2(hgt(p+vec2(e,0.0))-h0,hgt(p+vec2(0.0,e))-h0)/e;
+  float bump=0.10*near*(0.5+0.5*vMat.x); vec3 nn=normalize(n-vec3(gr.x,0.0,gr.y)*bump);
+  c*=0.9+0.2*h0;                                                                 // cavities a touch darker
   vec3 lc=pow(clamp(c,0.0,1.0),vec3(2.2));
-  vec3 col=shade(lc,n,vW,vL);
+  vec3 col=shade(lc,nn,vW,vL);
+  // sun-lit grass tips glow a little against the light
+  vec3 V=normalize(uCamPos-vW); col+=lc*vec3(1.0,0.9,0.5)*pow(max(dot(V,-uSunDir),0.0),3.0)*0.10*vMat.x*near;
   float fg=texture(uFog,vW.xz/uMapSize).r; fg=mix(fg,1.0,uReveal);
   col*=mix(0.0,1.0,smoothstep(0.05,0.45,fg))*mix(0.5,1.0,smoothstep(0.55,0.95,fg));
-  o=vec4(pow(aces(col*uExp),vec3(1.0/2.2)),1.0);
+  o=vec4(grade(pow(aces(col*uExp),vec3(1.0/2.2))),1.0);
 }`;
 const VS_WATER = `#version 300 es
 precision highp float;
@@ -154,7 +172,7 @@ void main(){
   float a=smoothstep(0.0,0.35,vD)*0.82+0.14; a=mix(a,1.0,0.0); if(vD<=0.0) discard;
   float d=length(vW-uCamPos); col=mix(col,sky,smoothstep(uFogN,uFogF,d));
   float fg=texture(uFog,vW.xz/uMapSize).r; fg=mix(fg,1.0,uReveal); col*=mix(0.0,1.0,smoothstep(0.05,0.45,fg))*mix(0.5,1.0,smoothstep(0.55,0.95,fg));
-  o=vec4(pow(aces(col*uExp),vec3(1.0/2.2)),a);
+  o=vec4(grade(pow(aces(col*uExp),vec3(1.0/2.2))),a);
 }`;
 // ---------------------------------------------------------------- GL helpers
 function mkShader(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error('shader: ' + gl.getShaderInfoLog(s) + '\n' + src.split('\n').slice(0, 3).join('|')); return s; }
@@ -1010,6 +1028,9 @@ float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h
 float shd(vec4 S){vec3 p=S.xyz/S.w*.5+.5;if(p.x<.01||p.y<.01||p.x>.99||p.y>.99||p.z>=1.)return 1.;float s=0.;for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)s+=texture(uSh,vec3(p.xy+vec2(i,j)*uTexel*1.15,p.z-.0016));s/=9.;float e=max(abs(S.x/S.w),abs(S.y/S.w));return mix(s,1.,smoothstep(.82,.98,e));}
 vec3 lin(vec3 c){return pow(c,vec3(2.2));}
 vec3 acesN(vec3 x){return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14),0.0,1.0);}
+vec3 grade(vec3 c){float l=dot(c,vec3(0.299,0.587,0.114));c=mix(vec3(l),c,1.07);c=mix(c,c*c*(3.0-2.0*c),0.34);c*=mix(vec3(0.95,1.0,1.06),vec3(1.05,1.0,0.92),smoothstep(0.18,0.78,l));return clamp(c,0.0,1.0);}
+float cH(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);float a=fract(sin(dot(i,vec2(127.1,311.7)))*43758.5453),b=fract(sin(dot(i+vec2(1,0),vec2(127.1,311.7)))*43758.5453),c=fract(sin(dot(i+vec2(0,1),vec2(127.1,311.7)))*43758.5453),d=fract(sin(dot(i+vec2(1,1),vec2(127.1,311.7)))*43758.5453);return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);}
+float cloudSh(vec2 w,float t){vec2 q=w*0.0085+vec2(t*0.012,t*0.006);float n=cH(q)*0.6+cH(q*2.3+7.0)*0.4;return 1.0-0.30*smoothstep(0.50,0.74,n);}
 `;
   const FS = FS_HEAD + `in vec3 vW,vN,vL,vC;in vec4 vX;in vec4 vS;out vec4 o;
 void main(){vec3 N=normalize(vN),V=normalize(uE-vW);if(dot(N,V)<-.25)N=-N;float g=vX.x,ao=vX.y;vec3 c=lin(vC);float lum=dot(vC,vec3(.33));int s=int(vX.z+.5);float dd=length(uE-vW);
@@ -1017,14 +1038,14 @@ void main(){vec3 N=normalize(vN),V=normalize(uE-vW);if(dot(N,V)<-.25)N=-N;float 
  if(s==3){float f=n3(vL*vec3(9.,16.,16.)+vX.w*40.)*.6+n3(vL*vec3(34.,60.,60.))*.4;c*=.80+.40*f;c*=mix(1.,.72,smoothstep(.35,-.15,N.y)*.8);if(lum>.42){float d=n3(vL*21.+vX.w*70.);c*=mix(1.,.70+.45*smoothstep(.35,.62,d),.75);}}
  else if(s==4){c*=.7+.6*n3(vL*vec3(70.,10.,70.));}
  else if(g<.85)c*=mix(1.,.86+.28*n3(vL*vec3(18.,52.,52.)+vX.w*9.),fade);else c*=mix(1.,.90+.16*n3(vL*vec3(9.)),fade);
- float sh=shd(vS),nl=max(dot(N,uL),0.);
+ float sh=shd(vS)*cloudSh(vW.xz,uT),nl=max(dot(N,uL),0.);
  float wr=s==3?.12:.06;float dl=max((dot(N,uL)+wr)/(1.+wr),0.)*mix(1.,sh,nl>0.?1.:.5);
  vec3 amb=mix(uGnd,uSky,N.y*.5+.5)*(.35+.65*ao);
  vec3 H=normalize(uL+V);float pw=mix(10.,130.,g*g);float sp=pow(max(dot(N,H),0.),pw)*g*mix(.35,2.6,g*g)*sh*step(0.,dot(N,uL));
  float fr=pow(1.-max(dot(N,V),0.),4.);bool metal=g>.85;vec3 R=reflect(-V,N);vec3 env=mix(uGnd*1.2,mix(lin(uFogC)*1.25,uSky*1.5,clamp(R.y,0.,1.)),smoothstep(-.12,.10,R.y));
  vec3 L=metal?c*(uSunC*dl*.45+env*1.15*(.4+.6*ao))+c*uSunC*sp*2.2:c*(uSunC*dl+amb)+uSunC*sp*(s==3?mix(c*2.,vec3(.5),.35):vec3(.35))+env*fr*(.05+.22*g)*ao;
  float f=smoothstep(uFogN,uFogF,dd);L=mix(L,lin(uFogC),f);
- o=vec4(pow(acesN(L*uExp),vec3(1./2.2)),1.);}`;
+ o=vec4(grade(pow(acesN(L*uExp),vec3(1./2.2))),1.);}`;
   const VSH = VS.replace(/out vec3 vW[^]*?vS;/, 'vec3 vW,vN,vL,vC;vec4 vX,vS;');
   const FSH = `#version 300 es
 precision mediump float;out vec4 o;void main(){o=vec4(1.);}`;
@@ -1406,6 +1427,11 @@ function terrainBuild() {
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, cols, rows, 0, gl.RED, gl.UNSIGNED_BYTE, null);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   T3.fogData = new Uint8Array(cols * rows);
+  { const PS = 256, pa = new Uint8Array(PS * PS), MW = (vx - 1) * sp, MH = (vz - 1) * sp;
+    for (let j = 0; j < PS; j++) for (let i = 0; i < PS; i++) { const x = (i + 0.5) / PS * MW, z = (j + 0.5) / PS * MH; const v = fbm(x * 0.07 + 7, z * 0.07 + 3); pa[j * PS + i] = Math.max(0, Math.min(255, (v * 1.25 - 0.12) * 255)); }
+    T3.patchA = pa; T3.PS = PS; if (T3.patchTex) gl.deleteTexture(T3.patchTex);
+    T3.patchTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, T3.patchTex); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, PS, PS, 0, gl.RED, gl.UNSIGNED_BYTE, pa);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); T3.mapW = MW; T3.mapH = MH; }
 }
 function gY(gx, gy) {     // ground height at game coordinates
   if (!T3.h) return 0;
@@ -1431,7 +1457,7 @@ function dirtMaskUpdate() {
     cx.fillStyle = g; cx.beginPath(); cx.arc(0, 0, r, 0, 7); cx.fill(); cx.restore();
     if (b.type === 'town_center') { const g2 = cx.createRadialGradient(x, y, r * 0.6, x, y, r * 1.5); g2.addColorStop(0, 'rgba(255,255,255,0.6)'); g2.addColorStop(1, 'rgba(255,255,255,0)'); cx.fillStyle = g2; cx.beginPath(); cx.arc(x, y, r * 1.5, 0, 7); cx.fill(); }
   }
-  const d = cx.getImageData(0, 0, DM, DM).data, a = new Uint8Array(DM * DM); for (let i = 0; i < a.length; i++) a[i] = d[i * 4];
+  const d = cx.getImageData(0, 0, DM, DM).data, a = new Uint8Array(DM * DM); for (let i = 0; i < a.length; i++) a[i] = d[i * 4]; T3.dirtA = a;
   if (!T3.dirtTex) { T3.dirtTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, T3.dirtTex); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, DM, DM, 0, gl.RED, gl.UNSIGNED_BYTE, a);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); }
   else { gl.bindTexture(gl.TEXTURE_2D, T3.dirtTex); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, DM, DM, gl.RED, gl.UNSIGNED_BYTE, a); }
@@ -1491,11 +1517,227 @@ function tcKey(b) { const a = typeof factions !== 'undefined' && factions[b.owne
 function isAlly(o) { try { return o === 'player' || isAllied(o, 'player'); } catch (e) { return false; } }
 function wallYaw(b) { let h = 0, v = 0; for (const o of buildings) { if (o === b || !ISWALL(o.type)) continue; const dx = Math.abs(o.x - b.x), dy = Math.abs(o.y - b.y); if (dx < 70 && dy < 20) h++; else if (dy < 70 && dx < 20) v++; } return v > h ? Math.PI / 2 : 0; }
 const TREEN = { oak: 3, maple: 3, pine: 3, snowpine: 2, snowfir: 2, birch: 2, palm: 2, acacia: 2, jungle: 2, banyan: 2 };
+
+// ---------------------------------------------------------------- ground clutter: grass tufts, flowers, pebbles (placed by hashing, nothing stored)
+const CL = {};
+function clutterGeo(kind) {
+  if (CL[kind] !== undefined) return CL[kind];
+  let rs = 12345 + kind.length * 77 + kind.charCodeAt(kind.length - 1); const rnd = () => { rs = (Math.imul(rs, 1664525) + 1013904223) | 0; return ((rs >>> 8) & 0xffff) / 65536; };
+  const P = [], N = [], C = [], S = [];
+  const vtx = (p, n, c, s, mlt) => { P.push(p[0], p[1], p[2]); N.push(n[0], n[1], n[2]); C.push(c[0], c[1], c[2]); S.push(s, mlt); };
+  const blade = (x, z, h, w, ang, bend, c0, c1) => { const ca = Math.cos(ang), sa = Math.sin(ang); const bx = -sa * w / 2, bz = ca * w / 2; const tx = x + ca * bend * h, tz = z + sa * bend * h; const mx = x + ca * bend * h * 0.35, mz = z + sa * bend * h * 0.35; const n = [ca * 0.3, 0.9, sa * 0.3];
+    const cm = [(c0[0] + c1[0]) / 2, (c0[1] + c1[1]) / 2, (c0[2] + c1[2]) / 2];
+    vtx([x - bx, 0, z - bz], n, c0, 11, 255); vtx([x + bx, 0, z + bz], n, c0, 11, 255); vtx([mx - bx * 0.7, h * 0.55, mz - bz * 0.7], n, cm, 11, 255);
+    vtx([x + bx, 0, z + bz], n, c0, 11, 255); vtx([mx + bx * 0.7, h * 0.55, mz + bz * 0.7], n, cm, 11, 255); vtx([mx - bx * 0.7, h * 0.55, mz - bz * 0.7], n, cm, 11, 255);
+    vtx([mx - bx * 0.7, h * 0.55, mz - bz * 0.7], n, cm, 11, 255); vtx([mx + bx * 0.7, h * 0.55, mz + bz * 0.7], n, cm, 11, 255); vtx([tx, h, tz], n, c1, 11, 255); };
+  const G0 = [0.16, 0.31, 0.09], G1 = [0.58, 0.78, 0.26];
+  if (kind === 'tuft') { for (let i = 0; i < 11; i++) { const a = rnd() * 6.28, r = rnd() * 0.12; blade(Math.cos(a) * r, Math.sin(a) * r, 0.28 + rnd() * 0.30, 0.05, rnd() * 6.28, 0.25 + rnd() * 0.45, G0, G1); } }
+  else if (kind === 'tuft2') { for (let i = 0; i < 5; i++) { const a = rnd() * 6.28, r = rnd() * 0.07; blade(Math.cos(a) * r, Math.sin(a) * r, 0.16 + rnd() * 0.14, 0.06, rnd() * 6.28, 0.2 + rnd() * 0.4, G0, [0.34, 0.52, 0.16]); } }
+  else if (kind.indexOf('fl') === 0) { const FC = [[0.97, 0.97, 0.90], [0.98, 0.86, 0.22], [0.72, 0.45, 0.85], [0.92, 0.30, 0.25]][+kind[2]];
+    for (let i = 0; i < 4; i++) blade(0, 0, 0.30 + rnd() * 0.08, 0.04, i * 1.57 + rnd(), 0.15, G0, G1);
+    const hy = 0.40, hr = 0.075; for (let k = 0; k < 5; k++) { const a0 = k / 5 * 6.28, a1 = (k + 1) / 5 * 6.28; vtx([0, hy, 0], [0, 1, 0], [0.9, 0.75, 0.2], 0, 100); vtx([Math.cos(a0) * hr, hy + 0.01, Math.sin(a0) * hr], [0, 1, 0], FC, 0, 100); vtx([Math.cos(a1) * hr, hy + 0.01, Math.sin(a1) * hr], [0, 1, 0], FC, 0, 100); } }
+  else if (kind === 'peb') { const R = 0.10, V = [[R, 0, 0], [-R, 0, 0], [0, R * 0.7, 0], [0, 0, R], [0, 0, -R]]; const cc = [0.42, 0.40, 0.36]; const F = [[0, 3, 2], [3, 1, 2], [1, 4, 2], [4, 0, 2], [3, 0, 4], [1, 3, 4]];
+    for (const f of F) { const a = V[f[0]], b = V[f[1]], c = V[f[2]]; const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2]; let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l; if (ny < 0 && f[2] !== 2) { nx = -nx; ny = -ny; nz = -nz; } for (const v of [a, b, c]) vtx(v, [nx, ny, nz], cc, 0, 100); } }
+  const n = P.length / 3; if (!n) return (CL[kind] = null);
+  const g = makeVAO(new Float32Array(P), new Float32Array(N), new Float32Array(C), new Float32Array(S), n, 1); g.q = 1; g.key = 'cl_' + kind; g.noShadow = true; g.n = n; return (CL[kind] = g);
+}
+function gatherClutter() {
+  E3.clN = 0; E3.clW = [!!T3.patchA, LOOK.name];
+  if (!T3.patchA || LOOK.name === 'snow') return;
+  const R = Math.max(26, Math.min(78, cam.D * 0.82)), CS = 1.0, cx0 = Math.floor((cam.tx - R) / CS), cx1 = Math.floor((cam.tx + R) / CS), cz0 = Math.floor((cam.tz - R) / CS), cz1 = Math.floor((cam.tz + R) / CS);
+  const PS = T3.PS, MW = T3.mapW, MH = T3.mapH, dirtA = T3.dirtA, ex = camPos[0], ez = camPos[2], dry = LOOK.name === 'desert';
+  for (let cz = cz0; cz <= cz1; cz++) for (let cx = cx0; cx <= cx1; cx++) {
+    const h0 = hash2(cx, cz); const wx0 = (cx + 0.2 + 0.6 * hash2(cx + 91, cz)) * CS, wz0 = (cz + 0.2 + 0.6 * hash2(cx, cz + 57)) * CS;
+    const dx = wx0 - cam.tx, dz = wz0 - cam.tz, d2 = dx * dx + dz * dz; if (d2 > R * R) continue; const fall = 1 - Math.sqrt(d2) / R;
+    if (h0 > 0.78 * (0.35 + 0.65 * fall) + 0.1) continue;
+    if (wx0 < 1 || wz0 < 1 || wx0 > MW - 1 || wz0 > MH - 1) continue;
+    const gx = wx0 / SC, gy = wz0 / SC; const col = Math.floor(gx / TILE_SIZE), row = Math.floor(gy / TILE_SIZE); const rr = mapGrid[row]; if (!rr || rr[col] !== 0) continue;
+    const y = gY(gx, gy); if (y < 0.18) continue;
+    const pv = T3.patchA[Math.min(PS - 1, (wz0 / MH * PS) | 0) * PS + Math.min(PS - 1, (wx0 / MW * PS) | 0)]; const dm = dirtA ? dirtA[Math.min(DM - 1, (gy / MAP_HEIGHT * DM) | 0) * DM + Math.min(DM - 1, (gx / MAP_WIDTH * DM) | 0)] : 0;
+    if (dm > 60) continue;
+    if (!reveal && fogAt(gx, gy) < 1) continue;
+    if (!inView(wx0, y + 0.3, wz0, 1.4)) continue;
+    const r2 = hash2(cx + 17, cz + 5), r3 = hash2(cx + 5, cz + 33), onDirt = pv > 158; const yaw = r2 * 6.28; let kind, s = 1.35 + 1.0 * r3, tr = 0, tg = 0, tb = 0;
+    if (onDirt) { if (r2 > 0.55) continue; kind = 'peb'; s = 1.0 + 1.6 * r3; if (r3 > 0.7) kind = 'tuft2'; tr = 0.35; tg = 0.1; tb = -0.1; }
+    else { const k = h0 * 7.3 % 1; if (k < 0.06) kind = 'fl' + ((r3 * 4) | 0); else if (k < 0.12) kind = 'peb'; else kind = k < 0.4 ? 'tuft2' : 'tuft'; tr = (r3 - 0.5) * 0.3 + (pv > 140 ? 0.22 : 0); tg = (r2 - 0.5) * 0.22; tb = -(pv > 140 ? 0.15 : 0); if (dry) { tr += 0.1; tg -= 0.04; } if (kind === 'tuft' && fall < 0.25) kind = 'tuft2'; }
+    const g = clutterGeo(kind); if (!g) continue;
+    s *= (E3.clScale || 1); M4.trs(tmpM, wx0, y - 0.02, wz0, yaw, s, s, s); addInst(g, tmpM, 0, tr, tg, tb); E3.clN = (E3.clN | 0) + 1;
+  }
+}
+
+// ================================================================ FX: gun smoke, muzzle flash, explosions, fire, chimney smoke, dust
+const FX = { cap: 9000, n: 0, ok: null, prog: null, vao: null, buf: null, dA: null, dB: null, sT: new Set(), track: [], bld: new Map(), wind: [0.55, 0, 0.28], sunScr: [0.5, 0.8], emitT: 0 };
+(function () { const c = FX.cap; for (const k of ['x', 'y', 'z', 'vx', 'vy', 'vz', 'age', 'life', 's0', 's1', 'rot', 'rv', 'kd', 'al', 'cr', 'cg', 'cb', 'gr', 'dr', 'sd']) FX[k] = new Float32Array(c); FX.dA = new Float32Array(c * 12); FX.dB = new Float32Array(c * 12); })();
+const VS_FX = `#version 300 es
+precision highp float;
+layout(location=0) in vec4 aA; layout(location=1) in vec4 aB; layout(location=2) in vec4 aC;
+uniform mat4 uVP; uniform vec3 uRight, uUp, uCam; uniform float uFogN, uFogF;
+out vec2 vUV; out vec4 vB; out vec4 vC; out float vF;
+void main(){
+  vec2 q=vec2(float(gl_VertexID&1), float(gl_VertexID>>1))*2.0-1.0; vUV=q;
+  float c=cos(aB.x), s=sin(aB.x); vec2 r=vec2(q.x*c-q.y*s, q.x*s+q.y*c);
+  vec3 wp=aA.xyz+(uRight*r.x+uUp*r.y)*aA.w; vB=aB; vC=aC; vF=smoothstep(uFogN,uFogF,length(wp-uCam));
+  gl_Position=uVP*vec4(wp,1.0);
+}`;
+const FS_FX = `#version 300 es
+precision highp float;
+in vec2 vUV; in vec4 vB; in vec4 vC; in float vF; uniform vec3 uFogCol; uniform vec2 uSun; out vec4 o;
+float h2(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y); }
+float fbm(vec2 p){ return vn(p)*0.55+vn(p*2.1+3.7)*0.3+vn(p*4.3+1.3)*0.15; }
+void main(){
+  float t=vB.y, kind=vB.z, al=vB.w, r=length(vUV);
+  vec2 pp=vUV*1.5+vC.w*31.0; float n=fbm(pp+vec2(0.0,t*0.7));
+  if(kind<0.5 || (kind>3.5 && kind<4.5)){
+    float shape=1.0-r+(n-0.5)*0.95; float a=smoothstep(0.02,0.5,shape);
+    a*=al*smoothstep(0.0,0.10,t)*(1.0-smoothstep(0.5,1.0,t));
+    float lit=clamp(0.5+0.5*dot(vUV/max(r,0.08),uSun)*(1.0-r*0.6),0.0,1.0)*(0.55+0.45*n);
+    vec3 col=vC.rgb*(0.58+0.55*lit); col=mix(col,uFogCol,vF*0.65);
+    o=vec4(col,a*(1.0-vF*0.5));
+  } else if(kind<1.5){
+    float shape=1.0-r+(n-0.5)*0.9; float a=smoothstep(0.05,0.6,shape);
+    vec3 hot=mix(vec3(1.0,0.93,0.55),vec3(1.0,0.36,0.05),smoothstep(0.0,0.75,t+(1.0-shape)*0.45)); hot=mix(hot,vec3(0.32,0.05,0.02),smoothstep(0.62,1.0,t));
+    o=vec4(hot*a*al*(1.0-t*0.55)*(1.0-vF),0.0);
+  } else if(kind<2.5){
+    float a=exp(-r*r*3.2)*(1.0-t); float star=pow(max(0.0,1.0-abs(vUV.x*vUV.y)*7.0),3.0)*(1.0-r)*0.7;
+    o=vec4(vec3(1.0,0.80,0.42)*(a*1.7+star)*al*(1.0-vF),0.0);
+  } else if(kind<3.5){
+    if(abs(vUV.x)>0.8||abs(vUV.y)>0.8) discard;
+    o=vec4(vC.rgb*(0.7+0.4*n),al*(1.0-smoothstep(0.75,1.0,t))*(1.0-vF));
+  } else {
+    float a=exp(-r*r*4.0)*(1.0-t); o=vec4(vec3(1.0,0.55,0.15)*a*al*(1.0-vF),0.0);
+  }
+}`;
+function fxInit() {
+  if (FX.ok !== null) return FX.ok;
+  try {
+    FX.prog = mkProg(VS_FX, FS_FX); FX.vao = gl.createVertexArray(); gl.bindVertexArray(FX.vao); FX.buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, FX.buf); gl.bufferData(gl.ARRAY_BUFFER, FX.cap * 48, gl.DYNAMIC_DRAW);
+    for (let k = 0; k < 3; k++) { gl.enableVertexAttribArray(k); gl.vertexAttribPointer(k, 4, gl.FLOAT, false, 48, k * 16); gl.vertexAttribDivisor(k, 1); }
+    gl.bindVertexArray(null); FX.ok = true;
+  } catch (e) { console.warn('FX off: ' + e.message); FX.ok = false; }
+  return FX.ok;
+}
+function fxEmit(kd, x, y, z, vx, vy, vz, life, s0, s1, rv, al, c, gr, dr) {
+  let i = FX.n; if (i >= FX.cap) return; FX.n++;
+  FX.x[i] = x; FX.y[i] = y; FX.z[i] = z; FX.vx[i] = vx; FX.vy[i] = vy; FX.vz[i] = vz; FX.age[i] = 0; FX.life[i] = life; FX.s0[i] = s0; FX.s1[i] = s1; FX.rot[i] = Math.random() * 6.28; FX.rv[i] = rv; FX.kd[i] = kd; FX.al[i] = al;
+  FX.cr[i] = c[0]; FX.cg[i] = c[1]; FX.cb[i] = c[2]; FX.gr[i] = gr; FX.dr[i] = dr; FX.sd[i] = Math.random();
+}
+const rr = (a, b) => a + Math.random() * (b - a);
+const GUNSMOKE = [0.88, 0.88, 0.86], DARKSMOKE = [0.16, 0.15, 0.14], GREYSMOKE = [0.55, 0.54, 0.52], DUST = [0.62, 0.52, 0.38], DIRT = [0.30, 0.22, 0.14];
+function fxCap() { return FX.n > FX.cap * 0.82; }
+function fxShot(p) {       // musket / hand cannon / cannon / siege launches
+  const gx = p.x * SC, gz = p.y * SC; const gy = gY(p.x, p.y); if (!inView(gx, gy + 2, gz, 8)) return; if (!reveal && fogAt(p.x, p.y) < 2) return;
+  const dx = p.tx - p.x, dy = p.ty - p.y, dl = Math.hypot(dx, dy) || 1, ux = dx / dl, uz = dy / dl, kind = p.kind;
+  if (kind === 'shot') {
+    if (fxCap()) return; const h = gy + 2.0, mx = gx + ux * 1.1, mz = gz + uz * 1.1;
+    fxEmit(2, mx, h, mz, 0, 0, 0, 0.10, 1.3, 1.9, 0, 1, [1, 1, 1], 0, 0);
+    const n = 3 + (Math.random() < 0.5 ? 1 : 0); for (let i = 0; i < n; i++) { const sp = rr(0.8, 2.4); fxEmit(0, mx + ux * i * 0.3, h + rr(-0.1, 0.2), mz + uz * i * 0.3, ux * sp + rr(-0.3, 0.3), rr(0.15, 0.5), uz * sp + rr(-0.3, 0.3), rr(2.6, 4.4), rr(0.3, 0.5), rr(1.3, 2.1), rr(-0.4, 0.4), rr(0.30, 0.44), GUNSMOKE, -0.12, 1.5); }
+  } else if (kind === 'cannon') {
+    const big = (p.splash || 0) > 0 ? 1 : 0.5; const h = gy + 1.6 * (big > 0.6 ? 1 : 1.2), mx = gx + ux * 2.0 * big, mz = gz + uz * 2.0 * big;
+    fxEmit(2, mx, h, mz, 0, 0, 0, 0.14, 3.4 * big + 0.8, 5.0 * big + 1.0, 0, 1, [1, 1, 1], 0, 0);
+    fxEmit(1, mx + ux * 0.6, h, mz + uz * 0.6, ux * 5, 0.4, uz * 5, 0.28, 1.0 * big + 0.4, 2.2 * big + 0.5, 0, 0.85, [1, 1, 1], 0, 2);
+    const n = big > 0.6 ? 7 : 3; for (let i = 0; i < n; i++) { const sp = rr(2.0, 6.0) * big; fxEmit(0, mx, h + rr(-0.2, 0.3), mz, ux * sp + rr(-0.8, 0.8), rr(0.2, 0.9), uz * sp + rr(-0.8, 0.8), rr(3.2, 5.6), rr(0.7, 1.2) * big + 0.3, rr(2.2, 3.6) * big + 0.8, rr(-0.3, 0.3), rr(0.42, 0.58), i % 3 ? GUNSMOKE : GREYSMOKE, -0.1, 1.1); }
+    if (big > 0.6) for (let i = 0; i < 4; i++) fxEmit(4, gx + ux * 1.5 + rr(-1, 1), gy + 0.3, gz + uz * 1.5 + rr(-1, 1), rr(-1.8, 1.8), rr(0.1, 0.4), rr(-1.8, 1.8), rr(1.2, 2.2), 0.8, rr(2.6, 3.6), 0, 0.4, DUST, -0.02, 1.8);
+  } else if (kind === 'stone' || kind === 'rocket' || kind === 'bolt') {
+    if (kind === 'rocket') { fxEmit(1, gx, gy + 1.5, gz, 0, 1, 0, 0.4, 1.4, 0.4, 0, 0.9, [1, 1, 1], -2, 2); for (let i = 0; i < 3; i++) fxEmit(0, gx, gy + 1.5, gz, rr(-.5, .5), rr(.2, .8), rr(-.5, .5), 2.8, 0.6, 2.6, 0, 0.5, GUNSMOKE, -0.1, 1.2); }
+    else if (kind === 'stone') for (let i = 0; i < 3; i++) fxEmit(4, gx + rr(-1, 1), gy + 0.4, gz + rr(-1, 1), rr(-1, 1), rr(0.2, 0.7), rr(-1, 1), 1.6, 0.6, rr(1.8, 2.6), 0, 0.35, DUST, -0.02, 1.8);
+  }
+}
+function fxImpact(p) {
+  const gx = p.tx * SC, gz = p.ty * SC, gy = gY(p.tx, p.ty); if (!inView(gx, gy + 1, gz, 10)) return; if (!reveal && fogAt(p.tx, p.ty) < 2) return; const kind = p.kind;
+  if (kind === 'cannon' || kind === 'rocket') {
+    const big = (p.splash || 0) >= 30 ? 1 : (p.splash || 0) > 0 ? 0.75 : 0.5;
+    fxEmit(2, gx, gy + 1.0, gz, 0, 0, 0, 0.2, 2.4 * big + 1, 4.4 * big + 1.5, 0, 1, [1, 1, 1], 0, 0);
+    for (let i = 0; i < 5 * big + 2; i++) fxEmit(1, gx + rr(-1, 1) * big, gy + 0.5, gz + rr(-1, 1) * big, rr(-1.5, 1.5), rr(1.6, 4.2), rr(-1.5, 1.5), rr(0.5, 0.95), rr(1.2, 2.1) * big + 0.4, 0.3, 0, 0.95, [1, 1, 1], -1.0, 2);
+    for (let i = 0; i < 4 * big + 2; i++) fxEmit(0, gx + rr(-1, 1), gy + 1.0, gz + rr(-1, 1), rr(-1.2, 1.2), rr(1.4, 3.4), rr(-1.2, 1.2), rr(3.0, 5.2), rr(0.8, 1.4) * big + 0.4, rr(2.6, 4.4) * big + 1.0, rr(-0.3, 0.3), rr(0.42, 0.6), i % 2 ? DARKSMOKE : GREYSMOKE, -0.18, 1.1);
+    for (let i = 0; i < 5; i++) { const a = i / 5 * 6.28; fxEmit(4, gx, gy + 0.3, gz, Math.cos(a) * rr(2.5, 4.5) * big, rr(0.1, 0.5), Math.sin(a) * rr(2.5, 4.5) * big, rr(1.5, 2.6), 0.9, rr(3.0, 4.6) * big + 0.6, 0, 0.5, DUST, -0.02, 2.2); }
+    for (let i = 0; i < 9 * big + 2; i++) { const a = Math.random() * 6.28, sp = rr(2.5, 7.5); fxEmit(3, gx, gy + 0.5, gz, Math.cos(a) * sp, rr(3, 9), Math.sin(a) * sp, rr(0.9, 1.6), rr(0.12, 0.26), rr(0.12, 0.2), rr(-8, 8), 0.95, DIRT, 14, 0.1); }
+    for (let i = 0; i < 6; i++) { const a = Math.random() * 6.28, sp = rr(1, 4); fxEmit(5, gx, gy + 0.6, gz, Math.cos(a) * sp, rr(3, 7), Math.sin(a) * sp, rr(0.7, 1.4), 0.25, 0.1, 0, 1, [1, 1, 1], 9, 0.2); }
+  } else if (kind === 'stone') {
+    for (let i = 0; i < 4; i++) fxEmit(4, gx + rr(-1, 1), gy + 0.4, gz + rr(-1, 1), rr(-2, 2), rr(0.3, 1.2), rr(-2, 2), rr(1.4, 2.4), 0.8, rr(2.4, 3.8), 0, 0.5, DUST, -0.02, 2);
+    for (let i = 0; i < 4; i++) { const a = Math.random() * 6.28, sp = rr(1.5, 4); fxEmit(3, gx, gy + 0.4, gz, Math.cos(a) * sp, rr(2, 5), Math.sin(a) * sp, 1.1, 0.12, 0.1, rr(-6, 6), 0.9, [0.45, 0.43, 0.4], 12, 0.1); }
+  } else if (kind === 'shot' && (p.splash || 0) > 0) {
+    fxEmit(2, gx, gy + 0.8, gz, 0, 0, 0, 0.16, 1.6, 2.8, 0, 1, [1, 1, 1], 0, 0); for (let i = 0; i < 3; i++) fxEmit(1, gx + rr(-.5, .5), gy + 0.4, gz + rr(-.5, .5), rr(-1, 1), rr(1.2, 2.6), rr(-1, 1), rr(0.4, 0.7), 1.0, 0.2, 0, 0.9, [1, 1, 1], -0.6, 2);
+    for (let i = 0; i < 3; i++) fxEmit(0, gx + rr(-.6, .6), gy + 0.8, gz + rr(-.6, .6), rr(-.8, .8), rr(1.0, 2.2), rr(-.8, .8), rr(2.4, 3.8), 0.7, rr(2.0, 3.2), rr(-.3, .3), 0.45, i % 2 ? DARKSMOKE : GREYSMOKE, -0.15, 1.1);
+    for (let i = 0; i < 3; i++) fxEmit(4, gx, gy + 0.3, gz, rr(-2, 2), rr(0.1, 0.4), rr(-2, 2), rr(1.2, 2.0), 0.6, rr(1.8, 2.8), 0, 0.4, DUST, -0.02, 2);
+  } else if (kind === 'shot') { if (Math.random() < 0.4 && !fxCap()) fxEmit(4, gx, gy + 0.3, gz, 0, 0.3, 0, 0.9, 0.25, 0.9, 0, 0.3, DUST, 0, 2); }
+}
+const CHIM = { house: 1, town_center: 1.5, blacksmith: 1.3, barracks: 0.6, bakery: 1, tavern: 0.8, mill: 0.0, castle: 0.5, manor: 0.9, forge: 1.2 };
+function fxBuilding(b, dt, now) {
+  const sz = (b.size || 60) * SC, gx = b.x * SC, gz = b.y * SC, gy = gY(b.x, b.y); const g = bgeo(b), bh = (g && g.h ? g.h : 4) * ((g && g.size) ? 1 : 1);
+  const hpf = b.maxHp ? Math.max(0, Math.min(1, b.hp / b.maxHp)) : 1;
+  let st = FX.bld.get(b.id); if (!st) { st = { hp: b.hp, dmgT: -99, built: !!b.built, x: b.x, y: b.y, sz, type: b.type, seen: 0 }; FX.bld.set(b.id, st); }
+  if (b.hp < st.hp - 0.01) st.dmgT = now; st.hp = b.hp; st.built = !!b.built; st.x = b.x; st.y = b.y; st.sz = sz; st.hpf = hpf; st.seen = frameN;
+  if (!inView(gx, gy + 2, gz, sz * 1.5 + 4)) return; if (!reveal && fogAt(b.x, b.y) < 1) return;
+  if (b.built !== false && hpf < 0.66 && !ISWALL(b.type)) {
+    const dmg = Math.pow(1 - hpf, 1.15), rate = (6 + 26 * dmg) * Math.min(2.2, sz / 6) * dt;       // flames and smoke per second
+    let nF = Math.floor(rate) + (Math.random() < rate % 1 ? 1 : 0);
+    for (let i = 0; i < nF && !fxCap(); i++) { const x = gx + rr(-0.45, 0.45) * sz, z = gz + rr(-0.45, 0.45) * sz, y = gy + rr(0.4, 0.8) * bh;
+      if (hpf < 0.5 || Math.random() < 0.5) fxEmit(1, x, y, z, rr(-0.3, 0.3), rr(1.4, 2.8), rr(-0.3, 0.3), rr(0.6, 1.1), rr(0.9, 1.5), 0.2, 0, 0.95, [1, 1, 1], -0.3, 1.5);
+      if (Math.random() < 0.5) fxEmit(0, x, y + 0.5, z, rr(-0.2, 0.2) + FX.wind[0] * 0.4, rr(1.4, 2.4), rr(-0.2, 0.2) + FX.wind[2] * 0.4, rr(3.4, 5.6), rr(0.9, 1.5), rr(3.2, 5.4) * Math.min(1.6, sz / 6) + 0.6, rr(-0.3, 0.3), rr(0.5, 0.7), dmg > 0.55 ? DARKSMOKE : GREYSMOKE, -0.35, 0.5);
+      if (dmg > 0.5 && Math.random() < 0.12) fxEmit(5, x, y, z, rr(-1, 1), rr(2, 4), rr(-1, 1), rr(0.8, 1.6), 0.22, 0.08, 0, 1, [1, 1, 1], 6, 0.3); }
+  } else if (b.built !== false && CHIM[b.type] && hpf > 0.66) {
+    const k = CHIM[b.type] * ((b.id | 0) % 3 === 0 ? 0.4 : 1); if (Math.random() < dt * 1.5 * k && !fxCap()) { const h = hash2(b.id | 0, 77); fxEmit(0, gx + (h - 0.5) * sz * 0.35, gy + bh * 0.9, gz + (hash2(b.id | 0, 78) - 0.5) * sz * 0.3, FX.wind[0] * 0.5, rr(0.7, 1.2), FX.wind[2] * 0.5, rr(3.8, 5.6), 0.35, rr(1.5, 2.3), rr(-0.2, 0.2), 0.28, b.type === 'blacksmith' ? [0.30, 0.29, 0.28] : [0.62, 0.61, 0.59], -0.05, 0.4); }
+  }
+}
+function fxCollapse(st) {
+  const gx = st.x * SC, gz = st.y * SC, gy = gY(st.x, st.y), sz = Math.max(3, st.sz); if (!inView(gx, gy + 2, gz, sz * 1.5 + 6)) return;
+  fxEmit(2, gx, gy + 1.8, gz, 0, 0, 0, 0.2, sz * 0.35, sz * 0.7, 0, 0.7, [1, 1, 1], 0, 0);
+  for (let i = 0; i < 12; i++) { const a = i / 12 * 6.28 + rr(0, 0.4); fxEmit(4, gx + Math.cos(a) * sz * 0.3, gy + 0.5, gz + Math.sin(a) * sz * 0.3, Math.cos(a) * rr(1.6, 3.2), rr(0.2, 0.9), Math.sin(a) * rr(1.6, 3.2), rr(2.2, 3.8), sz * 0.12, sz * rr(0.35, 0.6) + 1.3, rr(-0.3, 0.3), 0.5, i % 3 ? DUST : GREYSMOKE, -0.05, 1.4); }
+  for (let i = 0; i < 7; i++) fxEmit(0, gx + rr(-0.3, 0.3) * sz, gy + 1.5, gz + rr(-0.3, 0.3) * sz, rr(-0.6, 0.6) + FX.wind[0] * 0.3, rr(1.4, 3.2), rr(-0.6, 0.6) + FX.wind[2] * 0.3, rr(4.0, 6.5), sz * 0.15, sz * rr(0.45, 0.8) + 1.5, rr(-0.2, 0.2), 0.5, [0.24, 0.23, 0.22], -0.25, 0.6);
+  for (let i = 0; i < 6; i++) fxEmit(1, gx + rr(-0.3, 0.3) * sz, gy + 1.0, gz + rr(-0.3, 0.3) * sz, rr(-1, 1), rr(2, 4), rr(-1, 1), rr(0.7, 1.2), rr(1.0, 1.8), 0.3, 0, 0.9, [1, 1, 1], -0.5, 1.5);
+  for (let i = 0; i < 22; i++) { const a = Math.random() * 6.28, sp = rr(2, 8); fxEmit(3, gx + Math.cos(a) * sz * 0.2, gy + 1.5, gz + Math.sin(a) * sz * 0.2, Math.cos(a) * sp, rr(4, 11), Math.sin(a) * sp, rr(1.0, 1.8), rr(0.16, 0.34), rr(0.14, 0.26), rr(-8, 8), 0.95, i % 2 ? [0.38, 0.3, 0.22] : [0.46, 0.44, 0.40], 15, 0.12); }
+}
+function fxUpdate(dt) {
+  if (!fxInit()) return; const now = T; let paused = false; try { paused = !!paused22; } catch (e) { }
+  if (paused) dt = 0;
+  // --- watch projectiles: launch effects and impacts
+  const cur = new Set();
+  for (const p of projectiles) {
+    cur.add(p);
+    if (!p._fx) { p._fx = 1; const k = p.kind; if (k === 'shot' || k === 'cannon' || k === 'stone' || k === 'rocket') { try { fxShot(p); } catch (e) { } } if (k === 'cannon' || k === 'stone' || k === 'rocket' || k === 'shot') FX.track.push(p); }
+  }
+  for (let i = FX.track.length - 1; i >= 0; i--) { const p = FX.track[i]; if (!cur.has(p)) { try { fxImpact(p); } catch (e) { } FX.track.splice(i, 1); } }
+  // --- buildings: chimneys, fires, collapse
+  for (const b of buildings) fxBuilding(b, dt, now);
+  if (frameN % 30 === 0) for (const [id, st] of FX.bld) if (st.seen !== frameN && st.seen < frameN - 1) { if (st.built && now - st.dmgT < 3 && st.type !== 'palisade_wall') fxCollapse(st); FX.bld.delete(id); }
+  // --- cavalry kick up dust
+  if (dt > 0) for (const u of units) { const t = trk.get(u.id); if (!t || t.seen !== frameN || (t.spd || 0) < 0.55) continue; const L = look2(u.type, u.owner); if (L.cls !== 'cav' && L.cls !== 'siege') continue; if (Math.random() > dt * 7 || fxCap()) continue;
+    const gx = u.x * SC, gz = u.y * SC, gy = gY(u.x, u.y); if (!inView(gx, gy + 1, gz, 4)) continue; fxEmit(4, gx - Math.cos(-t.yaw) * 0.8 + rr(-0.4, 0.4), gy + 0.2, gz + Math.sin(-t.yaw) * 0.8 + rr(-0.4, 0.4), rr(-0.3, 0.3), rr(0.2, 0.6), rr(-0.3, 0.3), rr(1.0, 1.7), 0.35, rr(1.2, 1.9), rr(-0.4, 0.4), 0.28, DUST, -0.02, 2); }
+  // --- simulate
+  const w = FX.wind;
+  for (let i = FX.n - 1; i >= 0; i--) {
+    const a = (FX.age[i] += dt); if (a >= FX.life[i]) { const l = --FX.n; if (i !== l) for (const k of FXK) FX[k][i] = FX[k][l]; continue; }
+    const kd = FX.kd[i], dr = Math.exp(-FX.dr[i] * dt);
+    if (kd === 0 || kd === 4) { FX.vx[i] = w[0] * 0.5 + (FX.vx[i] - w[0] * 0.5) * dr; FX.vz[i] = w[2] * 0.5 + (FX.vz[i] - w[2] * 0.5) * dr; FX.vy[i] = FX.vy[i] * dr - FX.gr[i] * dt; }
+    else { FX.vx[i] *= dr; FX.vz[i] *= dr; FX.vy[i] = FX.vy[i] * dr - FX.gr[i] * dt; }
+    FX.x[i] += FX.vx[i] * dt; FX.y[i] += FX.vy[i] * dt; FX.z[i] += FX.vz[i] * dt; FX.rot[i] += FX.rv[i] * dt;
+    if (kd === 3 || kd === 5) { const gyy = gY(FX.x[i] / SC, FX.z[i] / SC); if (FX.y[i] < gyy + 0.05) { FX.y[i] = gyy + 0.05; FX.vy[i] *= -0.25; FX.vx[i] *= 0.6; FX.vz[i] *= 0.6; FX.rv[i] = 0; } }
+  }
+}
+const FXK = ['x', 'y', 'z', 'vx', 'vy', 'vz', 'age', 'life', 's0', 's1', 'rot', 'rv', 'kd', 'al', 'cr', 'cg', 'cb', 'gr', 'dr', 'sd'];
+function fxDraw(view, SD, B) {
+  if (!FX.ok || !FX.n) return;
+  const R = [view[0], view[4], view[8]], U = [view[1], view[5], view[9]];
+  let nA = 0, nB = 0; const dA = FX.dA, dB = FX.dB;
+  for (let i = 0; i < FX.n; i++) {
+    const kd = FX.kd[i], t = FX.age[i] / FX.life[i], e = 1 - (1 - t) * (1 - t), size = FX.s0[i] + (FX.s1[i] - FX.s0[i]) * (kd === 1 ? t : e);
+    const add = kd === 1 || kd === 2 || kd === 5; const d = add ? dB : dA, o = (add ? nB++ : nA++) * 12;
+    d[o] = FX.x[i]; d[o + 1] = FX.y[i]; d[o + 2] = FX.z[i]; d[o + 3] = size; d[o + 4] = FX.rot[i]; d[o + 5] = t; d[o + 6] = kd; d[o + 7] = FX.al[i]; d[o + 8] = FX.cr[i]; d[o + 9] = FX.cg[i]; d[o + 10] = FX.cb[i]; d[o + 11] = FX.sd[i];
+  }
+  gl.useProgram(FX.prog); const u = FX.prog.u; gl.uniformMatrix4fv(u.uVP, false, vpM); gl.uniform3fv(u.uRight, R); gl.uniform3fv(u.uUp, U); gl.uniform3fv(u.uCam, camPos); gl.uniform1f(u.uFogN, 110 + cam.D * 1.2); gl.uniform1f(u.uFogF, 360 + cam.D * 2.5); gl.uniform3fv(u.uFogCol, hex3(B.fog));
+  let sx = SD[0] * R[0] + SD[1] * R[1] + SD[2] * R[2], sy = SD[0] * U[0] + SD[1] * U[1] + SD[2] * U[2]; const sl = Math.hypot(sx, sy) || 1; gl.uniform2f(u.uSun, sx / sl, sy / sl);
+  gl.enable(gl.BLEND); gl.depthMask(false); gl.bindVertexArray(FX.vao); gl.bindBuffer(gl.ARRAY_BUFFER, FX.buf);
+  if (nA) { gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.bufferSubData(gl.ARRAY_BUFFER, 0, dA, 0, nA * 12); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, nA); }
+  if (nB) { gl.blendFunc(gl.ONE, gl.ONE); gl.bufferSubData(gl.ARRAY_BUFFER, 0, dB, 0, nB * 12); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, nB); }
+  gl.bindVertexArray(null); gl.depthMask(true); gl.disable(gl.BLEND);
+}
+E3.FXd = FX; E3.fx = { emit: fxEmit, n: () => FX.n, shot: fxShot, impact: fxImpact, collapse: fxCollapse };
 function gatherResources() {
   for (const r of resourcesList) {
     if (!reveal && fogAt(r.x, r.y) < 1) continue;
     let key, sc = 1, yawv = hash2(r.id | 0, 7) * 6.28;
-    if (r.type === 'wood') { let k = r.tree29 || (window.TREES29 && TREES29.treeKind ? TREES29.treeKind(r) : 'oak'); if (!TREEN[k]) k = 'oak'; const n = TREEN[k]; key = 'p_' + k + (((r.treeV29 | 0) + (r.id | 0)) % n); sc = 0.62 + 0.3 * hash2(r.id | 0, 3); }
+    if (r.type === 'wood') { let k = r.tree29 || (window.TREES29 && TREES29.treeKind ? TREES29.treeKind(r) : 'oak'); if (k === 'maple' && hash2(r.id | 0, 21) > 0.14) k = 'oak'; if (!TREEN[k]) k = 'oak'; const n = TREEN[k]; key = 'p_' + k + (((r.treeV29 | 0) + (r.id | 0)) % n); sc = 0.62 + 0.3 * hash2(r.id | 0, 3); }
     else if (r.type === 'gold') { key = 'p_gold'; sc = 1.1; } else if (r.type === 'stone') { key = 'p_stone' + ((r.id | 0) % 2 ? '1' : ''); sc = 1.15; }
     else if (r.type === 'iron') { key = 'p_iron'; sc = 1.1; } else if (r.type === 'coal') { key = 'p_coal'; sc = 1.1; }
     else if (r.type === 'food') { key = 'p_food' + ((r.berry29 === 'blueberry' || (window.TREES29 && TREES29.berryKind && TREES29.berryKind(r) === 'blueberry')) ? 1 : 0); sc = 0.62; }
@@ -1505,7 +1747,10 @@ function gatherResources() {
     const g = geo(key); if (!g) continue; const gx = r.x * SC, gz = r.y * SC, gy = gY(r.x, r.y);
     if (!inView(gx, gy + 3, gz, 6)) continue;
     const amt = r.maxAmount ? Math.max(0.55, r.amount / r.maxAmount) : 1; if (r.type !== 'wood') sc *= 0.7 + 0.3 * amt;
-    M4.trs(tmpM, gx, gy - 0.05, gz, yawv, sc, sc, sc); addInst(g, tmpM, 0, 0, 0, 0);
+    M4.trs(tmpM, gx, gy - 0.05, gz, yawv, sc, sc, sc);
+    if (r.type === 'wood') { const h1 = hash2(r.id | 0, 11), h2 = hash2(r.id | 0, 12), isMaple = key.indexOf('p_maple') === 0; let tr = (h1 - 0.5) * 0.22, tg = (h2 - 0.5) * 0.18, tb = (h1 - h2) * 0.16;
+      if (isMaple && h1 > 0.16) { tr -= 0.50; tg += 0.14; tb -= 0.28; } else if (!isMaple && key.indexOf('p_oak') === 0) { tr -= 0.22; tg -= 0.12; tb -= 0.28; }
+      addInst(g, tmpM, 0, tr, tg, tb); } else addInst(g, tmpM, 0, 0, 0, 0);
   }
 }
 const ANIM_MODEL = { deer: 'a_deer', boar: 'a_boar', wolf: 'a_wolf', bear: 'a_bear', moose: 'a_moose', hare: 'a_hare', rabbit: 'a_hare' };
@@ -2182,7 +2427,7 @@ function render3D(tms) {
   const ty0 = gY(cam.tx / SC, cam.tz / SC) + (cam.dy || 0); camPos = [ex, ey + (cam.dy || 0), ez];
   const proj = M4.persp(cam.fov, W / H, Math.max(1, cam.D * 0.04), 900), view = M4.look(camPos, [cam.tx, ty0, cam.tz], [0, 1, 0]); vpM = M4.mul(proj, view);
   // sun / shadow matrix
-  const sd = [-0.45, 0.78, 0.42], sl = Math.hypot(...sd), SD = sd.map(v => v / sl);
+  const sd = [-0.52, 0.66, 0.47], sl = Math.hypot(...sd), SD = sd.map(v => v / sl);
   const R = Math.max(30, Math.min(150, cam.D * 0.78 + 14)); const tx = cam.tx, tz = cam.tz;
   const lv = M4.look([tx + SD[0] * 200, ty0 + SD[1] * 200, tz + SD[2] * 200], [tx, ty0, tz], [0, 1, 0]);
   const lp = M4.ortho(-R, R, -R, R, 20, 420); const lvp = M4.mul(lp, lv);
@@ -2192,12 +2437,12 @@ function render3D(tms) {
   for (const b of batches.keys()) b.cnt = 0; batches.clear(); hpBars = [];
   NAPCAM = camPos; NAP.begin(); NAP.prep(7);
   if (T3.fogData && frameN % 6 === 1) fogUpdate();
-  updGhost(); gatherBuildings(); ghostInst(); gatherResources(); gatherAnimals(); gatherUnits(); gatherProjectiles(); NAP.upload();
+  updGhost(); gatherBuildings(); ghostInst(); gatherResources(); gatherClutter(); gatherAnimals(); gatherUnits(); gatherProjectiles(); NAP.upload(); try { fxUpdate(dtF); } catch (e) { if (!FX.err) { FX.err = 1; console.error('fx', e); } }
   gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
   // ---- shadow pass
   gl.bindFramebuffer(gl.FRAMEBUFFER, shFBO); gl.viewport(0, 0, SH, SH); gl.clear(gl.DEPTH_BUFFER_BIT); gl.colorMask(false, false, false, false);
   gl.useProgram(progS); gl.uniformMatrix4fv(progS.u.uLVP, false, lvp); gl.disable(gl.CULL_FACE); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 3);
-  for (const g of batches.keys()) { if (!g.cnt) continue; upload(g); gl.uniform1f(progS.u.uQ, g.q); gl.bindVertexArray(g.vao); gl.drawArraysInstanced(gl.TRIANGLES, 0, g.n, g.cnt); }
+  for (const g of batches.keys()) { if (!g.cnt) continue; upload(g); if (g.noShadow) continue; gl.uniform1f(progS.u.uQ, g.q); gl.bindVertexArray(g.vao); gl.drawArraysInstanced(gl.TRIANGLES, 0, g.n, g.cnt); }
   NAP.drawShadow(lvp, T, UNIT_K);
   gl.disable(gl.POLYGON_OFFSET_FILL); gl.colorMask(true, true, true, true); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   // ---- main pass
@@ -2205,8 +2450,8 @@ function render3D(tms) {
   const uni = (p) => {
     const u = p.u; if (u.uVP) gl.uniformMatrix4fv(u.uVP, false, vpM); if (u.uLVP) gl.uniformMatrix4fv(u.uLVP, false, lvp);
     if (u.uSunDir) gl.uniform3fv(u.uSunDir, SD); if (u.uSunCol) gl.uniform3fv(u.uSunCol, B.sun); if (u.uSkyCol) gl.uniform3fv(u.uSkyCol, lin(hex3('#bcd4f0')).map((v, i) => v * [0.95, 1, 1.1][i]));
-    if (u.uGndCol) gl.uniform3fv(u.uGndCol, lin(hex3('#8a7a55'))); if (u.uFogCol) gl.uniform3fv(u.uFogCol, hex3(B.fog)); if (u.uCamPos) gl.uniform3fv(u.uCamPos, camPos);
-    if (u.uFogN) gl.uniform1f(u.uFogN, 110 + cam.D * 1.2); if (u.uFogF) gl.uniform1f(u.uFogF, 360 + cam.D * 2.5); if (u.uExp) gl.uniform1f(u.uExp, B.exp * 1.1); if (u.uAmb) gl.uniform1f(u.uAmb, 0.85); if (u.uSunI) gl.uniform1f(u.uSunI, 2.3);
+    if (u.uGndCol) gl.uniform3fv(u.uGndCol, lin(hex3('#78804e'))); if (u.uFogCol) gl.uniform3fv(u.uFogCol, hex3(B.fog)); if (u.uCamPos) gl.uniform3fv(u.uCamPos, camPos);
+    if (u.uFogN) gl.uniform1f(u.uFogN, 110 + cam.D * 1.2); if (u.uFogF) gl.uniform1f(u.uFogF, 360 + cam.D * 2.5); if (u.uExp) gl.uniform1f(u.uExp, B.exp * 0.98); if (u.uAmb) gl.uniform1f(u.uAmb, 0.78); if (u.uSunI) gl.uniform1f(u.uSunI, 2.6);
     if (u.uTexel) gl.uniform1f(u.uTexel, 1 / SH); if (u.uSh) gl.uniform1i(u.uSh, 5); if (u.uTime) gl.uniform1f(u.uTime, T);
   };
   gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, shTex);
@@ -2214,20 +2459,22 @@ function render3D(tms) {
   gl.useProgram(progT); uni(progT);   gl.uniform3fv(progT.u.uG1, hex3(B.g1)); gl.uniform3fv(progT.u.uG2, hex3(B.g2)); gl.uniform3fv(progT.u.uDirt, hex3(B.dirt)); gl.uniform3fv(progT.u.uSand, hex3(B.sand)); gl.uniform3fv(progT.u.uRock, hex3(B.rock));
   gl.uniform2f(progT.u.uMapSize, MAP_WIDTH * SC, MAP_HEIGHT * SC); gl.uniform1f(progT.u.uReveal, reveal ? 1 : 0);
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, T3.fogTex); gl.uniform1i(progT.u.uFog, 0);
-  dirtMaskUpdate(); gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, T3.dirtTex); gl.uniform1i(progT.u.uDirtM, 6); gl.activeTexture(gl.TEXTURE0);
+  dirtMaskUpdate(); gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, T3.dirtTex); gl.uniform1i(progT.u.uDirtM, 6); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, T3.patchTex); gl.uniform1i(progT.u.uPatch, 7); gl.activeTexture(gl.TEXTURE0);
   gl.bindVertexArray(T3.vao); gl.drawElements(gl.TRIANGLES, T3.n, gl.UNSIGNED_INT, 0);
   // instanced models
   gl.useProgram(progI); uni(progI); gl.uniform3fv(progI.u.uFam, famArr); gl.uniform3fv(progI.u.uFix, FIXA); gl.uniform3fv(progI.u.uFol, B.fol);
   for (const g of batches.keys()) { if (!g.cnt) continue; gl.uniform1f(progI.u.uQ, g.q); gl.bindVertexArray(g.vao); gl.drawArraysInstanced(gl.TRIANGLES, 0, g.n, g.cnt); }
-  NAP.drawMain({ vp: vpM, lvp, e: camPos, sd: SD, fog: hex3(B.fog), sunC: B.sun.map(v => v * 2.3), sky: lin(hex3('#bcd4f0')).map((v, i) => v * 0.85 * [0.95, 1, 1.1][i]), gnd: lin(hex3('#8a7a55')).map(v => v * 0.85), K: UNIT_K, texel: 1 / SH, fogN: 110 + cam.D * 1.2, fogF: 360 + cam.D * 2.5, exp: B.exp * 1.1, shTex }, T);
+  NAP.drawMain({ vp: vpM, lvp, e: camPos, sd: SD, fog: hex3(B.fog), sunC: B.sun.map(v => v * 2.6), sky: lin(hex3('#bcd4f0')).map((v, i) => v * 0.85 * [0.95, 1, 1.1][i]), gnd: lin(hex3('#78804e')).map(v => v * 0.8), K: UNIT_K, texel: 1 / SH, fogN: 110 + cam.D * 1.2, fogF: 360 + cam.D * 2.5, exp: B.exp * 0.98, shTex }, T);
   // water
   gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
   gl.useProgram(progW); const u = progW.u; gl.uniformMatrix4fv(u.uVP, false, vpM); gl.uniform1f(u.uTime, T); gl.uniform3fv(u.uWater, hex3(B.water)); gl.uniform3fv(u.uFogCol, hex3(B.fog)); gl.uniform3fv(u.uCamPos, camPos); gl.uniform3fv(u.uSunDir, SD);
-  gl.uniform1f(u.uFogN, 110 + cam.D * 1.2); gl.uniform1f(u.uFogF, 360 + cam.D * 2.5); gl.uniform1f(u.uExp, B.exp * 1.1); gl.uniform2f(u.uMapSize, MAP_WIDTH * SC, MAP_HEIGHT * SC); gl.uniform1f(u.uReveal, reveal ? 1 : 0);
+  gl.uniform1f(u.uFogN, 110 + cam.D * 1.2); gl.uniform1f(u.uFogF, 360 + cam.D * 2.5); gl.uniform1f(u.uExp, B.exp * 0.98); gl.uniform2f(u.uMapSize, MAP_WIDTH * SC, MAP_HEIGHT * SC); gl.uniform1f(u.uReveal, reveal ? 1 : 0);
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, T3.fogTex); gl.uniform1i(u.uFog, 0);
   gl.bindVertexArray(T3.wvao); gl.drawElements(gl.TRIANGLES, T3.wn, gl.UNSIGNED_INT, 0); gl.bindVertexArray(T3.svao); gl.drawArrays(gl.TRIANGLES, 0, T3.sn);
   gl.depthMask(true); gl.disable(gl.BLEND); gl.bindVertexArray(null);
+  try { fxDraw(view, SD, B); } catch (e) { if (!FX.err2) { FX.err2 = 1; console.error('fxDraw', e); } }
   drawOverlay(W, H);
+  E3.bi = [...batches.keys()].filter(g => /^cl_/.test(g.key)).map(g => g.key + ':' + g.cnt + ':' + g.n);
   E3.stats = { calls: batches.size, inst: [...batches.keys()].reduce((a, g) => a + g.cnt, 0), tris: [...batches.keys()].reduce((a, g) => a + g.cnt * g.n / 3, 0) | 0 };
 }
 function upload(g) { gl.bindBuffer(gl.ARRAY_BUFFER, g.ib); const need = g.cnt * 80; if (need > g.bufBytes) { g.bufBytes = Math.max(need, g.bufBytes * 2); gl.bufferData(gl.ARRAY_BUFFER, g.bufBytes, gl.DYNAMIC_DRAW); } gl.bufferSubData(gl.ARRAY_BUFFER, 0, g.data, 0, g.cnt * 20); }
@@ -2626,7 +2873,7 @@ const FIXA = new Float32Array(20 * 3);
 function initGL() {
   const par = document.querySelector('#gameCanvas').parentElement;
   cv = document.createElement('canvas'); cv.id = 'canvas3d'; cv.tabIndex = 0; cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;z-index:2;display:none;outline:none;touch-action:none';
-  ov = document.createElement('canvas'); ov.id = 'overlay3d'; ov.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;z-index:3;display:none;pointer-events:none';
+  ov = document.createElement('canvas'); ov.id = 'overlay3d'; ov.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;z-index:3;display:none;pointer-events:none;background:radial-gradient(ellipse at 50% 46%,rgba(0,0,0,0) 58%,rgba(10,7,3,.34) 100%)';
   par.appendChild(cv); par.appendChild(ov); ovx = ov.getContext('2d');
   gl = cv.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: true }); if (!gl) throw new Error('This browser has no WebGL2');
   progI = mkProg(VS_INST, FS_INST); progS = mkProg(VS_SHADOW, FS_SHADOW); progT = mkProg(VS_TERR, FS_TERR); progW = mkProg(VS_WATER, FS_WATER);
