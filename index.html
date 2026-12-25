@@ -464,7 +464,7 @@ kbd{background:#1a1109!important;border:1px solid var(--bz)!important;border-rad
                 Gather resources, forge steel, claim sacred relics, and conquer rival kingdoms.
             </p>
             <p class="mt-auto pt-6 font-ui text-[10px] text-amber-300/50 tracking-widest uppercase">
-                Private School Project • Beta 0.10.0
+                Private School Project • Beta 0.11.0
             </p>
         </div>
 
@@ -11693,7 +11693,7 @@ updateUnits = function (dt) {
 </script>
 <script>
 // ======================================================================
-// Beta 0.10.0 — rounder art (smooth blobs, softer pines), AI difficulty levels, fixed-size civ info box
+// Beta 0.11.0 — rounder art (smooth blobs, softer pines), AI difficulty levels, fixed-size civ info box
 // ======================================================================
 // ---- smooth organic outlines: every blob is a closed curve through its points, not a polygon
 blob = function (cx, cy, rad, id, n, jit) {
@@ -11777,7 +11777,7 @@ function fitCivInfo26(info) {
 </script>
 <script>
 // ======================================================================
-// Beta 0.10.0 — INSTANT MUSIC: try to start the moment the page loads; if the browser blocks it, the very first click / key / touch starts it
+// Beta 0.11.0 — INSTANT MUSIC: try to start the moment the page loads; if the browser blocks it, the very first click / key / touch starts it
 // ======================================================================
 (function () {
     const SE = SoundEngine; let started = false, armed = false, banner = null;
@@ -15619,7 +15619,7 @@ const swordOne = r => `<g transform="rotate(${r} 18 18)"><path d="M18 3.6 L20.4 
     <div class="b" data-go="civs">${SV.shield}<span>Civilizations<small>All ${emblemCivs.length} peoples, units and wonders</small></span></div>
     <div class="b" data-go="set">${SV.gear}<span>Settings<small>Sound, graphics, comforts</small></span></div>
   </div>
-  <div class="foot"><span>Beta 0.10.0</span><span>A student project</span></div>
+  <div class="foot"><span>Beta 0.11.0</span><span>A student project</span></div>
 </div>
 <div class="tip"><b>Did you know?</b><span></span></div>
 <div class="strip"></div>`;
@@ -25452,7 +25452,7 @@ footer.medieval-panel>div:nth-child(3){display:flex!important}
 
     const map = document.createElement('div'); map.className = 'map51'; const cv = document.createElement('canvas'); map.appendChild(cv); root.insertBefore(map, root.firstChild);
     const logo = root.querySelector('.logo'); const logo51 = document.createElement('div'); logo51.className = 'logo51';
-    logo51.innerHTML = '<div class="age">EMPIRES AT WAR:</div><div class="king">Medieval</div><div class="sub"><i></i><span>BETA 0.10.0</span><i></i></div>'; root.appendChild(logo51); if (logo) logo.style.display = 'none';
+    logo51.innerHTML = '<div class="age">EMPIRES AT WAR:</div><div class="king">Medieval</div><div class="sub"><i></i><span>BETA 0.11.0</span><i></i></div>'; root.appendChild(logo51); if (logo) logo.style.display = 'none';
     const tag = root.querySelector('.tag'); if (tag) tag.remove();
 
     // gold gradient-map filter (turns any coloured crest into relief gold)
@@ -31337,7 +31337,7 @@ const VS_INST = `#version 300 es
 precision highp float;
 layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNrm; layout(location=2) in vec3 aCol; layout(location=3) in vec2 aSl;
 layout(location=4) in vec4 aM0; layout(location=5) in vec4 aM1; layout(location=6) in vec4 aM2; layout(location=7) in vec4 aM3; layout(location=8) in vec4 aInst;
-uniform mat4 uVP; uniform mat4 uLVP; uniform float uQ; uniform vec3 uFam[216]; uniform vec3 uFix[16]; uniform vec3 uFol;
+uniform mat4 uVP; uniform mat4 uLVP; uniform float uQ; uniform vec3 uFam[216]; uniform vec3 uFix[20]; uniform vec3 uFol;
 out vec3 vC; out vec3 vN; out vec3 vW; out vec4 vL;
 void main(){
   mat4 M=mat4(aM0,aM1,aM2,aM3); vec4 wp=M*vec4(aPos*uQ,1.0);
@@ -31466,7 +31466,7 @@ function geo(key) {
 // ---------------------------------------------------------------- procedural unit parts
 const FIX = [ // slots 12.. (sRGB hex)
   '#d9a679', '#4a3a2a', '#aab2bb', '#8a5f33', '#e9e2cf', '#7a5232', '#3a2a1c', '#f2f2f0', '#d6b04a', '#6a4a2c', '#8b8f96', '#5a4a3a',
-  '#9a8a76', '#b8a888', '#6f777f', '#c0392b'];
+  '#9a8a76', '#b8a888', '#6f777f', '#c0392b', '#1c1814', '#dccfb4'];
 // 12 skin, 13 dark cloth, 14 metal, 15 wood, 16 light cloth, 17 horse brown, 18 mane/dark, 19 white, 20 gold, 21 leather, 22 grey stone, 23 hull
 function MB() { return { p: [], n: [], c: [], s: [] }; }
 function qv(m, p, n, slot, mult) { m.p.push(p[0], p[1], p[2]); m.n.push(n[0], n[1], n[2]); m.s.push(slot, mult); }
@@ -31730,10 +31730,12 @@ function inView(x, y, z, r) {
   if (cw < -r) return false; const k = r * 1.8 + 0.001; return Math.abs(cx) <= cw + k * m[0] + k && Math.abs(cy) <= cw + k;
 }
 const ISWALL = t => t === 'palisade_wall' || t === 'palisade_gate';
+function isVic() { try { return !!(window.G66 && G66.on); } catch (e) { return false; } }
+function bgeo(b) { if (isVic()) { const g = geo('bv_' + b.type); if (g) return g; } return geo('b_' + (b.type === 'town_center' ? tcKey(b) : b.type)) || geo('b_' + b.type); }
 function gatherBuildings() {
   for (const b of buildings) {
     if (!reveal && fogAt(b.x, b.y) < 1 && !isAlly(b.owner)) continue;
-    const g = geo('b_' + (b.type === 'town_center' ? tcKey(b) : b.type)) || geo('b_' + b.type); if (!g) continue;
+    const g = bgeo(b); if (!g) continue;
     const gx = b.x * SC, gz = b.y * SC, gy = gY(b.x, b.y), sz = (b.size || g.size || 60) * SC * 1.08 / (g.fp || 8), prog = b.built === false ? Math.max(0.12, (b.buildProgress || 0) / (b.buildTime || 1)) : 1;
     if (!inView(gx, gy + 3, gz, g.fp * sz)) continue;
     let yaw = -((b.rot | 0) % 8) * Math.PI / 4;
@@ -31755,7 +31757,8 @@ function gatherResources() {
     else if (r.type === 'gold') { key = 'p_gold'; sc = 1.1; } else if (r.type === 'stone') { key = 'p_stone' + ((r.id | 0) % 2 ? '1' : ''); sc = 1.15; }
     else if (r.type === 'iron') { key = 'p_iron'; sc = 1.1; } else if (r.type === 'coal') { key = 'p_coal'; sc = 1.1; }
     else if (r.type === 'food') { key = 'p_food' + ((r.berry29 === 'blueberry' || (window.TREES29 && TREES29.berryKind && TREES29.berryKind(r) === 'blueberry')) ? 1 : 0); sc = 0.62; }
-    else if (r.type === 'carcass') { const g = geo(ANIM_MODEL[r.animalType] || 'a_deer'); if (!g) continue; const gx = r.x * SC, gz = r.y * SC, gy = gY(r.x, r.y); if (!inView(gx, gy + 1, gz, 3)) continue; const s0 = 0.55 + 0.3 * Math.max(0, Math.min(1, (r.amount || 1) / (r.maxAmount || 1))); M4.trs(tmpM, gx, gy + 0.3, gz, yawv, s0, s0, s0); const rx = new Float32Array(16); rx[0] = 1; rx[5] = 0; rx[6] = 1; rx[9] = -1; rx[10] = 0; rx[15] = 1; M4.mul(tmpM, rx, tmpB); addInst(g, tmpB, 0, 0, 0, 0); continue; }
+    else if (r.type === 'carcass') { const gx = r.x * SC, gz = r.y * SC, gy = gY(r.x, r.y); if (!inView(gx, gy + 1, gz, 4)) continue; const D = adim(r.animalType); if (D) { const S = UNIT_K * D.S * 0.9 * (0.75 + 0.25 * Math.max(0, Math.min(1, (r.amount || 1) / (r.maxAmount || 1)))); M4.trs(tmpM, gx, gy + D.Hr * S * 0.9, gz, yawv, S, S, S); const rx = new Float32Array(16); rx[0] = 1; rx[5] = 0.12; rx[6] = 0.99; rx[9] = -0.99; rx[10] = 0.12; rx[15] = 1; M4.mul(tmpM, rx, tmpB); drawAnimal(r.animalType, new Float32Array(tmpB), { id: r.id, sp: 0, ph: 0, T, dead: 1 }); continue; }
+      const g = geo(ANIM_MODEL[r.animalType] || 'a_deer'); if (!g) continue; const s0 = 0.55 + 0.3 * Math.max(0, Math.min(1, (r.amount || 1) / (r.maxAmount || 1))); M4.trs(tmpM, gx, gy + 0.3, gz, yawv, s0, s0, s0); const rx = new Float32Array(16); rx[0] = 1; rx[5] = 0; rx[6] = 1; rx[9] = -1; rx[10] = 0; rx[15] = 1; M4.mul(tmpM, rx, tmpB); addInst(g, tmpB, 0, 0, 0, 0); continue; }
     else continue;
     const g = geo(key); if (!g) continue; const gx = r.x * SC, gz = r.y * SC, gy = gY(r.x, r.y);
     if (!inView(gx, gy + 3, gz, 6)) continue;
@@ -31767,10 +31770,16 @@ const ANIM_MODEL = { deer: 'a_deer', boar: 'a_boar', wolf: 'a_wolf', bear: 'a_be
 function gatherAnimals() {
   for (const a of animals) {
     if (a.hp <= 0 || (!reveal && fogAt(a.x, a.y) < 2)) continue;
-    const g = geo(ANIM_MODEL[a.type] || 'a_deer'); if (!g) continue;
-    let t = trk.get('a' + a.id); if (!t) { t = { x: a.x, y: a.y, ph: hash2(a.id | 0, 1) * 6, yaw: -(a.facing || 0) }; trk.set('a' + a.id, t); }
-    const dx = a.x - t.x, dy = a.y - t.y, mv = Math.hypot(dx, dy); t.x = a.x; t.y = a.y; t.seen = frameN; t.ph += mv * 0.12; const want = -(a.facing || 0); let df = want - t.yaw; df = Math.atan2(Math.sin(df), Math.cos(df)); t.yaw += df * Math.min(1, dtF * 8);
-    const gx = a.x * SC, gz = a.y * SC, gy = gY(a.x, a.y); if (!inView(gx, gy + 1, gz, 3)) continue;
+    const D = adim(a.type), g = D ? null : geo(ANIM_MODEL[a.type] || 'a_deer'); if (!D && !g) continue;
+    let t = trk.get('a' + a.id); if (!t) { t = { x: a.x, y: a.y, ph: hash2(a.id | 0, 1) * 6, yaw: -(a.facing || 0), v: 0 }; trk.set('a' + a.id, t); }
+    const dx = a.x - t.x, dy = a.y - t.y, mv = Math.hypot(dx, dy); t.x = a.x; t.y = a.y; t.seen = frameN; const want = -(a.facing || 0); let df = want - t.yaw; df = Math.atan2(Math.sin(df), Math.cos(df)); t.yaw += df * Math.min(1, dtF * 8);
+    const gx = a.x * SC, gz = a.y * SC, gy = gY(a.x, a.y); if (!inView(gx, gy + 1, gz, 4)) continue;
+    if (D) {
+      const S = UNIT_K * D.S * 0.9, Sh = Math.max(0.1, D.rootY * 0.34); t.v = t.v * 0.85 + (mv / Math.max(0.004, dtF)) * 0.15; const spd = Math.min(1.3, t.v / 70);
+      if (spd > 0.12) t.ph += mv * Math.PI / (20 * Sh * S) * (D.biped ? 1.6 : 1);
+      M4.trs(tmpM, gx, gy, gz, t.yaw, S, S, S); drawAnimal(a.type, new Float32Array(tmpM), { id: a.id, sp: spd, ph: t.ph, T }); continue;
+    }
+    t.ph += mv * 0.12;
     const s = a.type === 'hare' ? 1 : a.type === 'boar' ? 0.8 : a.type === 'moose' ? 0.85 : a.type === 'bear' ? 0.9 : 0.8;
     M4.trs(tmpM, gx, gy + Math.abs(Math.sin(t.ph * 3)) * 0.05 * Math.min(1, mv), gz, t.yaw, s, s, s); addInst(g, tmpM, 0, 0, 0, 0);
   }
@@ -31801,7 +31810,7 @@ function loft(m, R, o) {
     const r = R[i], th = (j % seg) / seg * 6.2831853, c = Math.cos(th), s = Math.sin(th);
     const pr = R[Math.max(0, i - 1)], nx = R[Math.min(N - 1, i + 1)], dy = (nx.y - pr.y) || 1e-4, dr = ((nx.a - pr.a) + (nx.b - pr.b)) * 0.5 / dy;
     const ax_ = c / Math.max(r.a, 0.003), az_ = s / Math.max(r.b, 0.003), l = Math.hypot(ax_, az_) || 1;
-    fin1((r.ox || 0) + r.a * c, r.y, (r.oz || 0) + r.b * s, ax_ / l, -dr, az_ / l, r.s || slot0, r.m || 100);
+    const un = o.under && c < o.under[2]; fin1((r.ox || 0) + r.a * c, r.y, (r.oz || 0) + r.b * s, ax_ / l, -dr, az_ / l, un ? o.under[0] : (r.s || slot0), un ? o.under[1] * (r.m || 100) / 100 : (r.m || 100));
   };
   for (let i = 0; i < N - 1; i++) for (let j = 0; j < seg; j++) {
     vert(i, j); vert(i + 1, j); vert(i + 1, j + 1);
@@ -32408,7 +32417,7 @@ function scOf(u, L) { const sizeK = ((u.radius || 12) / 12) * (L.big || 1); retu
 function segD(px, py, a, b) { const dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy; let t = l2 ? ((px - a[0]) * dx + (py - a[1]) * dy) / l2 : 0; t = Math.max(0, Math.min(1, t)); return Math.hypot(px - (a[0] + dx * t), py - (a[1] + dy * t)); }
 const seeU = u => reveal || isAlly(u.owner) || fogAt(u.x, u.y) >= 2;
 function bldBox(b) {
-  const g = geo('b_' + (b.type === 'town_center' ? tcKey(b) : b.type)) || geo('b_' + b.type); const sz = (b.size || (g && g.size) || 60) * SC * 1.08 / ((g && g.fp) || 8);
+  const g = bgeo(b); const sz = (b.size || (g && g.size) || 60) * SC * 1.08 / ((g && g.fp) || 8);
   return { h: Math.max(2.5, ((g && g.h) || 6) * sz), hw: (b.size || 60) / 2 * SC };
 }
 // what is under the mouse? returns { e, kind, x, y } (x,y = where the game should think we clicked) or ground
@@ -32479,7 +32488,7 @@ function updGhost() {
 }
 function ghostInst() {
   if (!ghost || !buildPlacementType) return; const def = BUILDING_DEFS[buildPlacementType]; if (!def) return;
-  const g = geo('b_' + buildPlacementType); if (!g) return; const sz = (def.size || g.size || 60) * SC * 1.08 / (g.fp || 8);
+  const g = bgeo({ type: buildPlacementType, owner: 'player' }); if (!g) return; const sz = (def.size || g.size || 60) * SC * 1.08 / (g.fp || 8);
   M4.trs(tmpM, ghost.x * SC, gY(ghost.x, ghost.y) - 0.12, ghost.y * SC, 0, sz, sz * 0.5, sz); const t = teamRGB('player'); addInst(g, tmpM, famOf('player'), t[0], t[1], t[2]);
 }
 // ---- drawing on the 2D layer above the 3D view
@@ -32586,8 +32595,175 @@ function bindInput() {
     else if (n.length >= 2 && tch.length >= 2) { const d0 = Math.hypot(tch[0][0] - tch[1][0], tch[0][1] - tch[1][1]), d1 = Math.hypot(n[0][0] - n[1][0], n[0][1] - n[1][1]); cam.D = Math.max(10, Math.min(230, cam.D * d0 / Math.max(1, d1))); const a0 = Math.atan2(tch[1][1] - tch[0][1], tch[1][0] - tch[0][0]), a1 = Math.atan2(n[1][1] - n[0][1], n[1][0] - n[0][0]); cam.az += (a0 - a1) * 0.9; cam.pol = Math.max(0.12, Math.min(1.42, cam.pol - ((n[0][1] + n[1][1]) - (tch[0][1] + tch[1][1])) * 0.0025)); }
     tch = n; }, { passive: false });
 }
+// ================================================================ FAUNA 3 BEGIN
+// Smooth lofted animals built from each species' own numbers in the game (body length, leg length, neck, head, horns ...),
+// with a four-legged walk driven by the same two-bone IK as the horses.
+const KA = 0.105, ADIM = {}, ARGB = {};
+const lumaH = h => { const n = parseInt(h.slice(1), 16); return (0.3 * (n >> 16) + 0.59 * ((n >> 8) & 255) + 0.11 * (n & 255)) / 255; };
+function tube(m, P, R, slot, mult, seg) {
+  seg = seg || 6; const n = P.length, rings = [];
+  for (let i = 0; i < n; i++) {
+    const T = V3.nrm(V3.sub(P[Math.min(n - 1, i + 1)], P[Math.max(0, i - 1)]));
+    let u = V3.crs(T, [0, 0, 1]); if (V3.len(u) < 0.25) u = V3.crs(T, [0, 1, 0]); u = V3.nrm(u); const v = V3.nrm(V3.crs(T, u)); rings.push({ u, v, p: P[i], r: R[i], T });
+  }
+  const pt = (i, j) => { const g = rings[i], th = (j % seg) / seg * 6.2831853, d = V3.add(V3.mul(g.u, Math.cos(th)), V3.mul(g.v, Math.sin(th))); return [V3.add(g.p, V3.mul(d, g.r)), d]; };
+  for (let i = 0; i < n - 1; i++) for (let j = 0; j < seg; j++) {
+    const a = pt(i, j), b = pt(i + 1, j), c = pt(i + 1, j + 1), d = pt(i, j + 1);
+    qv(m, a[0], a[1], slot, mult); qv(m, b[0], b[1], slot, mult); qv(m, c[0], c[1], slot, mult); qv(m, a[0], a[1], slot, mult); qv(m, c[0], c[1], slot, mult); qv(m, d[0], d[1], slot, mult);
+  }
+  for (const [i, sg] of [[0, -1], [n - 1, 1]]) { const g = rings[i]; if (g.r < 0.004) continue; const nn = V3.mul(g.T, sg); for (let j = 0; j < seg; j++) { const a = pt(i, j), b = pt(i, j + 1); qv(m, g.p, nn, slot, mult); qv(m, a[0], nn, slot, mult); qv(m, b[0], nn, slot, mult); } }
+}
+function adim(type) {
+  if (ADIM[type] !== undefined) return ADIM[type];
+  const d = typeof ANIMAL_DEFS !== 'undefined' && ANIMAL_DEFS[type], sp = d && d.sp; if (!sp) return (ADIM[type] = null);
+  const fe = sp.feats || [], has = k => fe.some(f => f === k || f.startsWith(k + ':')), get = k => { const f = fe.find(f => f.startsWith(k + ':')); return f ? f.split(':')[1] : null; };
+  const k = KA, biped = !!sp.biped, big = type === 'elephant' || type === 'hippo';
+  const L = sp.bl * k * 1.1, H = sp.bh * k * 1.12, legH = sp.ll * k * (biped ? 1.05 : 0.74) * ({ hare: 0.45, hippo: 0.8, capybara: 0.85 }[type] || 1), Hr = H / 2;
+  const chunky = has('hippo') || has('tapir') || has('blunt') || has('snout') || big || has('hump'), Wr = Hr * (chunky ? 1.0 : 0.76);
+  const ctrY = legH + Hr * 0.78, rootY = legH + Hr * 0.5, lr = sp.lw * k * (big ? 0.5 : 0.4);
+  const lc = lumaH(sp.col), dkM = Math.max(25, Math.min(150, Math.round(lumaH(sp.dk) / Math.max(0.05, lc) * 100))), belM = Math.max(70, Math.min(235, Math.round(lumaH(sp.bel) / Math.max(0.05, lc) * 100)));
+  const nx = sp.nk[0] * k * 0.72, ny = Math.max(-0.05, -sp.nk[1] * k * 0.68);
+  const D = { sp, fe, has, get, L, H, Hr, Wr, legH, ctrY, rootY, lr, dkM, belM, biped, big, nx, ny, S: sp.sc / 1.12, hl: sp.hl * k * (big ? 1.0 : 0.82), hr: sp.hh * k * 0.5 * (big ? 0.9 : 0.8) };
+  D.S0 = [L * 0.36, ctrY + Hr * 0.3]; D.rump = [-L * 0.48, ctrY + Hr * 0.28];
+  const h = sp.col; D.rgb = [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255];
+  D.cls = biped ? 'bird' : 'quad'; return (ADIM[type] = D);
+}
+const BONE = 29, BLK = 28;
+// ---- body
+PDEF.abody = (m, [type]) => {
+  const D = adim(type), { L, Hr, Wr, ctrY, dkM, belM, has, sp } = D;
+  if (D.biped) return abird(m, D);
+  const prof = [[-0.5, 0.5, 0.5], [-0.44, 0.86, 0.8], [-0.3, 1, 0.95], [-0.02, 0.96, 1], [0.26, 1.0, 0.98], [0.41, 0.96, 0.9], [0.5, 0.64, 0.62]];
+  const ring = (x, pa, pb, mu) => ({ y: x * L, a: Hr * pa, b: Wr * pb, s: 10, m: mu || 100 });
+  loft(m, prof.map(p => ring(p[0], p[1], p[2])), { axis: 'x', seg: 12, tr: [0, ctrY, 0], under: [10, belM, -0.32] });
+  const prAt = x => { for (let i = 0; i < prof.length - 1; i++) if (x >= prof[i][0] && x <= prof[i + 1][0]) { const t = (x - prof[i][0]) / (prof[i + 1][0] - prof[i][0]); return [prof[i][1] + (prof[i + 1][1] - prof[i][1]) * t, prof[i][2] + (prof[i + 1][2] - prof[i][2]) * t]; } return [0.5, 0.5]; };
+  if (has('hump')) { const cam = D.sp.feats.includes('antlers:palm') || false; if (sp.name === 'Wild Camel') { ell(m, 0.12 * L, ctrY + Hr * 0.82, 0, 0.12 * L, 0.55 * Hr, 0.5 * Wr, 10, 100, { n: 5 }); ell(m, -0.16 * L, ctrY + Hr * 0.78, 0, 0.12 * L, 0.5 * Hr, 0.5 * Wr, 10, 100, { n: 5 }); } else ell(m, 0.18 * L, ctrY + Hr * 0.62, 0, 0.26 * L, 0.5 * Hr, 0.8 * Wr, 10, 100, { n: 6 }); }
+  if (has('shaggy')) ell(m, 0.3 * L, ctrY - Hr * 0.1, 0, 0.26 * L, 1.0 * Hr, 0.98 * Wr, 10, 62, { n: 6 });
+  if (has('stripes')) for (let i = 0; i < 11; i++) { const x = -0.42 + i * 0.085, [pa, pb] = prAt(x); loft(m, [{ y: x * L - 0.012 * L, a: Hr * pa * 1.03, b: Wr * pb * 1.03, s: 10, m: 14 }, { y: x * L + 0.016 * L, a: Hr * pa * 1.03, b: Wr * pb * 1.03, s: 10, m: 14 }], { axis: 'x', seg: 12, caps: false, tr: [0, ctrY, 0], under: [10, belM, -0.4] }); }
+  if (has('spots')) for (let i = 0; i < 16; i++) { const x = (((i * 37) % 17) / 17 - 0.5) * 0.85, [pa, pb] = prAt(x), th = ((i * 53) % 29) / 29 * 2.2 - 1.1, sd = i % 2 ? 1 : -1; ell(m, x * L, ctrY + Hr * pa * Math.cos(th) * 0.96, sd * Wr * pb * Math.sin(Math.abs(th) + 0.5) * 0.92, 0.07 * L, 0.2 * Hr, 0.2 * Wr, 10, dkM, { n: 3, seg: 6 }); }
+  if (has('bristle')) for (let i = 0; i < 9; i++) { const x = -0.38 + i * 0.1, [pa] = prAt(x); ell(m, x * L + 0.3 * L, ctrY + Hr * pa * 0.98, 0, 0.06 * L, 0.16 * Hr, 0.16 * Wr, 10, dkM, { n: 3, seg: 6 }); }
+  if (has('slope')) { }
+};
+function abird(m, D) {
+  const { L, Hr, Wr, legH, sp, has } = D, turkey = has('turkey'), by = legH + Hr * 0.95;
+  ell(m, 0, by, 0, L * 0.5, Hr * 0.95, Wr * 0.9, 10, 100, { n: 7, seg: 10 });
+  ell(m, -L * 0.1, by + Hr * 0.1, 0, L * 0.45, Hr * 0.8, Wr * 1.0, 10, 100, { n: 6, seg: 10 });
+  if (turkey) { for (let i = -3; i <= 3; i++) { const a = i * 0.32; ell(m, -L * 0.6 - 0.04, by + Hr * 0.55 + Math.cos(a) * Hr * 0.8, Math.sin(a) * Hr * 1.1, 0.03, Hr * 0.55, Hr * 0.2, 10, 70 + (i % 2 ? 22 : 0), { n: 3, seg: 6 }); } }
+  else { tube(m, [[-L * 0.4, by + Hr * 0.2, 0], [-L * 0.7, by + Hr * 0.4, 0], [-L * 0.85, by + Hr * 0.15, 0]], [Hr * 0.5, Hr * 0.4, 0.05], 10, 118, 7); }
+  for (const s of [-1, 1]) ell(m, -L * 0.02, by + Hr * 0.2, s * Wr * 0.9, L * 0.32, Hr * 0.55, Wr * 0.18, 10, turkey ? 80 : 60, { n: 4, seg: 8 });
+};
+PDEF.ahead = (m, [type]) => {
+  const D = adim(type), { L, Hr, Wr, sp, has, get, dkM, belM, fe } = D, k = KA;
+  if (D.biped) return ahbird(m, D);
+  const nx = D.nx, ny = D.ny, Ln = Math.max(0.1, Math.hypot(nx, ny)), rz = -Math.atan2(nx, ny), long = Ln > Hr * 3, hr = D.hr * (has('hippo') ? 1.35 : 1), hl = D.hl * (has('longface') ? 1.22 : has('snout') ? 0.92 : 1);
+  const r0 = Hr * (long ? 0.46 : D.big ? 0.8 : 0.66), r1 = Hr * (long ? 0.2 : D.big ? 0.62 : 0.36), N = [nx, ny, 0];
+  const nrings = []; for (let i = 0; i <= 5; i++) { const t = i / 5, r = r0 + (r1 - r0) * Math.pow(t, 0.85) + (long ? 0 : Hr * 0.06 * Math.sin(t * 3.14)); nrings.push({ y: -0.14 * Hr + (Ln + 0.14 * Hr) * t, a: Math.max(0.03, r), b: Math.max(0.03, r) * 0.86, s: 10, m: i < 2 ? 100 : 104 }); }
+  loft(m, nrings, { seg: 10, rz, under: [10, belM, -2] });
+  // dorsal mane / ridge along the neck
+  if (has('mane')) for (let i = 0; i < 7; i++) { const t = 0.08 + i * 0.13, px = nx * t - ny / Ln * (r0 + (r1 - r0) * t) * 0.95, py = ny * t + nx / Ln * (r0 + (r1 - r0) * t) * 0.95; ell(m, px, py, 0, 0.05 + hr * 0.2, hr * 0.5, hr * 0.12, 10, dkM * 0.55, { n: 3, seg: 6 }); }
+  const tilt = D.sp.ha * 0.9 + 0.3, ct = Math.cos(tilt), st = Math.sin(tilt), hp = (x, y, z) => [N[0] + x * ct + y * st, N[1] - x * st + y * ct, z];
+  const tip = has('trunk') ? 0.9 : 1;
+  let hrings = [{ y: -0.14 * hl, a: 0.74 * hr, b: 0.68 * hr, s: 10, m: 100 }, { y: 0.06 * hl, a: hr, b: 0.88 * hr, s: 10, m: 102 }, { y: 0.42 * hl, a: 0.8 * hr, b: 0.66 * hr, s: 10, m: 104 }, { y: 0.8 * hl, a: 0.58 * hr, b: 0.46 * hr, s: 10, m: 106 }, { y: hl, a: 0.5 * hr, b: 0.4 * hr, s: BLK, m: 100 }];
+  if (has('hippo')) hrings = [{ y: -0.2 * hl, a: 0.8 * hr, b: 0.9 * hr, s: 10, m: 100 }, { y: 0.2 * hl, a: hr, b: 1.1 * hr, s: 10, m: 100 }, { y: 0.8 * hl, a: 0.85 * hr, b: 1.25 * hr, s: 10, m: 104 }, { y: hl, a: 0.7 * hr, b: 1.2 * hr, s: 10, m: 108 }];
+  if (has('snout')) hrings = [{ y: -0.14 * hl, a: 0.8 * hr, b: 0.8 * hr, s: 10, m: 100 }, { y: 0.1 * hl, a: hr, b: 0.95 * hr, s: 10, m: 100 }, { y: 0.55 * hl, a: 0.7 * hr, b: 0.62 * hr, s: 10, m: 104 }, { y: 0.92 * hl, a: 0.5 * hr, b: 0.5 * hr, s: 10, m: 108 }, { y: hl, a: 0.52 * hr, b: 0.54 * hr, s: BLK, m: 100 }];
+  if (has('trunk')) hrings = [{ y: -0.2 * hl, a: 0.9 * hr, b: 0.85 * hr, s: 10, m: 100 }, { y: 0.1 * hl, a: 1.15 * hr, b: 1.0 * hr, s: 10, m: 100 }, { y: 0.55 * hl, a: 0.9 * hr, b: 0.8 * hr, s: 10, m: 104 }, { y: 0.8 * hl, a: 0.55 * hr, b: 0.5 * hr, s: 10, m: 100 }];
+  loft(m, hrings, { axis: 'x', seg: 10, rz: -tilt, tr: N });
+  if (has('snout')) ell(m, ...hp(hl * 1.0, 0, 0), 0.07 * hl, 0.5 * hr, 0.55 * hr, BLK, 100, { n: 3, seg: 8 });
+  if (has('bignose')) ell(m, ...hp(hl * 0.92, hr * 0.12, 0), 0.34 * hl, 0.5 * hr, 0.42 * hr, 10, 108, { n: 4, seg: 8 });
+  if (has('tapir')) { tube(m, [hp(hl * 0.8, 0, 0), hp(hl * 1.0, -hr * 0.2, 0), hp(hl * 1.15, -hr * 0.55, 0)], [hr * 0.45, hr * 0.38, hr * 0.3], 10, 96, 8); }
+  if (has('blunt')) ell(m, ...hp(hl * 0.95, 0, 0), 0.12 * hl, 0.6 * hr, 0.55 * hr, 10, 104, { n: 4, seg: 8 });
+  // eyes + nostril
+  for (const s of [-1, 1]) { ell(m, ...hp(hl * 0.36, hr * 0.28, s * hr * 0.66), hr * 0.12, hr * 0.12, hr * 0.1, BLK, 100, { n: 3, seg: 6 }); }
+  if (!has('trunk')) for (const s of [-1, 1]) ell(m, ...hp(hl * 0.98, hr * 0.14, s * hr * 0.16), hr * 0.07, hr * 0.07, hr * 0.07, BLK, 100, { n: 2, seg: 5 });
+  // ears
+  const et = sp.ears, ep = (x, y, z) => hp(x, y, z);
+  for (const s of [-1, 1]) {
+    if (et === 'tri') tube(m, [ep(-0.02 * hl, 0.62 * hr, s * 0.5 * hr), ep(-0.12 * hl, 1.3 * hr, s * 0.62 * hr), ep(-0.16 * hl, 1.7 * hr, s * 0.66 * hr)], [0.26 * hr, 0.17 * hr, 0.02], 10, 92, 5);
+    else if (et === 'leaf' || et === 'long') { const el = et === 'long' ? 2.4 : 1.35; tube(m, [ep(-0.02 * hl, 0.6 * hr, s * 0.5 * hr), ep(-0.1 * hl, 0.9 * hr + 0.5 * hr * el, s * 0.8 * hr), ep(-0.16 * hl, 0.9 * hr + 1.2 * hr * el, s * 0.95 * hr)], [0.3 * hr, 0.34 * hr, 0.04], 10, 88, 6); }
+    else if (et === 'round') ell(m, ...ep(-0.04 * hl, 0.85 * hr, s * 0.58 * hr), 0.22 * hr, 0.3 * hr, 0.1 * hr, 10, 92, { n: 3, seg: 7 });
+    else if (et === 'small') ell(m, ...ep(-0.02 * hl, 0.78 * hr, s * 0.55 * hr), 0.16 * hr, 0.22 * hr, 0.08 * hr, 10, 92, { n: 3, seg: 7 });
+    else if (et === 'elephant') { ell(m, ...ep(-0.1 * hl, 0.2 * hr, s * 1.15 * hr), 0.1 * hl, 1.2 * hr, 1.0 * hr, 10, 92, { n: 4, seg: 10, rz: 0 }); }
+  }
+  // trunk + tusks
+  if (has('trunk')) {
+    const sc = D.S, P = [hp(hl * 0.78, -hr * 0.2, 0), hp(hl * 0.98, -hr * 0.9, 0), hp(hl * 1.0, -hr * 1.9, 0), hp(hl * 1.08, -hr * 2.9, 0), hp(hl * 1.28, -hr * 3.5, 0)];
+    tube(m, P, [hr * 0.5, hr * 0.42, hr * 0.32, hr * 0.24, hr * 0.17], 10, 96, 8);
+    for (const s of [-1, 1]) tube(m, [hp(hl * 0.7, -hr * 0.5, s * hr * 0.62), hp(hl * 0.98, -hr * 1.2, s * hr * 0.8), hp(hl * 1.35, -hr * 1.35, s * hr * 0.75), hp(hl * 1.65, -hr * 0.9, s * hr * 0.62)], [hr * 0.17, hr * 0.15, hr * 0.1, 0.012], BONE, 100, 6);
+  } else if (has('tusksBig') || has('tusks')) { for (const s of [-1, 1]) tube(m, [hp(hl * 0.8, -hr * 0.4, s * hr * 0.42), hp(hl * 0.95, hr * 0.1, s * hr * 0.5), hp(hl * 0.98, hr * 0.62, s * hr * 0.52)], [hr * 0.12, hr * 0.09, 0.008], BONE, 100, 5); }
+  // horns, antlers, ossicones
+  const hornBase = (s, kind) => {
+    const O = [0.05 * hl, 0.72 * hr, s * 0.38 * hr], R = hl;
+    const pts = {
+      short: [[0, 0, 0], [-0.08, 0.28, 0.07], [-0.12, 0.56, 0.12]], back: [[0, 0, 0], [-0.18, 0.4, 0.05], [-0.55, 0.62, 0.09], [-0.9, 0.5, 0.12]], curved: [[0, 0, 0], [0, 0.18, 0.4], [0.2, 0.4, 0.55], [0.36, 0.75, 0.42]],
+      lyre: [[0, 0, 0], [-0.08, 0.5, 0.15], [-0.05, 0.95, 0.3], [0.1, 1.3, 0.3]], straight: [[0, 0, 0], [-0.3, 0.7, 0.06], [-0.62, 1.4, 0.1]], spiral: [[0, 0, 0], [-0.08, 0.5, 0.12], [-0.02, 0.95, 0.2], [-0.12, 1.4, 0.15]]
+    }[kind] || []; if (!pts.length) return;
+    const P = pts.map(p => hp(O[0] + p[0] * R, O[1] + p[1] * R, O[2] + s * p[2] * R)), rr = R * (kind === 'back' ? 0.09 : 0.07), n = P.length; tube(m, P, P.map((_, i) => Math.max(0.008, rr * (1 - i / (n - 0.6)))), BONE, 100, 6);
+  };
+  const hk = get('horns'); if (hk) for (const s of [-1, 1]) hornBase(s, hk);
+  const an = get('antlers') || (fe.includes('antlers?') ? 'big' : null); if (an) for (const s of [-1, 1]) {
+    const R = hl, O = [0.0, 0.78 * hr, s * 0.34 * hr], q = (x, y, z) => hp(O[0] + x * R, O[1] + y * R, O[2] + s * z * R);
+    if (an === 'palm') { tube(m, [q(0, 0, 0), q(-0.05, 0.28, 0.3), q(0, 0.4, 0.4)], [0.07 * R, 0.065 * R, 0.05 * R], BONE, 100, 5); ell(m, ...q(0.03, 0.55, 0.62), 0.25 * R, 0.3 * R, 0.05 * R, BONE, 70, { n: 4, seg: 8 }); for (let i = 0; i < 5; i++) tube(m, [q(0.1 - i * 0.075, 0.5, 0.55 + i * 0.04), q(0.2 - i * 0.1, 0.88, 0.68 + i * 0.06)], [0.04 * R, 0.01], BONE, 80, 4); }
+    else { const big = an === 'big'; tube(m, [q(0, 0, 0), q(-0.12, 0.5, 0.12), q(-0.08, 1.0, 0.28), q(0.14, 1.45, 0.34)], [0.07 * R, 0.06 * R, 0.045 * R, 0.014], BONE, 100, 5); for (const [px, py, pz, tx, ty, tz] of [[-0.1, 0.55, 0.14, 0.12, 0.95, 0.2], [-0.08, 0.95, 0.27, 0.22, 1.3, 0.4], [-0.1, 0.3, 0.1, 0.18, 0.5, 0.12]]) tube(m, [q(px, py, pz), q(tx, ty, tz)], [0.04 * R, 0.01], BONE, 96, 4); if (big) tube(m, [q(0.1, 1.35, 0.33), q(0.34, 1.5, 0.32)], [0.035 * R, 0.01], BONE, 96, 4); }
+  }
+  if (has('ossicones')) for (const s of [-1, 1]) { const b = hp(0.02 * hl, 0.9 * hr, s * 0.3 * hr), t = hp(-0.04 * hl, 1.9 * hr, s * 0.32 * hr); tube(m, [b, t], [0.12 * hr, 0.1 * hr], 10, 90, 5); ell(m, ...t, 0.2 * hr, 0.2 * hr, 0.2 * hr, 10, 60, { n: 3, seg: 6 }); }
+  if (has('beard')) tube(m, [hp(hl * 0.8, -hr * 0.4, 0), hp(hl * 0.78, -hr * 1.0, 0), hp(hl * 0.72, -hr * 1.35, 0)], [hr * 0.15, hr * 0.12, 0.01], 10, 55, 5);
+  if (has('facemask')) ell(m, ...hp(hl * 0.55, hr * 0.15, 0), hl * 0.4, hr * 0.7, hr * 0.62, 10, 45, { n: 4, seg: 8 });
+};
+function ahbird(m, D) {
+  const { L, Hr, Wr, legH, has, sp } = D, turkey = has('turkey'), by = legH + Hr * 0.95, nx = D.nx, ny = Math.max(0.2, D.ny);
+  const S = [L * 0.3, by + Hr * 0.3, 0]; // head part is drawn relative to this point
+  const Ln = Math.hypot(nx, ny), rz = -Math.atan2(nx, ny), r0 = Hr * (turkey ? 0.42 : 0.5), r1 = Hr * (turkey ? 0.22 : 0.24);
+  const R = []; for (let i = 0; i <= 5; i++) { const t = i / 5; R.push({ y: Ln * t, a: r0 + (r1 - r0) * t, b: (r0 + (r1 - r0) * t) * 0.9, s: 12, m: 100 }); }
+  loft(m, R, { seg: 8, rz }); const hx = nx, hy = ny, hr = Hr * (turkey ? 0.22 : 0.3);
+  ell(m, hx + hr * 0.4, hy + hr * 0.2, 0, hr * 1.4, hr, hr * 0.9, 12, 100, { n: 4, seg: 8 });
+  tube(m, [[hx + hr * 1.5, hy + hr * 0.15, 0], [hx + hr * 2.4, hy + hr * 0.0, 0]], [hr * 0.4, hr * 0.06], turkey ? 20 : 25, 100, 6);
+  for (const s of [-1, 1]) ell(m, hx + hr * 0.6, hy + hr * 0.45, s * hr * 0.8, hr * 0.2, hr * 0.2, hr * 0.15, BLK, 100, { n: 2, seg: 5 });
+  if (turkey) tube(m, [[hx + hr * 1.3, hy - hr * 0.3, 0], [hx + hr * 1.5, hy - hr * 1.5, 0]], [hr * 0.22, hr * 0.28], 27, 100, 5);
+}
+PDEF.atail = (m, [type]) => {
+  const D = adim(type), { L, sp, dkM } = D, t = sp.tail, ln = { none: 0, short: 0.1, up: 0.14, tuft: 0.42, long: 0.5, thin: 0.4, puff: 0.06, curl: 0.2 }[t] || 0.1;
+  if (D.biped) return;
+  if (t === 'none') { ell(m, -0.03, 0, 0, 0.05, 0.05, 0.05, 10, 100, { n: 3, seg: 6 }); return; }
+  const l = L * ln, up = t === 'up' || t === 'curl', R0 = Math.max(0.025, D.Hr * 0.12 * (t === 'thin' ? 0.5 : 1));
+  const P = up ? [[0, 0, 0], [-l * 0.5, l * 0.5, 0], [-l * 0.3, l * 1.1, 0]] : t === 'short' ? [[0, 0, 0], [-l * 0.7, -l * 0.15, 0], [-l * 1.0, -l * 0.5, 0]] : [[0, 0, 0], [-l * 0.35, -l * 0.25, 0], [-l * 0.5, -l * 0.65, 0], [-l * 0.5, -l * 1.0, 0]];
+  tube(m, P, P.map((_, i) => R0 * (1 - i * 0.22)), 10, t === 'short' ? 130 : 96, 6);
+  if (t === 'tuft' || t === 'thin' || t === 'long') { const e = P[P.length - 1]; ell(m, e[0], e[1] - l * 0.12, 0, R0 * 1.4, l * 0.22, R0 * 1.4, 10, dkM * 0.6, { n: 3, seg: 6 }); }
+};
+PDEF.aleg_u = (m, [type]) => { const D = adim(type), l = D.rootY * 0.52, r = D.lr; loft(m, [rg(0.16 * l, r * 1.7, r * 1.45, 10, 100), rg(-0.2 * l, r * 1.25, r * 1.15, 10, 100), rg(-l, r * 0.85, r * 0.85, 10, 96)], { seg: 7 }); };
+PDEF.aleg_l = (m, [type]) => {
+  const D = adim(type), l = D.rootY * 0.52, r = D.lr, ft = D.big;
+  if (D.biped) { loft(m, [rg(0, r * 0.85, r * 0.85, 12, 100), rg(-l * 0.9, r * 0.6, r * 0.6, 12, 96), rg(-l, r * 1.3, r * 1.1, 12, 90)], { seg: 6 }); return; }
+  loft(m, [rg(0.0, r * 0.85, r * 0.85, 10, 92), rg(-l * 0.55, r * 0.62, r * 0.62, 10, Math.min(100, D.dkM + 20)), rg(-l * 0.9, r * 0.72, r * 0.72, 10, Math.min(100, D.dkM + 10)), rg(-l * 0.93, ft ? r * 1.3 : r * 0.92, ft ? r * 1.3 : r * 0.92, BLK, 100), rg(-l, ft ? r * 1.3 : r * 0.9, ft ? r * 1.3 : r * 0.9, BLK, 100)], { seg: 7 });
+};
+// ---- drawing
+const ease2 = t => t * t * (3 - 2 * t);
+function drawAnimal(type, base, P) {
+  const D = adim(type); if (!D) return false; const id = P.id | 0, sp = P.sp || 0, ph = P.ph || 0, T = P.T || 0, moving = sp > 0.12, rgb = D.rgb;
+  const em = (key, Mx) => { const g = gpart(key); if (!g) return; M4.mul(base, Mx, tmpR); addInst(g, tmpR, 0, rgb[0], rgb[1], rgb[2]); };
+  const bob = moving ? 0.03 * Math.abs(Math.sin(ph)) * sp : Math.sin(T * 1.3 + id) * 0.004, pitch = moving ? 0.025 * Math.sin(ph * 2) * sp : 0;
+  const graze = (!moving && !P.dead && !D.sp.noGraze) ? ease2(Math.max(0, Math.min(1, (Math.sin(T * 0.37 + id * 2.3) - 0.05) / 0.5))) : 0;
+  const S0 = D.S0, ctr = D.ctrY;
+  M4.pivz(FL, 0, bob, 0, 0, ctr, pitch); em('abody:' + type, FL);
+  const hpch = P.dead ? -0.5 : D.biped ? (moving ? 0.08 * Math.sin(ph * 2) : -graze * 0.9 + Math.sin(T * 1.9 + id) * 0.03) : (moving ? 0.07 * Math.sin(ph * 2 + 0.6) - 0.05 : -graze * 0.95 + Math.sin(T * 1.1 + id) * 0.025);
+  const hs = D.biped ? [D.L * 0.3, D.legH + D.Hr * 1.25] : S0;
+  M4.pivz(FL, hs[0], hs[1] + bob, 0, 0, 0, hpch); em('ahead:' + type, FL);
+  if (!D.biped) { const sw = Math.sin(T * 2.4 + id) * (0.1 + 0.3 * sp); M4.pivz(FL, D.rump[0], D.rump[1] + bob, 0, 0, 0, 0.15 + sw * 0.5); em('atail:' + type, FL); }
+  const l1 = D.rootY * 0.52, Sh = Math.max(0.1, D.rootY * 0.34), legs = D.biped ? [[-0.02 * D.L, -1, 1, 0], [-0.02 * D.L, 1, 1, Math.PI]] : [[D.L * 0.34, -1, 1, 0], [D.L * 0.34, 1, 1, Math.PI], [-D.L * 0.34, -1, 0, Math.PI], [-D.L * 0.34, 1, 0, 0]];
+  const zo = D.biped ? D.Wr * 0.5 : D.Wr * 0.56, ry = D.biped ? D.legH * 0.95 : D.rootY;
+  for (const [x, side, front, off] of legs) {
+    const root = [x, ry + bob, side * zo], phi = ph + off; let ft;
+    if (moving) ft = [x + Sh * Math.sin(phi), 0.02 + (0.05 + 0.22 * Math.min(1, sp)) * Math.max(0, Math.cos(phi)) * D.rootY * 0.5, side * zo]; else ft = [x + 0.01, 0.02, side * zo];
+    if (P.dead) ft = [x + 0.1 * (front ? 1 : -1), ry * 0.4, side * (zo + 0.12)];
+    const ik = ik2(root, ft, l1, l1, [D.biped ? 1 : front ? 1 : -1, 0.1, 0]);
+    limbFrame(FL, root, V3.sub(ik.e, root), [1, 0, 0]); em('aleg_u:' + type, FL);
+    limbFrame(FL, ik.e, V3.sub(ik.h, ik.e), [1, 0, 0]); em('aleg_l:' + type, FL);
+  }
+  return true;
+}
+// ================================================================ FAUNA 3 END
+
 // ---------------------------------------------------------------- UI + lifecycle
-const FIXA = new Float32Array(16 * 3);
+const FIXA = new Float32Array(20 * 3);
 function initGL() {
   const par = document.querySelector('#gameCanvas').parentElement;
   cv = document.createElement('canvas'); cv.id = 'canvas3d'; cv.tabIndex = 0; cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;z-index:2;display:none;outline:none;touch-action:none';
