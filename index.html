@@ -464,7 +464,7 @@ kbd{background:#1a1109!important;border:1px solid var(--bz)!important;border-rad
                 Gather resources, forge steel, claim sacred relics, and conquer rival kingdoms.
             </p>
             <p class="mt-auto pt-6 font-ui text-[10px] text-amber-300/50 tracking-widest uppercase">
-                Private School Project • Beta 0.7.6
+                Private School Project • Beta 0.7.7
             </p>
         </div>
 
@@ -11693,7 +11693,7 @@ updateUnits = function (dt) {
 </script>
 <script>
 // ======================================================================
-// Beta 0.7.6 — rounder art (smooth blobs, softer pines), AI difficulty levels, fixed-size civ info box
+// Beta 0.7.7 — rounder art (smooth blobs, softer pines), AI difficulty levels, fixed-size civ info box
 // ======================================================================
 // ---- smooth organic outlines: every blob is a closed curve through its points, not a polygon
 blob = function (cx, cy, rad, id, n, jit) {
@@ -11777,7 +11777,7 @@ function fitCivInfo26(info) {
 </script>
 <script>
 // ======================================================================
-// Beta 0.7.6 — INSTANT MUSIC: try to start the moment the page loads; if the browser blocks it, the very first click / key / touch starts it
+// Beta 0.7.7 — INSTANT MUSIC: try to start the moment the page loads; if the browser blocks it, the very first click / key / touch starts it
 // ======================================================================
 (function () {
     const SE = SoundEngine; let started = false, armed = false, banner = null;
@@ -15619,7 +15619,7 @@ const swordOne = r => `<g transform="rotate(${r} 18 18)"><path d="M18 3.6 L20.4 
     <div class="b" data-go="civs">${SV.shield}<span>Civilizations<small>All ${emblemCivs.length} peoples, units and wonders</small></span></div>
     <div class="b" data-go="set">${SV.gear}<span>Settings<small>Sound, graphics, comforts</small></span></div>
   </div>
-  <div class="foot"><span>Beta 0.7.6</span><span>A student project</span></div>
+  <div class="foot"><span>Beta 0.7.7</span><span>A student project</span></div>
 </div>
 <div class="tip"><b>Did you know?</b><span></span></div>
 <div class="strip"></div>`;
@@ -20941,9 +20941,30 @@ ${cloth ? '' : pole}
     }
     MP._pcs = [];
     function closeAllPcs(keep) { MP._pcs.forEach(p => { if (p !== keep) { try { p.close(); } catch (e) { } } }); MP._pcs = keep ? [keep] : []; }
+    // v76: LAST-RESORT RELAY. If the direct link is blocked (strict router, Wi-Fi that isolates devices), the game notes ride through the same free matchmaking
+    // server instead. It is slower, but it always works when the room code worked.
+    function relayLink(sig, peer) {
+        const link = { send: null, onmessage: null, onclose: null, open: true, relay: true, close: () => { link.open = false; try { sig.close(); } catch (e) { } link.onclose && link.onclose(); } };
+        let cid = 0; const parts = {}; const CH = 30000;
+        link.send = str => {
+            if (!link.open || !sig.ws || sig.ws.readyState !== 1) return false;
+            const id = ++cid, n = Math.max(1, Math.ceil(str.length / CH));
+            for (let i = 0; i < n; i++) sig.send({ type: 'CANDIDATE', dst: peer, payload: { rly: { id, i, n, d: str.slice(i * CH, (i + 1) * CH) } } });
+            return true;
+        };
+        link.buffered = () => (sig.ws ? sig.ws.bufferedAmount : 0);
+        link.feed = m => {
+            const r = m && m.payload && m.payload.rly; if (!r || typeof r !== 'object') return false;
+            const p = parts[r.id] || (parts[r.id] = { n: r.n, got: 0, s: [] }); if (p.s[r.i] === undefined) { p.s[r.i] = r.d; p.got++; }
+            if (p.got === p.n) { delete parts[r.id]; link.onmessage && link.onmessage(p.s.join('')); }
+            return true;
+        };
+        sig.onmsg = m => { link.feed(m); };
+        return link;
+    }
     // HOST side of a room: waits for a friend to knock, answers, trades connection details
     function roomHost(code, say) {
-        const sig = new Sig('aok49-' + code), pcs = {}; let done = false, ok, no;
+        const sig = new Sig('aok49-' + code), pcs = {}; let done = false, ok, no, relayOn = false;
         const opened = new Promise((r, j) => { ok = r; no = j; });
         sig.onmsg = async m => {
             try {
@@ -20961,6 +20982,11 @@ ${cloth ? '' : pole}
                     await pc.setLocalDescription(await pc.createAnswer());
                     sig.send({ type: 'ANSWER', dst: src, payload: { sdp: pc.localDescription.toJSON ? pc.localDescription.toJSON() : { type: pc.localDescription.type, sdp: pc.localDescription.sdp } } });
                     say('Your friend knocked — connecting…');
+                } else if (m.type === 'CANDIDATE' && m.payload && m.payload.rly === 'hi') {
+                    if (relayOn) { sig.send({ type: 'CANDIDATE', dst: m.src, payload: { rly: 'ok' } }); return; }
+                    if (done) return; done = true; relayOn = true;
+                    const L = relayLink(sig, m.src); sig.send({ type: 'CANDIDATE', dst: m.src, payload: { rly: 'ok' } });
+                    say('Direct link blocked — using the relay (a bit slower)…'); ok(L);
                 } else if (m.type === 'CANDIDATE') {
                     const o = pcs[m.src]; if (!o || !m.payload || !m.payload.candidate) return;
                     if (o.pc.remoteDescription) await o.pc.addIceCandidate(m.payload.candidate).catch(() => { }); else o.q.push(m.payload.candidate);
@@ -20968,20 +20994,28 @@ ${cloth ? '' : pole}
             } catch (e) { say('Room problem: ' + (e.message || e), 'err'); }
         };
         const ready = sig.open();
-        return { ready, opened, close: () => { done = true; sig.close(); } };
+        return { ready, opened, close: () => { if (relayOn) return; done = true; sig.close(); } };
     }
     // GUEST side: knock on the room, send our details, get theirs
     function roomJoin(code, say) {
         const hostId = 'aok49-' + String(code).toUpperCase().replace(/[^A-Z0-9]/g, ''), sig = new Sig('aok49g-' + rid(8));
         const pc = new RTCPeerConnection(iceCfg()), q = [], pend = []; MP._pcs.push(pc); MP._pc = pc;
-        const dc = pc.createDataChannel('aok', { ordered: true }); let sent = false, finished = false, ok, no;
+        const dc = pc.createDataChannel('aok', { ordered: true }); let sent = false, finished = false, ok, no, relayOn = false, relayTried = false;
         const opened = new Promise((r, j) => { ok = r; no = j; });
         const end = (fn, v) => { if (finished) return; finished = true; try { sig.close(); } catch (e) { } fn(v); };
-        dc.onopen = () => { closeAllPcs(pc); end(ok, wrapLink(dc, pc)); };
+        const tryRelay = () => {
+            if (finished || relayTried) return; relayTried = true; lastSay('Direct link blocked — switching to the relay (a bit slower)…'); let n = 0;
+            const iv = setInterval(() => { if (finished) { clearInterval(iv); return; } if (++n > 12) { clearInterval(iv); end(no, new Error(failMsg(pc))); return; } sig.send({ type: 'CANDIDATE', dst: hostId, payload: { rly: 'hi' } }); }, 1500);
+        };
+        const lastSay = t => { try { say(t); } catch (e) { } };
+        dc.onopen = () => { if (relayOn) return; closeAllPcs(pc); end(ok, wrapLink(dc, pc)); };
         pc.onicecandidate = e => { if (!e.candidate) return; const c = { type: 'CANDIDATE', dst: hostId, payload: { candidate: e.candidate.toJSON() } }; if (sent) sig.send(c); else pend.push(c); };
-        pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed') end(no, new Error(failMsg(pc))); };
+        pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed') tryRelay(); };
         sig.onmsg = async m => {
             try {
+                if (m.type === 'CANDIDATE' && m.payload && m.payload.rly === 'ok') {
+                    if (finished) return; relayOn = true; finished = true; closeAllPcs(null); const L = relayLink(sig, hostId); ok(L); return;
+                }
                 if (m.type === 'ANSWER') {
                     const pl = m.payload || {};
                     if (pl.err === 'ver') { end(no, new Error('Your host has game version ' + pl.gv + ' but you have ' + GAME_VER + '. You both need the same version.')); return; }
@@ -21003,10 +21037,10 @@ ${cloth ? '' : pole}
                 await pc.setLocalDescription(await pc.createOffer());
                 sig.send({ type: 'OFFER', dst: hostId, payload: { sdp: { type: pc.localDescription.type, sdp: pc.localDescription.sdp }, gv: GAME_VER } });
                 sent = true; pend.splice(0).forEach(c => sig.send(c));
-                setTimeout(() => { if (!finished) end(no, new Error(failMsg(pc))); }, 30000);
+                setTimeout(() => { if (!finished) tryRelay(); }, 15000);
             } catch (e) { end(no, e); }
         })();
-        return { opened, close: () => { finished = true; sig.close(); } };
+        return { opened, close: () => { if (relayOn) return; finished = true; sig.close(); } };
     }
     MP._roomHost = roomHost; MP._roomJoin = roomJoin;
 
@@ -25362,7 +25396,7 @@ footer.medieval-panel>div:nth-child(3){display:flex!important}
 
     const map = document.createElement('div'); map.className = 'map51'; const cv = document.createElement('canvas'); map.appendChild(cv); root.insertBefore(map, root.firstChild);
     const logo = root.querySelector('.logo'); const logo51 = document.createElement('div'); logo51.className = 'logo51';
-    logo51.innerHTML = '<div class="age">EMPIRES AT WAR:</div><div class="king">Medieval</div><div class="sub"><i></i><span>BETA 0.7.6</span><i></i></div>'; root.appendChild(logo51); if (logo) logo.style.display = 'none';
+    logo51.innerHTML = '<div class="age">EMPIRES AT WAR:</div><div class="king">Medieval</div><div class="sub"><i></i><span>BETA 0.7.7</span><i></i></div>'; root.appendChild(logo51); if (logo) logo.style.display = 'none';
     const tag = root.querySelector('.tag'); if (tag) tag.remove();
 
     // gold gradient-map filter (turns any coloured crest into relief gold)
