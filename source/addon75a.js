@@ -488,7 +488,413 @@ function gatherAnimals() {
 }
 // pose parameters for the humanoid rigs
 const riderB = new Float32Array(16), riderM = new Float32Array(16);
+// ================================================================ RIG 2: smooth lofted bodies + bone-style animation (inverse kinematics for arms and legs)
+const V3 = {
+  add: (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], mul: (a, s) => [a[0] * s, a[1] * s, a[2] * s],
+  dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], crs: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
+  len: a => Math.hypot(a[0], a[1], a[2]), nrm: a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; },
+  lerp: (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
+};
+const cl01 = x => x < 0 ? 0 : x > 1 ? 1 : x, ease = x => { x = cl01(x); return x * x * (3 - 2 * x); }, seg01 = (p, a, b) => cl01((p - a) / (b - a)), mix = (a, b, t) => a + (b - a) * t;
+
+// ---- loft: a smooth tube through rings {y,a,b,ox,oz,s,m}; axis 'y' (default), 'x' or 'z'; optional rotation about z (rz) and translation (tr)
+function loft(m, R, o) {
+  o = o || {}; const seg = o.seg || 8, ax = o.axis || 'y', slot0 = o.slot || 10, rz = o.rz || 0, tr = o.tr || [0, 0, 0], sc = o.sc || [1, 1, 1], N = R.length;
+  const cr = Math.cos(rz), sr = Math.sin(rz);
+  const fin1 = (px, py, pz, nx, ny, nz, s, mu) => {
+    let P, Nn; if (ax === 'y') { P = [px, py, pz]; Nn = [nx, ny, nz]; } else if (ax === 'x') { P = [py, px, pz]; Nn = [ny, nx, nz]; } else { P = [px, pz, py]; Nn = [nx, nz, ny]; }
+    P = [P[0] * sc[0], P[1] * sc[1], P[2] * sc[2]];
+    const X = P[0] * cr - P[1] * sr + tr[0], Y = P[0] * sr + P[1] * cr + tr[1], Z = P[2] + tr[2];
+    const nX = Nn[0] * cr - Nn[1] * sr, nY = Nn[0] * sr + Nn[1] * cr, nZ = Nn[2], l = Math.hypot(nX, nY, nZ) || 1;
+    qv(m, [X, Y, Z], [nX / l, nY / l, nZ / l], s, mu);
+  };
+  const vert = (i, j) => {
+    const r = R[i], th = (j % seg) / seg * 6.2831853, c = Math.cos(th), s = Math.sin(th);
+    const pr = R[Math.max(0, i - 1)], nx = R[Math.min(N - 1, i + 1)], dy = (nx.y - pr.y) || 1e-4, dr = ((nx.a - pr.a) + (nx.b - pr.b)) * 0.5 / dy;
+    const ax_ = c / Math.max(r.a, 0.003), az_ = s / Math.max(r.b, 0.003), l = Math.hypot(ax_, az_) || 1;
+    fin1((r.ox || 0) + r.a * c, r.y, (r.oz || 0) + r.b * s, ax_ / l, -dr, az_ / l, r.s || slot0, r.m || 100);
+  };
+  for (let i = 0; i < N - 1; i++) for (let j = 0; j < seg; j++) {
+    vert(i, j); vert(i + 1, j); vert(i + 1, j + 1);
+    vert(i, j); vert(i + 1, j + 1); vert(i, j + 1);
+  }
+  const cap = (i, ny) => { const r = R[i]; if (r.a < 0.004 && r.b < 0.004) return; for (let j = 0; j < seg; j++) { const th0 = j / seg * 6.2831853, th1 = (j + 1) / seg * 6.2831853; fin1(r.ox || 0, r.y, r.oz || 0, 0, ny, 0, r.s || slot0, (r.m || 100) * 0.9); fin1((r.ox || 0) + r.a * Math.cos(th0), r.y, (r.oz || 0) + r.b * Math.sin(th0), 0, ny, 0, r.s || slot0, (r.m || 100) * 0.9); fin1((r.ox || 0) + r.a * Math.cos(th1), r.y, (r.oz || 0) + r.b * Math.sin(th1), 0, ny, 0, r.s || slot0, (r.m || 100) * 0.9); } };
+  if (o.caps !== false) { cap(0, -1); cap(N - 1, 1); }
+}
+// ellipsoid (rings through a sphere)
+function ell(m, cx, cy, cz, rx, ry, rz2, slot, mult, o) {
+  o = o || {}; const n = o.n || 5, R = []; for (let k = 0; k <= n; k++) { const ph = -Math.PI / 2 + Math.PI * k / n, c = Math.max(0.02, Math.cos(ph)); R.push({ y: cy + ry * Math.sin(ph), a: rx * c, b: rz2 * c, ox: cx, oz: cz, s: slot, m: mult }); }
+  loft(m, R, { seg: o.seg || 8, caps: false, rz: o.rz || 0, tr: o.tr });
+}
+const rg = (y, a, b, s, mu, ox, oz) => ({ y, a, b, s, m: mu, ox, oz });
+
+// ---- part library (built on first use)
+const PDEF = {};
+function gpart(key) {
+  if (PARTS[key]) return PARTS[key];
+  const bits = key.split(':'), fn = PDEF[bits[0]]; if (!fn) return null;
+  const m = MB(); fn(m, bits.slice(1).map(v => isNaN(+v) ? v : +v)); const g = fin(m); g.key = key; return (PARTS[key] = g);
+}
+const SLOT = { T: 10, SK: 12, DK: 13, MT: 14, WD: 15, LC: 16, HB: 17, HM: 18, WH: 19, GD: 20, LT: 21, ST: 22, HU: 23, TAN: 25, RED: 27 };
+const HAIR = [18, 13, 21], SKINM = [92, 106];
+// torso (origin = pelvis centre, +y up to the neck at 0.80)
+PDEF.torso = (m, [kind]) => {
+  const T = 10, MT = 14, LT = 21, SK = 12, GD = 20;
+  const cloth = kind === 'vill' ? 16 : T, band = kind === 'vill' ? T : LT, cm = kind === 'vill' ? 86 : 100;
+  if (kind === 'tunic' || kind === 'vill') {
+    loft(m, [rg(-0.28, 0.2, 0.25, cloth, 74 * cm / 100), rg(-0.1, 0.17, 0.22, cloth, 90 * cm / 100), rg(0.02, 0.155, 0.205, cloth, 100 * cm / 100), rg(0.1, 0.14, 0.19, cloth, 100 * cm / 100), rg(0.11, 0.145, 0.195, band, 100), rg(0.2, 0.14, 0.19, band, 100), rg(0.21, 0.14, 0.19, cloth, 100 * cm / 100), rg(0.4, 0.15, 0.225, cloth, 104 * cm / 100), rg(0.6, 0.165, 0.27, cloth, 108 * cm / 100), rg(0.68, 0.13, 0.285, cloth, 100 * cm / 100), rg(0.74, 0.075, 0.095, cloth, 96 * cm / 100), rg(0.8, 0.055, 0.055, SK, 96)], { seg: 8 });
+    box(m, 0.17, 0.155, 0, 0.05, 0.07, 0.09, GD, 100);
+  } else if (kind === 'mail') {
+    loft(m, [rg(-0.4, 0.21, 0.27, T, 74), rg(-0.12, 0.18, 0.23, T, 90), rg(0.02, 0.16, 0.21, T, 100), rg(0.11, 0.145, 0.195, LT, 100), rg(0.2, 0.145, 0.195, LT, 100), rg(0.21, 0.15, 0.2, T, 100), rg(0.4, 0.16, 0.235, T, 104), rg(0.6, 0.175, 0.28, T, 108), rg(0.66, 0.15, 0.29, MT, 88), rg(0.7, 0.12, 0.285, MT, 84), rg(0.74, 0.08, 0.1, MT, 82), rg(0.8, 0.055, 0.055, SK, 96)], { seg: 8 });
+    box(m, 0.17, 0.155, 0, 0.05, 0.07, 0.09, GD, 100);
+  } else if (kind === 'plate') {
+    loft(m, [rg(-0.38, 0.215, 0.27, T, 76), rg(-0.14, 0.19, 0.24, MT, 108), rg(0.02, 0.165, 0.215, MT, 112), rg(0.11, 0.15, 0.2, LT, 100), rg(0.2, 0.15, 0.2, LT, 100), rg(0.21, 0.16, 0.21, MT, 120), rg(0.4, 0.18, 0.245, MT, 126), rg(0.6, 0.2, 0.29, MT, 132), rg(0.68, 0.15, 0.3, MT, 112), rg(0.74, 0.085, 0.105, MT, 100), rg(0.8, 0.055, 0.055, SK, 96)], { seg: 8 });
+    ell(m, 0, 0.66, 0.33, 0.12, 0.1, 0.12, MT, 125); ell(m, 0, 0.66, -0.33, 0.12, 0.1, 0.12, MT, 125);
+    box(m, 0.21, 0.4, 0, 0.05, 0.58, 0.34, T, 100); box(m, -0.2, 0.4, 0, 0.05, 0.58, 0.36, T, 96);
+  } else if (kind === 'robe') {
+    loft(m, [rg(-0.9, 0.3, 0.34, T, 70), rg(-0.5, 0.25, 0.3, T, 86), rg(-0.1, 0.19, 0.24, T, 96), rg(0.1, 0.15, 0.2, GD, 100), rg(0.16, 0.15, 0.2, GD, 100), rg(0.17, 0.15, 0.2, T, 100), rg(0.4, 0.155, 0.23, T, 104), rg(0.6, 0.165, 0.27, T, 108), rg(0.68, 0.13, 0.285, T, 100), rg(0.74, 0.075, 0.095, T, 96), rg(0.8, 0.055, 0.055, SK, 96)], { seg: 8 });
+  }
+};
+// head (origin = neck top; head centre about y=0.15)
+PDEF.head = (m, [kind, hair, skin]) => {
+  hair = hair == null ? 18 : hair; const SK = 12, sm = SKINM[skin | 0] || 100, MT = 14, T = 10, LT = 21, WH = 19, GD = 20, DK = 13, LC = 16;
+  const bare = ['great'].indexOf(kind) < 0;
+  if (bare) {
+    ell(m, 0, 0.15, 0, 0.125, 0.15, 0.112, SK, sm, { n: 6 }); ell(m, 0.035, 0.05, 0, 0.085, 0.075, 0.085, SK, sm * 0.97);
+    box(m, 0.128, 0.12, 0, 0.05, 0.065, 0.04, SK, sm * 1.04); box(m, 0.11, 0.185, 0.05, 0.03, 0.02, 0.02, 18, 70); box(m, 0.11, 0.185, -0.05, 0.03, 0.02, 0.02, 18, 70);
+    box(m, 0, 0.14, 0.115, 0.04, 0.06, 0.02, SK, sm * 0.95); box(m, 0, 0.14, -0.115, 0.04, 0.06, 0.02, SK, sm * 0.95);
+  }
+  const hairCap = (rad) => ell(m, -0.035, 0.2, 0, 0.12 * rad, 0.115 * rad, 0.118 * rad, hair, 100);
+  switch (kind) {
+    case 'bare': hairCap(1.0); ell(m, -0.09, 0.1, 0, 0.07, 0.1, 0.1, hair, 90); break;
+    case 'cap': hairCap(0.98); ell(m, -0.01, 0.235, 0, 0.13, 0.085, 0.125, LT, 100); ell(m, -0.09, 0.12, 0, 0.06, 0.09, 0.1, hair, 90); break;
+    case 'helm': ell(m, -0.01, 0.215, 0, 0.14, 0.115, 0.13, MT, 112); loft(m, [rg(0.14, 0.148, 0.138, MT, 100), rg(0.17, 0.148, 0.138, MT, 112)], { seg: 8, caps: false }); box(m, 0.145, 0.13, 0, 0.025, 0.12, 0.03, MT, 118); box(m, 0.04, 0.12, 0.125, 0.12, 0.12, 0.02, MT, 100); box(m, 0.04, 0.12, -0.125, 0.12, 0.12, 0.02, MT, 100); box(m, -0.01, 0.34, 0, 0.06, 0.06, 0.26, T, 100); break;
+    case 'kettle': ell(m, 0, 0.26, 0, 0.13, 0.095, 0.125, MT, 112); loft(m, [rg(0.2, 0.21, 0.21, MT, 84), rg(0.225, 0.21, 0.21, MT, 96), rg(0.25, 0.14, 0.14, MT, 104)], { seg: 10, caps: false }); ell(m, -0.09, 0.1, 0, 0.06, 0.09, 0.09, hair, 90); break;
+    case 'great': loft(m, [rg(-0.02, 0.13, 0.13, MT, 92), rg(0.1, 0.16, 0.15, MT, 108), rg(0.28, 0.165, 0.155, MT, 118), rg(0.36, 0.14, 0.13, MT, 112), rg(0.4, 0.08, 0.07, MT, 104), rg(0.42, 0.001, 0.001, MT, 100)], { seg: 8 }); box(m, 0.162, 0.22, 0, 0.03, 0.035, 0.22, 18, 60); box(m, 0.165, 0.12, 0, 0.03, 0.11, 0.07, 18, 60); box(m, -0.01, 0.46, 0, 0.05, 0.1, 0.05, T, 100); box(m, -0.08, 0.44, 0, 0.2, 0.05, 0.05, T, 100, 0.5); break;
+    case 'turban': ell(m, -0.01, 0.255, 0, 0.16, 0.1, 0.16, WH, 100); ell(m, -0.01, 0.33, 0, 0.11, 0.09, 0.11, WH, 106); ell(m, 0.12, 0.26, 0, 0.06, 0.045, 0.07, T, 100); box(m, 0.16, 0.28, 0, 0.02, 0.04, 0.04, GD, 100); break;
+    case 'hood': ell(m, -0.05, 0.17, 0, 0.16, 0.19, 0.145, DK, 100); ell(m, -0.14, 0.02, 0, 0.1, 0.12, 0.14, DK, 85); break;
+    case 'straw': hairCap(0.95); loft(m, [rg(0.22, 0.3, 0.3, 25, 84), rg(0.24, 0.3, 0.3, 25, 96), rg(0.3, 0.13, 0.13, 25, 100)], { seg: 10, caps: false }); ell(m, 0, 0.31, 0, 0.13, 0.08, 0.13, 25, 100); break;
+    case 'feather': ell(m, -0.01, 0.235, 0, 0.14, 0.09, 0.135, DK, 100); box(m, -0.06, 0.34, 0, 0.04, 0.2, 0.05, T, 100, -0.5); box(m, -0.14, 0.45, 0, 0.03, 0.16, 0.04, WH, 100, -0.9); hairCap(0.9); break;
+    case 'crown': hairCap(1.0); loft(m, [rg(0.25, 0.135, 0.13, GD, 100), rg(0.31, 0.14, 0.135, GD, 120)], { seg: 8, caps: false }); for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283; box(m, Math.cos(a) * 0.13, 0.34, Math.sin(a) * 0.13, 0.03, 0.07, 0.03, GD, 130); } break;
+    case 'coif': ell(m, -0.02, 0.17, 0, 0.145, 0.16, 0.13, MT, 100); ell(m, -0.1, 0.05, 0, 0.09, 0.12, 0.13, MT, 96); ell(m, 0.06, 0.24, 0, 0.1, 0.06, 0.12, MT, 108); break;
+  }
+};
+// arms (origin = shoulder, hangs down -y) -------------------------------------------------
+PDEF.uarm = (m, [slot]) => loft(m, [rg(0.06, 0.07, 0.07, slot, 105), rg(-0.04, 0.083, 0.083, slot, 108), rg(-0.18, 0.07, 0.07, slot, 98), rg(-0.34, 0.055, 0.055, slot, 92)], { seg: 7 });
+PDEF.farm = (m, [slot, hand]) => {
+  loft(m, [rg(0.02, 0.055, 0.055, slot, 96), rg(-0.12, 0.05, 0.05, slot, 100), rg(-0.26, 0.04, 0.042, hand === 14 ? 14 : 12, 100), rg(-0.31, 0.043, 0.043, hand, 100)], { seg: 7, caps: false });
+  ell(m, 0.0, -0.355, 0, 0.05, 0.055, 0.045, hand, hand === 12 ? 100 : 112); ell(m, 0.025, -0.34, 0.0, 0.03, 0.03, 0.04, hand, hand === 12 ? 104 : 112);
+};
+// legs --------------------------------------------------------------------------------
+PDEF.thigh = (m, [slot]) => loft(m, [rg(0.04, 0.1, 0.1, slot, 100), rg(-0.2, 0.092, 0.092, slot, 96), rg(-0.45, 0.068, 0.068, slot, 90)], { seg: 7 });
+PDEF.shin = (m, [slot, boot]) => {
+  loft(m, [rg(0.0, 0.066, 0.066, slot, 92), rg(-0.15, 0.058, 0.058, slot, 96), rg(-0.22, 0.056, 0.056, boot, 100), rg(-0.34, 0.06, 0.06, boot, 108), rg(-0.43, 0.05, 0.05, boot, 100)], { seg: 7 });
+  ell(m, 0.07, -0.46, 0, 0.14, 0.05, 0.065, boot, 106, { n: 4 }); ell(m, 0.15, -0.465, 0, 0.05, 0.035, 0.055, boot, 100, { n: 3 });
+};
+// weapons (origin = grip, +x along the weapon, +y = flat side) ---------------------------------
+PDEF.w_sword = m => {
+  loft(m, [rg(-0.12, 0.02, 0.02, 21, 100), rg(0.06, 0.02, 0.02, 21, 100)], { axis: 'x', seg: 6 }); ell(m, -0.125, 0, 0, 0.032, 0.032, 0.032, 20, 110, { n: 3 });
+  box(m, 0.07, 0, 0, 0.03, 0.03, 0.24, 20, 110);
+  loft(m, [rg(0.08, 0.013, 0.045, 14, 120), rg(0.55, 0.011, 0.04, 14, 128), rg(0.82, 0.008, 0.026, 14, 130), rg(0.92, 0.002, 0.002, 14, 130)], { axis: 'x', seg: 4 });
+};
+PDEF.w_axe = m => {
+  loft(m, [rg(-0.45, 0.024, 0.024, 15, 90), rg(0.55, 0.026, 0.026, 15, 100)], { axis: 'x', seg: 6 });
+  box(m, 0.5, 0, 0.0, 0.13, 0.04, 0.05, 14, 100); box(m, 0.52, 0, 0.12, 0.16, 0.026, 0.2, 14, 126); box(m, 0.55, 0, 0.23, 0.12, 0.022, 0.1, 14, 132); box(m, 0.44, 0, -0.07, 0.1, 0.03, 0.08, 14, 108);
+};
+PDEF.w_club = m => loft(m, [rg(-0.1, 0.028, 0.028, 15, 90), rg(0.3, 0.036, 0.036, 15, 100), rg(0.5, 0.075, 0.075, 15, 108), rg(0.62, 0.07, 0.07, 15, 100), rg(0.65, 0.01, 0.01, 15, 100)], { axis: 'x', seg: 7 });
+PDEF.w_spear = m => {
+  loft(m, [rg(-0.95, 0.021, 0.021, 15, 92), rg(1.95, 0.02, 0.02, 15, 104)], { axis: 'x', seg: 6 });
+  loft(m, [rg(1.93, 0.032, 0.012, 14, 110), rg(2.0, 0.045, 0.014, 14, 128), rg(2.2, 0.03, 0.01, 14, 132), rg(2.32, 0.002, 0.002, 14, 130)], { axis: 'x', seg: 4 }); box(m, 1.85, -0.07, 0.0, 0.26, 0.1, 0.008, 10, 100);
+};
+PDEF.w_pike = m => {
+  loft(m, [rg(-1.3, 0.022, 0.022, 15, 92), rg(3.1, 0.021, 0.021, 15, 104)], { axis: 'x', seg: 6 });
+  loft(m, [rg(3.08, 0.03, 0.012, 14, 110), rg(3.16, 0.04, 0.013, 14, 128), rg(3.42, 0.002, 0.002, 14, 130)], { axis: 'x', seg: 4 }); box(m, 2.9, -0.06, 0, 0.3, 0.12, 0.008, 10, 100);
+};
+PDEF.w_jav = m => { loft(m, [rg(-0.75, 0.017, 0.017, 15, 92), rg(0.9, 0.016, 0.016, 15, 104)], { axis: 'x', seg: 6 }); loft(m, [rg(0.88, 0.026, 0.01, 14, 120), rg(1.1, 0.002, 0.002, 14, 130)], { axis: 'x', seg: 4 }); };
+PDEF.w_staff = m => {
+  loft(m, [rg(-1.0, 0.026, 0.026, 15, 90), rg(1.1, 0.03, 0.03, 15, 100)], { axis: 'x', seg: 6 });
+  ell(m, 1.17, 0, 0, 0.07, 0.07, 0.07, 20, 120); box(m, 1.28, 0, 0, 0.14, 0.03, 0.03, 20, 120); box(m, 1.3, 0, 0, 0.03, 0.03, 0.14, 20, 120); box(m, 1.24, 0, 0, 0.03, 0.2, 0.03, 20, 120);
+};
+PDEF.w_tool = m => {
+  loft(m, [rg(-0.35, 0.025, 0.025, 15, 92), rg(0.5, 0.027, 0.027, 15, 102)], { axis: 'x', seg: 6 });
+  box(m, 0.5, 0, 0.0, 0.06, 0.05, 0.05, 14, 100); box(m, 0.5, 0, 0.14, 0.05, 0.035, 0.3, 14, 118); box(m, 0.56, 0, 0.27, 0.12, 0.03, 0.05, 14, 118);
+};
+PDEF.w_bow = m => {
+  // stave along x (vertical when held); belly curves toward +y (the archer); the tips sit at y=0.17 where the string runs
+  const R = []; for (let i = 0; i <= 10; i++) { const u = i / 5 - 1, au = Math.abs(u); R.push({ y: u * 0.62, a: 0.024 - 0.009 * au, b: 0.024 - 0.009 * au, ox: 0.17 * u * u, s: 15, m: 100 + (i % 2) * 8 }); }
+  loft(m, R, { axis: 'x', seg: 6 });
+  box(m, 0, 0.0, 0, 0.12, 0.05, 0.05, 21, 100); ell(m, 0, -0.03, 0, 0.05, 0.02, 0.03, 21, 90);
+};
+PDEF.w_xbow = m => {
+  loft(m, [rg(-0.34, 0.02, 0.03, 15, 96), rg(-0.15, 0.03, 0.035, 15, 100), rg(0.1, 0.022, 0.03, 15, 100), rg(0.42, 0.016, 0.022, 15, 100)], { axis: 'x', seg: 6 });
+  loft(m, [rg(-0.3, 0.02, 0.0, 14, 100), rg(0.28, 0.02, 0.0, 14, 100)], { axis: 'x', seg: 4 });
+  const R = []; for (let i = 0; i <= 8; i++) { const u = i / 4 - 1; R.push({ y: u * 0.38, a: 0.018, b: 0.018, ox: 0.4 - 0.1 * u * u, s: 15, m: 104 }); } loft(m, R, { axis: 'z', seg: 5 });
+  box(m, 0.32, 0, 0, 0.012, 0.012, 0.76, 19, 100); box(m, -0.02, -0.05, 0, 0.05, 0.1, 0.03, 21, 100);
+};
+PDEF.w_gun = m => {
+  loft(m, [rg(-0.38, 0.03, 0.025, 15, 96), rg(-0.15, 0.038, 0.03, 15, 100), rg(0.12, 0.024, 0.026, 15, 100)], { axis: 'x', seg: 6 });
+  loft(m, [rg(0.1, 0.024, 0.024, 14, 110), rg(1.25, 0.02, 0.02, 14, 124), rg(1.3, 0.026, 0.026, 14, 110)], { axis: 'x', seg: 7 }); box(m, 0.08, 0.02, 0, 0.1, 0.05, 0.03, 14, 100); box(m, 0.0, -0.07, 0, 0.1, 0.03, 0.02, 14, 110);
+};
+PDEF.w_bomb = m => { ell(m, 0.04, 0, 0, 0.09, 0.09, 0.09, 13, 80); box(m, 0.04, 0.12, 0, 0.012, 0.07, 0.012, 20, 120); };
+PDEF.quiver = m => { loft(m, [rg(-0.32, 0.055, 0.05, 21, 90), rg(0.0, 0.065, 0.058, 21, 100), rg(0.3, 0.07, 0.06, 21, 100), rg(0.31, 0.06, 0.05, 13, 60)], { seg: 7 }); for (let i = 0; i < 4; i++) { box(m, (i - 1.5) * 0.025, 0.4, (i % 2) * 0.03 - 0.015, 0.008, 0.18, 0.008, 15, 100); box(m, (i - 1.5) * 0.025, 0.47, (i % 2) * 0.03 - 0.015, 0.03, 0.06, 0.012, 19, 100); } };
+PDEF.arrow2 = m => { loft(m, [rg(-0.42, 0.011, 0.011, 15, 100), rg(0.38, 0.011, 0.011, 15, 100)], { axis: 'x', seg: 5 }); loft(m, [rg(0.37, 0.026, 0.008, 14, 120), rg(0.48, 0.002, 0.002, 14, 130)], { axis: 'x', seg: 4 }); for (const z of [-1, 1]) box(m, -0.38, 0, z * 0.025, 0.12, 0.004, 0.035, 19, 100); box(m, -0.38, 0.025, 0, 0.12, 0.035, 0.004, 19, 100); };
+PDEF.rod = (m, [slot]) => box(m, 0.5, 0, 0, 1, 1, 1, slot, 100);
+PDEF.sack = m => { ell(m, 0, 0, 0, 0.16, 0.14, 0.2, 16, 100); ell(m, 0, 0.1, 0, 0.07, 0.07, 0.09, 16, 90); };
+PDEF.shield = (m, [kind]) => {          // local x = up, y = face normal (forward), z = across
+  if (kind === 'round') { loft(m, [rg(0.0, 0.34, 0.34, 10, 100), rg(0.04, 0.34, 0.34, 10, 108)], { axis: 'y', seg: 14, caps: true }); loft(m, [rg(0.035, 0.34, 0.34, 14, 100), rg(0.055, 0.31, 0.31, 14, 100), rg(0.06, 0.28, 0.28, 10, 100)], { axis: 'y', seg: 14, caps: false }); ell(m, 0, 0.07, 0, 0.09, 0.05, 0.09, 14, 126); loft(m, [rg(-0.04, 0.02, 0.02, 21, 100), rg(0.0, 0.02, 0.02, 21, 100)], { axis: 'y', seg: 5 }); }
+  else {
+    const W = [[-0.6, 0.0], [-0.52, 0.12], [-0.34, 0.24], [-0.1, 0.3], [0.2, 0.31], [0.36, 0.29]];
+    loft(m, W.map(([x, w]) => ({ y: x, a: 0.03, b: w, s: 10, m: 100 })), { axis: 'x', seg: 8 });
+    loft(m, W.map(([x, w]) => ({ y: x, a: 0.034, b: Math.max(0.001, w - 0.045), s: 10, m: 112, ox: 0.01 })), { axis: 'x', seg: 8, caps: false });
+    loft(m, W.map(([x, w]) => ({ y: x + 0.0, a: 0.031, b: w, s: 14, m: 104 })).map((r, i) => (i === 0 ? { ...r, b: 0.001 } : r)), { axis: 'x', seg: 8, caps: false, sc: [1, 1, 1.0] }); box(m, 0.0, 0.04, 0, 0.5, 0.04, 0.05, 14, 100); box(m, 0.0, 0.04, 0, 0.05, 0.04, 0.5, 14, 100); ell(m, 0, 0.055, 0, 0.07, 0.04, 0.07, 14, 130);
+  }
+};
+// mounts -----------------------------------------------------------------------------------
+const HORSE_SLOT = [[17, 18], [21, 18], [15, 18], [18, 13]];
+PDEF.hbody = (m, [v]) => {
+  const bs = HORSE_SLOT[v][0], ms = HORSE_SLOT[v][1], T = 10, LT = 21;
+  loft(m, [{ y: -0.86, a: 0.2, b: 0.16, s: bs, m: 92, ox: 1.22 }, { y: -0.68, a: 0.34, b: 0.28, s: bs, m: 100, ox: 1.2 }, { y: -0.3, a: 0.41, b: 0.3, s: bs, m: 104, ox: 1.14 }, { y: 0.18, a: 0.43, b: 0.295, s: bs, m: 98, ox: 1.12 }, { y: 0.54, a: 0.41, b: 0.27, s: bs, m: 102, ox: 1.17 }, { y: 0.78, a: 0.3, b: 0.2, s: bs, m: 104, ox: 1.28 }, { y: 0.9, a: 0.23, b: 0.16, s: bs, m: 104, ox: 1.34 }], { axis: 'x', seg: 10 });
+  loft(m, [rg(0.0, 0.22, 0.17, bs, 104), rg(0.3, 0.17, 0.13, bs, 106), rg(0.62, 0.13, 0.1, bs, 108)], { seg: 8, rz: -0.72, tr: [0.7, 1.26, 0] });
+  const hx = 0.7 + Math.sin(0.72) * 0.6, hy = 1.26 + Math.cos(0.72) * 0.6;
+  loft(m, [rg(-0.05, 0.15, 0.14, bs, 108), rg(0.14, 0.15, 0.125, bs, 108), rg(0.3, 0.11, 0.095, bs, 110), rg(0.46, 0.085, 0.082, bs, 104), rg(0.53, 0.08, 0.08, 13, 70)], { axis: 'x', seg: 8, rz: -0.62, tr: [hx - 0.04, hy + 0.02, 0] });
+  for (const s of [-1, 1]) { loft(m, [rg(0, 0.035, 0.024, bs, 100), rg(0.14, 0.002, 0.002, bs, 100)], { seg: 5, rz: -0.25, tr: [hx - 0.06, hy + 0.14, s * 0.075] }); box(m, hx + 0.1, hy + 0.0, s * 0.12, 0.03, 0.03, 0.01, 18, 60); }
+  for (let i = 0; i < 6; i++) { const t = 0.08 + i * 0.1, px = 0.7 + Math.sin(0.72) * t - 0.12 * Math.cos(0.72) * 1.0, py = 1.26 + Math.cos(0.72) * t + 0.12 * Math.sin(0.72); box(m, px - 0.04, py + 0.04, 0, 0.12, 0.12, 0.06, ms, 100, -0.72 - 0.3); }
+  box(m, 0.02, 1.54, 0, 0.78, 0.05, 0.62, T, 100); box(m, 0.0, 1.57, 0, 0.5, 0.07, 0.4, LT, 100); box(m, -0.2, 1.62, 0, 0.1, 0.12, 0.4, LT, 100); box(m, 0.2, 1.62, 0, 0.07, 0.1, 0.1, LT, 100);
+  box(m, 0.0, 1.38, 0.3, 0.44, 0.34, 0.03, T, 90); box(m, 0.0, 1.38, -0.3, 0.44, 0.34, 0.03, T, 90);
+};
+PDEF.htail = (m, [v]) => { const ms = HORSE_SLOT[v][1]; loft(m, [rg(0.0, 0.05, 0.05, ms, 100), rg(-0.3, 0.075, 0.07, ms, 100), rg(-0.65, 0.06, 0.05, ms, 96), rg(-0.95, 0.02, 0.02, ms, 90)], { seg: 6, rz: 0.25 }); };
+PDEF.hleg_u = (m, [v]) => { const bs = HORSE_SLOT[v][0]; loft(m, [rg(0.14, 0.14, 0.125, bs, 100), rg(-0.15, 0.115, 0.1, bs, 100), rg(-0.5, 0.068, 0.062, bs, 92)], { seg: 7 }); };
+PDEF.hleg_l = (m, [v]) => { const bs = HORSE_SLOT[v][0], ms = HORSE_SLOT[v][1]; loft(m, [rg(0.0, 0.065, 0.062, bs, 96), rg(-0.34, 0.046, 0.05, bs, 90), rg(-0.42, 0.058, 0.06, bs, 94), rg(-0.46, 0.07, 0.072, ms, 90), rg(-0.5, 0.08, 0.082, ms, 80)], { seg: 7 }); };
+
+// ---- bone helpers ------------------------------------------------------------------------------
+function ik2(S, H, l1, l2, pole) {
+  const d = V3.sub(H, S), dist = V3.len(d), dn = dist > 1e-6 ? V3.mul(d, 1 / dist) : [1, 0, 0];
+  const dc = Math.min((l1 + l2) * 0.998, Math.max(Math.abs(l1 - l2) + 0.02, dist));
+  const a = (l1 * l1 - l2 * l2 + dc * dc) / (2 * dc), h = Math.sqrt(Math.max(0, l1 * l1 - a * a));
+  let p = V3.sub(pole, V3.mul(dn, V3.dot(pole, dn))); if (V3.len(p) < 1e-5) p = [0, 1, 0]; p = V3.nrm(p);
+  return { e: V3.add(V3.add(S, V3.mul(dn, a)), V3.mul(p, h)), h: V3.add(S, V3.mul(dn, dc)) };
+}
+function limbFrame(out, O, dir, hint) {       // local -y runs along dir, local +x leans toward hint
+  const Y = V3.mul(V3.nrm(dir), -1); let X = V3.sub(hint, V3.mul(Y, V3.dot(hint, Y))); if (V3.len(X) < 1e-4) X = V3.crs([0, 0, 1], Y); X = V3.nrm(X); const Z = V3.crs(X, Y);
+  out[0] = X[0]; out[1] = X[1]; out[2] = X[2]; out[3] = 0; out[4] = Y[0]; out[5] = Y[1]; out[6] = Y[2]; out[7] = 0; out[8] = Z[0]; out[9] = Z[1]; out[10] = Z[2]; out[11] = 0; out[12] = O[0]; out[13] = O[1]; out[14] = O[2]; out[15] = 1; return out;
+}
+function axisFrame(out, O, xdir, yhint) {      // local +x along xdir, local +y toward yhint
+  const X = V3.nrm(xdir); let Y = V3.sub(yhint, V3.mul(X, V3.dot(yhint, X))); if (V3.len(Y) < 1e-4) Y = V3.crs([0, 0, 1], X); Y = V3.nrm(Y); const Z = V3.crs(X, Y);
+  out[0] = X[0]; out[1] = X[1]; out[2] = X[2]; out[3] = 0; out[4] = Y[0]; out[5] = Y[1]; out[6] = Y[2]; out[7] = 0; out[8] = Z[0]; out[9] = Z[1]; out[10] = Z[2]; out[11] = 0; out[12] = O[0]; out[13] = O[1]; out[14] = O[2]; out[15] = 1; return out;
+}
+const FL = new Float32Array(16), FR = new Float32Array(16);
+
+// ================================================================ poses
+const TORSO_KIND = { torso: 'tunic', torso_mail: 'mail', torso_plate: 'plate', torso_robe: 'robe', torso_vill: 'vill', rider_torso: 'tunic', rider_torso_mail: 'mail' };
+const SLV = { tunic: 10, vill: 16, mail: 14, plate: 14, robe: 10 };
+const swingW = p => p < 0.12 ? 1 - ease(p / 0.12) : p < 0.5 ? 0 : ease((p - 0.5) / 0.5);   // 1 = weapon fully wound up, 0 = strike landed
+function armPose(L, C) {
+  const w = L.w, { moving, sn, cs, S, atk, T, sp } = C, o = { tw: 0, ln: 0, hx: 0, R: null, Lh: null, shield: null, bow: null, arrow: null, two: null, hideW: false, feet: null, cast: false, sack: false };
+  const amp = 0.3 * S / 0.35 * (moving ? 1 : 0), bob = moving ? 0.03 * cs : 0;
+  const hangL = { h: [-amp * sn, -0.04, -0.4], pole: [-0.3, -0.3, -0.9] }, hangR = { h: [amp * sn, -0.04, 0.4], pole: [-0.3, -0.3, 0.9] };
+  o.Lh = hangL; o.R = { ...hangR, dir: [0.6, -1, 0.1], hint: [0, 0, 1] };
+  const guard = (wu) => ({ h: [0.3 + 0.06 * (1 - wu), 0.46, -0.34], pole: [-0.2, -0.5, -0.8] });
+  const shieldKind = L.sh === 'armL_round' ? 'round' : L.sh ? 'heater' : null;
+  if (L.cls === 'vill') {
+    if (C.carry) { o.sack = true; o.R = { h: [0.38, 0.32, 0.2], dir: [1, 0, 0], hint: [0, 1, 0], pole: [-0.3, -0.4, 0.9] }; o.Lh = { h: [0.38, 0.32, -0.2], pole: [-0.3, -0.4, -0.9] }; o.hideW = true; o.ln = 0.08; return o; }
+    if (C.work) { const p = (T * 1.5 + C.id * 0.37) % 1, wu = swingW(p); o.R = { h: V3.lerp([0.6, 0.2, 0.22], [-0.05, 1.1, 0.3], wu), dir: V3.nrm(V3.lerp([1, -0.7, 0], [-0.3, 1, 0], wu)), hint: [0, 0, 1], pole: [-0.4, -0.2, 0.9] }; o.Lh = { h: V3.lerp([0.5, 0.35, -0.2], [0.1, 0.95, -0.25], wu), pole: [-0.3, -0.4, -0.9] }; o.tw = mix(0.3, -0.3, wu); o.ln = mix(0.3, 0.0, wu); o.hx = mix(0.1, -0.02, wu); o.two = 0.4; return o; }
+    o.R = { h: [0.22, 0.28 + bob, 0.38], dir: [0.7, 0.4, 0.1], hint: [0, 0, 1], pole: [-0.3, -0.4, 0.9] }; return o;
+  }
+  if (L.cls === 'priest') {
+    if (C.casting) { o.Lh = { h: [0.55, 1.15, -0.3], pole: [-0.2, 0.4, -0.9] }; o.R = { h: [0.3, 0.9, 0.34], dir: [0.1, 1, 0], hint: [0, 0, 1], pole: [-0.3, -0.2, 0.9] }; o.ln = -0.08; return o; }
+    o.R = { h: [0.18, 0.5 + bob, 0.38], dir: [0.04, 1, 0.02], hint: [0, 0, 1], pole: [-0.3, -0.3, 0.9] }; return o;
+  }
+  if (w === 'sword' || w === 'axe' || w === 'club') {
+    const big = w !== 'sword';
+    o.R = { h: [0.28, 0.36 + bob, 0.38], dir: [0.7, 0.62, -0.12], hint: [0, 0, 1], pole: [-0.3, -0.4, 0.9] };
+    if (shieldKind) { o.Lh = guard(0); o.shield = shieldKind; }
+    if (atk != null) {
+      const wu = swingW(atk), ar = Math.sin(Math.PI * wu);
+      const rs = big ? { h: [-0.12, 1.2, 0.28], dir: [-0.55, 1, 0.05] } : { h: [-0.02, 1.12, 0.3], dir: [-0.3, 1, 0.1] }, en = big ? { h: [0.62, 0.12, 0.2], dir: [1, -0.6, 0.05] } : { h: [0.64, 0.3, 0.2], dir: [1, -0.3, 0.1] };
+      const h = V3.lerp(en.h, rs.h, wu); h[0] += 0.2 * ar; h[1] += 0.1 * ar;
+      o.R = { h, dir: V3.nrm(V3.lerp(en.dir, rs.dir, wu)), hint: [0, 0, 1], pole: [-0.3, -0.5, 0.9] };
+      o.tw = mix(0.38, -0.34, wu); o.ln = mix(big ? 0.26 : 0.2, -0.05, wu); o.hx = mix(0.14, -0.04, wu); o.feet = 'fight';
+      o.Lh = shieldKind ? guard(wu) : { h: [0.25 + 0.2 * (1 - wu), 0.5 + 0.15 * wu, -0.38], pole: [-0.3, -0.3, -0.9] };
+    }
+    return o;
+  }
+  if (w === 'spear' || w === 'pike') {
+    o.R = { h: [0.2, 0.58 + bob, 0.36], dir: [0.5, 1, 0], hint: [0, 0, 1], pole: [-0.3, -0.4, 0.9] };
+    if (!moving && atk == null) o.R.dir = [0.07, 1, 0.04];
+    if (shieldKind) { o.Lh = guard(0); o.shield = shieldKind; }
+    if (atk != null) {
+      const wu = swingW(atk); o.R = { h: V3.lerp([0.46, 0.55, 0.26], [-0.14, 0.62, 0.3], wu), dir: V3.nrm([1, 0.08 + 0.1 * wu, -0.1]), hint: [0, 0, 1], pole: [-0.3, -0.4, 0.9] };
+      o.two = 0.8; o.tw = mix(0.3, -0.2, wu); o.ln = mix(0.2, 0.02, wu); o.hx = mix(0.16, -0.05, wu); o.feet = 'fight'; o.shield = null;
+    }
+    return o;
+  }
+  if (w === 'jav' || w === 'bomb') {
+    o.R = { h: [0.2, 0.5 + bob, 0.36], dir: [0.45, 1, 0], hint: [0, 0, 1], pole: [-0.3, -0.4, 0.9] };
+    if (atk != null) {
+      const wu = swingW(atk); o.R = { h: V3.lerp([0.55, 0.85, 0.22], [-0.1, 0.98, 0.3], wu), dir: V3.nrm(V3.lerp([1, 0.12, 0], [1, 0.5, 0], wu)), hint: [0, 0, 1], pole: [-0.3, -0.2, 0.9] };
+      o.Lh = { h: V3.lerp([0.5, 0.7, -0.3], [0.55, 0.8, -0.28], wu), pole: [-0.3, -0.2, -0.9] }; o.tw = mix(0.35, -0.4, wu); o.ln = mix(0.16, -0.08, wu); o.hx = mix(0.12, -0.05, wu); o.feet = 'fight'; o.hideW = atk > 0.1 && atk < 0.5;
+    }
+    return o;
+  }
+  if (w === 'bow') {
+    o.Lh = { h: [0.3, 0.32, -0.34], pole: [-0.2, -0.5, -0.9] }; o.bow = { h: null, dir: [0.35, 1, 0], hint: [-1, 0.3, 0] };
+    o.R = { h: [amp * sn, -0.04, 0.4], dir: [0.6, -1, 0.1], hint: [0, 0, 1], pole: [-0.3, -0.3, 0.9] };
+    if (atk != null) {
+      const d = atk < 0.05 ? 1 - ease(atk / 0.05) : atk < 0.3 ? 0 : ease((atk - 0.3) / 0.7), bowH = [0.74, 0.84, -0.12];
+      o.Lh = { h: bowH, pole: [0, -0.4, -1] }; o.bow = { h: bowH, dir: [0.02, 1, 0.04], hint: [-1, 0, 0.05], drawn: d };
+      const sP = [bowH[0] - 0.17 - 0.58 * d, bowH[1] + 0.0, bowH[2] + 0.04 * d];
+      const nockT = seg01(atk, 0.08, 0.3);
+      const hand = atk < 0.3 && atk >= 0.05 ? V3.lerp([-0.18, 0.72, 0.3], sP, ease(nockT)) : sP;
+      o.R = { h: hand, dir: [1, 0, 0], hint: [0, 1, 0], pole: [-1, 0.25, 0.25 + 0.4 * (1 - d)] }; o.arrow = atk > 0.2 || atk < 0.04 ? { p: sP, d } : null; if (atk < 0.05) o.arrow = null;
+      o.tw = -0.5; o.ln = 0.04; o.feet = 'archer'; o.hideR = true;
+    }
+    return o;
+  }
+  if (w === 'xbow' || w === 'gun') {
+    o.R = { h: [0.22, 0.46 + bob, 0.18], dir: [0.8, 0.5, 0], hint: [0, 1, 0], pole: [-0.3, -0.4, 0.9] }; o.two = 0.45;
+    if (atk != null) {
+      const kick = atk < 0.08 ? Math.sin(Math.PI * atk / 0.08) : 0, low = seg01(atk, 0.12, 0.3) * (1 - seg01(atk, 0.62, 0.82));
+      const aim = { h: [0.3 - 0.05 * kick, 0.76, 0.2], dir: V3.nrm([1, 0.02 + 0.2 * kick, -0.05]) }, ld = { h: [0.24, 0.5, 0.2], dir: V3.nrm([1, -0.7, 0.0]) };
+      o.R = { h: V3.lerp(aim.h, ld.h, low), dir: V3.nrm(V3.lerp(aim.dir, ld.dir, low)), hint: [0, 1, 0], pole: [-0.3, -0.4, 0.9] }; o.two = 0.5;
+      o.tw = -0.3; o.ln = 0.05 - 0.06 * kick; o.feet = 'archer';
+    }
+    return o;
+  }
+  return o;
+}
+function mixPose(a, b, t) {
+  const m = (x, y) => x && y ? V3.lerp(x, y, t) : y;
+  const r = { ...b }; r.tw = mix(a.tw, b.tw, t); r.ln = mix(a.ln, b.ln, t); r.hx = mix(a.hx, b.hx, t);
+  if (a.R && b.R) r.R = { ...b.R, h: m(a.R.h, b.R.h), dir: V3.nrm(V3.lerp(a.R.dir, b.R.dir, t)) };
+  if (a.Lh && b.Lh) r.Lh = { ...b.Lh, h: m(a.Lh.h, b.Lh.h) };
+  return r;
+}
+const HEADV = { bare: 1, cap: 1, helm: 1, kettle: 1, great: 1, turban: 1, hood: 1, straw: 1, feather: 1, crown: 1, coif: 1 };
+const rotY = (v, a) => { const c = Math.cos(a), s = Math.sin(a); return [v[0] * c + v[2] * s, v[1], -v[0] * s + v[2] * c]; };
+
+// ================================================================ human drawing
+function drawHuman(owner, L, base, P, sit) {
+  const st = teamRGB(owner), id = P.id | 0, hair = HAIR[Math.floor(hash2(id, 21) * 3) % 3], skin = Math.floor(hash2(id, 22) * 2) % 2;
+  const kind = TORSO_KIND[L.torso] || 'tunic', hk = ((L.head || 'head_helm').replace('head_', '')), HK = HEADV[hk] ? hk : 'helm', slv = SLV[kind] || 10;
+  const sp = P.sp || 0, ph = P.ph || 0, moving = !sit && sp > 0.12, S = P.S || 0.34, sn = Math.sin(ph), cs = Math.cos(ph), T = P.T || 0, dead = P.dead || 0;
+  const atk = P.A && P.A.on && !moving ? cl01(P.A.p) : null;
+  const gait = sit ? { sn: 0, cs: 1 } : { sn, cs };
+  let pose = armPose(L, { moving: moving, sn: gait.sn, cs: gait.cs, S, atk, T, sp, id, carry: P.carry, work: P.work, casting: P.cast });
+  // blend between poses when the mode changes (idle/march/swing) so nothing pops
+  const mode = (atk != null ? 'a' : moving ? 'm' : 'i') + (P.work ? 'w' : '') + (P.carry ? 'c' : ''), tr = P.t;
+  if (tr) { if (tr.mode !== mode) { tr.mode = mode; tr.bt = 0; tr.from = tr.last; } tr.bt = (tr.bt == null ? 1 : tr.bt) + (P.dt || 0.016); if (tr.from && tr.bt < 0.22 && pose.R) { pose = mixPose(tr.from, pose, ease(tr.bt / 0.22)); } tr.last = pose; }
+  if (dead) { pose = { ...pose, bow: pose.bow ? { h: null, dir: [0.3, 1, 0.2], hint: [-1, 0.3, 0] } : undefined, arrow: null, R: { h: [-0.1, 0.62 - 0.2 * dead, 0.75], dir: [0.2, -1, 0.3], hint: [0, 0, 1], pole: [0, -0.3, 1] }, Lh: { h: [0.0, 0.62 - 0.2 * dead, -0.75], pole: [0, -0.3, -1] }, two: null, shield: pose.shield, tw: 0, ln: 0, hx: 0, hideR: false }; }
+  // ---- body frame
+  let hipY = sit ? 0.95 : 0.93;
+  if (moving) { const need = 0.07 + Math.min(0.86, 0.99 * Math.sqrt(Math.max(0.1, 0.81 - (S * sn) * (S * sn)))); hipY = mix(0.93, need, Math.min(1, sp * 1.2)); }
+  else if (!sit && pose.feet === 'fight') hipY = 0.9; else if (!sit && pose.feet === 'archer') hipY = 0.91;
+  else if (!sit) hipY += Math.sin(T * 1.6 + id) * 0.006;
+  let tw = pose.tw, ln = pose.ln, hx = pose.hx;
+  if (moving) { tw += 0.11 * sn * Math.min(1, sp * 1.5); ln += 0.05 + 0.2 * (S - 0.24) / 0.3; }
+  if (sit) { ln += 0.04; hipY += 0; }
+  if (!moving && atk == null) { tw += Math.sin(T * 0.9 + id) * 0.04; }
+  const ca = Math.cos(-ln), sa = Math.sin(-ln), ct = Math.cos(tw), stw = Math.sin(tw);
+  const rz = v => [v[0] * ca - v[1] * sa, v[0] * sa + v[1] * ca, v[2]];
+  const XT = rz([ct, 0, -stw]), YT = rz([0, 1, 0]), ZT = rz([stw, 0, ct]), OT = [hx, hipY, 0];
+  const tp = p => [OT[0] + XT[0] * p[0] + YT[0] * p[1] + ZT[0] * p[2], OT[1] + XT[1] * p[0] + YT[1] * p[1] + ZT[1] * p[2], OT[2] + XT[2] * p[0] + YT[2] * p[1] + ZT[2] * p[2]];
+  const td = d => [XT[0] * d[0] + YT[0] * d[1] + ZT[0] * d[2], XT[1] * d[0] + YT[1] * d[1] + ZT[1] * d[2], XT[2] * d[0] + YT[2] * d[1] + ZT[2] * d[2]];
+  const shC = tp([0, 0.66, 0]), follow = V3.sub(shC, [OT[0], OT[1] + 0.66, 0]);
+  const bp = (p, k) => [OT[0] + p[0] + follow[0] * (k == null ? 0.6 : k), OT[1] + p[1] - 0.0 + follow[1] * (k == null ? 0.6 : k) - (hipY - 0.93) * 0 , p[2] + follow[2] * (k == null ? 0.6 : k)];
+  const em = (key, Mx) => { const g = gpart(key); if (!g) return; M4.mul(base, Mx, tmpR); addInst(g, tmpR, 0, st[0], st[1], st[2]); };
+  const fm = (key, O, xd, yh) => { axisFrame(FL, O, xd, yh); em(key, FL); };
+  // torso + head (+ quiver)
+  const TMx = FR; TMx.set([XT[0], XT[1], XT[2], 0, YT[0], YT[1], YT[2], 0, ZT[0], ZT[1], ZT[2], 0, OT[0], OT[1], OT[2], 1]); em('torso:' + kind, TMx);
+  const hyaw = moving ? 0 : Math.sin(T * 0.55 + id * 1.7) * 0.35 * (atk != null ? 0.2 : 1) + (pose.bow && pose.bow.drawn != null ? 0.5 : 0);
+  const hb = tp([0, 0.8, 0]), hX = rotY(XT, hyaw), hZ = rotY(ZT, hyaw);
+  FL.set([hX[0], hX[1], hX[2], 0, YT[0], YT[1], YT[2], 0, hZ[0], hZ[1], hZ[2], 0, hb[0], hb[1], hb[2], 1]); em('head:' + HK + ':' + hair + ':' + skin, FL);
+  if (pose.bow || L.w === 'bow') { const q = tp([-0.2, 0.42, 0.14]); axisFrame(FL, q, td([1, 0, 0]), td([-0.3, 1, 0.2])); em('quiver', FL); }
+  // ---- legs
+  const legSlot = L.leg === 'leg_mail' ? 14 : 13, boot = 21;
+  for (const side of [-1, 1]) {
+    const hip = [0, hipY, side * 0.13]; let ft;
+    if (sit) ft = [0.1, 0.16, side * 0.42];
+    else if (dead) ft = [0.25 * side + 0.1, 0.07 + 0.25 * dead, side * (0.15 + 0.2 * dead)];
+    else if (moving) { const phi = ph + (side > 0 ? Math.PI : 0); ft = [S * Math.sin(phi), 0.07 + (0.06 + 0.2 * sp) * Math.max(0, Math.cos(phi)), side * 0.14]; }
+    else if (pose.feet === 'fight') ft = [side < 0 ? 0.24 : -0.16, 0.07, side * 0.17];
+    else if (pose.feet === 'archer') ft = [side < 0 ? 0.05 : -0.05, 0.07, side * 0.22];
+    else ft = [0.02 + (side < 0 ? 0.05 : -0.04), 0.07, side * 0.15];
+    if (pose.feet === 'fight' && pose.hx) ft[0] += pose.hx * 0.3 * (side < 0 ? 1 : 0.3);
+    const ik = ik2(hip, ft, 0.45, 0.43, [1, 0.05, side * 0.15]);
+    limbFrame(FL, hip, V3.sub(ik.e, hip), [1, 0, 0]); em('thigh:' + legSlot, FL);
+    limbFrame(FL, ik.e, V3.sub(ik.h, ik.e), [1, 0, 0]); em('shin:' + legSlot + ':' + boot, FL);
+  }
+  // ---- arms
+  const sR = tp([0, 0.66, 0.31]), sL = tp([0, 0.66, -0.31]);
+  let RH = pose.R ? bp(pose.R.h) : null, LHt = pose.Lh ? bp(pose.Lh.h) : null;
+  const rDir = pose.R && pose.R.dir ? td(pose.R.dir) : [1, 0, 0], rHint = pose.R && pose.R.hint ? td(pose.R.hint) : [0, 0, 1];
+  if (pose.two != null && RH) LHt = V3.add(RH, V3.add(V3.mul(V3.nrm(rDir), pose.two), [0, -0.03, -0.04]));
+  const handSlot = kind === 'plate' ? 14 : 12, wKey = L.w === 'bow' ? 'w_bow' : L.w === 'bomb' ? 'w_bomb' : 'w_' + L.w;
+  const armKey = (s, S2) => { const hint = [1, 0, 0]; return [s, S2, hint]; };
+  const doArm = (S0, Ht, pole, isR) => {
+    const ik = ik2(S0, Ht, 0.34, 0.355, pole);
+    limbFrame(FL, S0, V3.sub(ik.e, S0), [1, 0, 0]); em('uarm:' + slv, FL);
+    limbFrame(FL, ik.e, V3.sub(ik.h, ik.e), [1, 0, 0]); em('farm:' + slv + ':' + handSlot, FL); return ik.h;
+  };
+  const dRpole = pose.R && pose.R.pole ? td(pose.R.pole) : [-0.3, -0.3, 0.9], dLpole = pose.Lh && pose.Lh.pole ? td(pose.Lh.pole) : [-0.3, -0.3, -0.9];
+  let rHand = null, lHand = null;
+  if (L.w === 'bow' && pose.bow && pose.bow.drawn != null) {         // archer: bow in the left hand, string hand at the cheek
+    const bh = bp(pose.bow.h, 0.5); lHand = doArm(sL, bh, dLpole, false); rHand = doArm(sR, RH, dRpole, true);
+    const bdir = V3.nrm(td(pose.bow.dir)), bhint = td(pose.bow.hint);
+    axisFrame(FL, lHand, bdir, bhint); em('w_bow', FL);
+    const d = pose.bow.drawn, tipU = V3.add(lHand, V3.mul(bdir, 0.62)), tipD = V3.sub(lHand, V3.mul(bdir, 0.62)), off = V3.mul(V3.nrm(bhint), 0.17 + 0.0);
+    const sU = V3.add(tipU, V3.mul(V3.nrm(bhint), 0.17)), sD = V3.add(tipD, V3.mul(V3.nrm(bhint), 0.17)), nock = rHand;
+    const rod = (A, B, th, key) => { const dv = V3.sub(B, A), ln2 = V3.len(dv) || 1e-3, X = V3.mul(dv, 1), Y = V3.mul(V3.nrm(V3.crs(dv, [0, 1, 0.01])), th), Z = V3.mul(V3.nrm(V3.crs(dv, Y)), th); FL.set([X[0], X[1], X[2], 0, Y[0], Y[1], Y[2], 0, Z[0], Z[1], Z[2], 0, A[0], A[1], A[2], 1]); em(key, FL); };
+    rod(sU, d > 0.02 ? nock : sD, 0.012, 'rod:19'); if (d > 0.02) rod(nock, sD, 0.012, 'rod:19');
+    if (pose.arrow) { const ad = V3.nrm(V3.sub(V3.add(lHand, V3.mul(td([1, 0, 0]), 0.15)), nock)); axisFrame(FL, V3.add(nock, V3.mul(ad, 0.42)), ad, [0, 1, 0]); em('arrow2', FL); }
+  } else if (L.w === 'bow') {
+    lHand = doArm(sL, LHt, dLpole, false); rHand = doArm(sR, RH, dRpole, true);
+    const bdir = V3.nrm(td(pose.bow.dir)), bhint = td(pose.bow.hint); axisFrame(FL, lHand, bdir, bhint); em('w_bow', FL);
+    const tipU = V3.add(lHand, V3.mul(bdir, 0.62)), tipD = V3.sub(lHand, V3.mul(bdir, 0.62)), hn = V3.nrm(bhint), sU = V3.add(tipU, V3.mul(hn, 0.17)), sD = V3.add(tipD, V3.mul(hn, 0.17));
+    const dv = V3.sub(sD, sU), Y = V3.mul(V3.nrm(V3.crs(dv, [0, 0, 1])), 0.012), Z = V3.mul(V3.nrm(V3.crs(dv, Y)), 0.012); FL.set([dv[0], dv[1], dv[2], 0, Y[0], Y[1], Y[2], 0, Z[0], Z[1], Z[2], 0, sU[0], sU[1], sU[2], 1]); em('rod:19', FL);
+  } else {
+    const rp = RH ? doArm(sR, RH, dRpole, true) : null; lHand = LHt ? doArm(sL, LHt, dLpole, false) : null; rHand = rp;
+    if (rp && !pose.hideW && !pose.hideR && (L.w === 'sword' || L.w === 'axe' || L.w === 'club' || L.w === 'spear' || L.w === 'pike' || L.w === 'jav' || L.w === 'staff' || L.w === 'tool' || L.w === 'xbow' || L.w === 'gun' || L.w === 'bomb')) {
+      axisFrame(FL, rp, rDir, rHint); em(L.cls === 'vill' ? 'w_tool' : L.cls === 'priest' ? 'w_staff' : wKey, FL);
+    }
+    if (pose.sack && rp) { fm('sack', V3.add(rp, [0.05 * XT[0], 0.1, 0]), [1, 0, 0], [0, 1, 0]); }
+  }
+  if (pose.shield && lHand) { const up = V3.nrm(td([0.05, 1, 0])), fw = td([1, 0, -0.15]); axisFrame(FL, V3.add(lHand, V3.add(V3.mul(V3.nrm(fw), 0.13), [0, pose.shield === 'heater' ? 0.1 : 0.04, 0])), up, fw); em('shield:' + pose.shield, FL); }
+}
+
+// ================================================================ horse rig
+function drawHorse(base, P, st, owner) {
+  const id = P.id | 0, v = Math.floor(hash2(id, 31) * 4) % 4, sp = P.sp || 0, ph = P.ph || 0, Sh = P.Sh || 0.4, T = P.T || 0, moving = sp > 0.12;
+  const sn = Math.sin(ph), cs = Math.cos(ph);
+  const bb = moving ? 0.04 * Math.abs(Math.sin(ph * 1)) * sp : Math.sin(T * 1.4 + id) * 0.004, pitch = moving ? 0.03 * Math.sin(ph * 2) * sp : 0;
+  const em = (key, Mx) => { const g = gpart(key); if (!g) return; M4.mul(base, Mx, tmpR); addInst(g, tmpR, 0, st[0], st[1], st[2]); };
+  M4.pivz(FL, 0, bb, 0, 0, 1.2, pitch); em('hbody:' + v, FL);
+  const sw = Math.sin(T * 2.6 + id) * (0.12 + 0.35 * sp); M4.pivz(FL, -0.84, 1.26 + bb, 0, 0, 0, 0.1 + sw); em('htail:' + v, FL);
+  const legs = [[0.52, -1, 1, 0], [0.52, 1, 1, Math.PI], [-0.58, -1, 0, Math.PI], [-0.58, 1, 0, 0]];
+  for (const [x, side, front, off] of legs) {
+    const root = [x, 1.02 + bb, side * 0.21], phi = ph + off; let ft;
+    if (moving) ft = [x + Sh * Math.sin(phi), 0.04 + (0.08 + 0.26 * sp) * Math.max(0, Math.cos(phi)), side * 0.21]; else ft = [x + 0.02, 0.04, side * 0.21];
+    if (P.dead) ft = [x + 0.15, 0.04 + 0.5 * P.dead * (front ? 1 : 0.6), side * 0.3];
+    const ik = ik2(root, ft, 0.5, 0.5, [front ? 1 : -1, 0.1, 0]);
+    limbFrame(FL, root, V3.sub(ik.e, root), [1, 0, 0]); em('hleg_u:' + v, FL);
+    limbFrame(FL, ik.e, V3.sub(ik.h, ik.e), [1, 0, 0]); em('hleg_l:' + v, FL);
+  }
+  return bb;
+}
+
+// ================================================================ unit rig entry point (replaces the old drawRig for people and horses)
+function drawRig2(owner, L, base, P) {
+  const st = teamRGB(owner);
+  if (L.cls === 'cav' && L.mount === 'horse') {
+    const bb = drawHorse(base, P, st, owner), rs = 0.95;
+    M4.trs(riderB, 0.05, 1.58 - 0.95 * rs + bb, 0, 0, rs, rs, rs); M4.mul(base, riderB, riderM);
+    drawHuman(owner, L, new Float32Array(riderM), P, true); return true;
+  }
+  if (L.cls === 'cav' || L.cls === 'cart') return false;       // camels, elephants and carts keep the older rig
+  drawHuman(owner, L, base, P, false); return true;
+}
+
 function drawRig(owner, L, base, P) {
+  if (drawRig2(owner, L, base, P)) return;
   const st = teamRGB(owner), W = P.walk, ph = P.ph, A = P.A, sw = Math.sin(ph) * 0.75 * W, bob = Math.abs(Math.sin(ph)) * 0.07 * W;
   const put = (B, key, tx, ty, tz, px, py, ang) => { const g = PARTS[key]; if (!g) return; M4.pivz(tmpL, tx, ty, tz, px, py, ang); M4.mul(B, tmpL, tmpR); addInst(g, tmpR, 0, st[0], st[1], st[2]); };
   if (L.cls === 'cav' || L.cls === 'cart') {
@@ -500,9 +906,7 @@ function drawRig(owner, L, base, P) {
     if (L.cls === 'cart') { put(base, 'cart_body', -1.0, 0.3 + bb, 0, 0, 0, 0); for (const [x, z] of [[-1.45, 0.75], [-1.45, -0.75], [-0.45, 0.75], [-0.45, -0.75]]) { put(base, 'wheel', x, 0.5, z, 0, 0, ph * 0.9 * W); } return; }
     const ry = mount === 'ele' ? 2.95 : mount === 'camel' ? 1.8 : 1.58, rs = mount === 'ele' ? 0.85 : 0.95;
     M4.trs(riderB, 0.05, ry - 0.95 * rs + bb, 0, 0, rs, rs, rs); M4.mul(base, riderB, riderM);
-    put(riderM, L.torso, 0, 0, 0, 0, 0, 0); put(riderM, L.head || 'head_helm', 0, 0, 0, 0, 0, 0);
-    const bow = L.w === 'bow', aR = A.on ? (bow ? 1.3 : A.r) : (bow ? 1.35 : 0.5), aL = bow ? 1.4 : 0.2;
-    put(riderM, L.armL, 0, 0, 0, 0, 1.62, aL); put(riderM, L.armR, A.on && !bow ? A.tx : 0, 0, 0, 0, 1.62, aR);
+    drawHuman(owner, L, new Float32Array(riderM), P, true);
     return;
   }
   if (L.cls === 'priest') {
@@ -534,25 +938,28 @@ function gatherUnits() {
     let t = trk.get(u.id); if (!t) { t = { x: u.x, y: u.y, ph: hash2(u.id | 0, 5) * 6, yaw: -(u.facing || 0), atkT: 0, lastCd: 0 }; trk.set(u.id, t); }
     const dx = u.x - t.x, dy = u.y - t.y, mv = Math.hypot(dx, dy); t.x = u.x; t.y = u.y; t.seen = frameN;
     t.spd = (t.spd || 0) * 0.82 + Math.min(1, mv / Math.max(0.01, dtF) / Math.max(30, u.speed || 80)) * 0.18; if (mv > 0.3) t.spd = Math.max(t.spd, 0.35);
-    const moving = t.spd > 0.12; const stride = L.cls === 'cav' ? 0.075 : L.cls === 'vill' ? 0.16 : 0.15;
-    if (moving) t.ph += mv * stride;
+    const F = E3.force && E3.force[u.id]; if (F) { t.spd = F.sp || 0; t.v = F.v || 0; if (F.ph != null) t.ph = F.ph; }
+    const sizeK = ((u.radius || 12) / 12) * (L.big || 1); const sc = UNIT_K * (L.cls === 'cav' ? 1.0 * (L.big || 1) : L.cls === 'vill' ? 0.96 : sizeK > 1.35 ? 1.35 : Math.max(0.9, Math.min(1.25, sizeK)));
+    t.v = (t.v || 0) * 0.85 + (mv / Math.max(0.004, dtF)) * 0.15;
+    const moving = t.spd > 0.12; const Sg = Math.max(0.24, Math.min(0.55, 0.2 + 0.0025 * t.v)), Sh = Math.max(0.35, Math.min(0.7, 0.3 + 0.003 * t.v)); const strideK = L.cls === 'cav' ? Math.PI / (20 * Sh * sc) : Math.PI / (20 * Sg * sc);
+    if (moving) t.ph += mv * strideK;
     let want = -(u.facing || 0); if (mv > 0.8 && u.state !== 'attacking') want = -Math.atan2(dy, dx);
     let df = want - t.yaw; df = Math.atan2(Math.sin(df), Math.cos(df)); t.yaw += df * Math.min(1, dtF * 10);
     const gx = u.x * SC, gz = u.y * SC, gy = gY(u.x, u.y);
-    t.lastPose = { x: u.x, y: u.y, yaw: t.yaw, type: u.type, owner: u.owner, ph: t.ph, hp: u.hp, maxHp: u.maxHp };
+    t.lastPose = { x: u.x, y: u.y, yaw: t.yaw, type: u.type, owner: u.owner, ph: t.ph, hp: u.hp, maxHp: u.maxHp, id: u.id, sc: sc };
     if (!inView(gx, gy + 1.5, gz, 4)) continue;
     // attack animation from the game's own cooldown
     const attacking = u.state === 'attacking' && u.attackCooldown !== undefined;
-    const per = Math.max(0.6, (u.rof ? 1 / u.rof : 1.3)); let k = 0, on = false, r = 0.2;
-    if (attacking) { const cd = Math.max(0, u.attackCooldown || 0); const ph0 = 1 - Math.min(1, cd / per); if (cd !== t.lastCd && cd > t.lastCd) t.atkT = 0; t.lastCd = cd; t.atkT += dtF; on = true; k = Math.min(1, ph0 / 0.55); r = k < 0.35 ? 0.4 + (2.7 - 0.4) * (k / 0.35) : 2.7 - (2.7 - 0.45) * ((k - 0.35) / 0.65); if (L.w === 'bow' || L.w === 'xbow' || L.w === 'gun') { r = 1.2; } }
+    const per = Math.max(0.6, (u.rof ? 1 / u.rof : 1.3)); let k = 0, on = false, r = 0.2, pp = 0;
+    if (attacking) { const cd = Math.max(0, u.attackCooldown || 0); if (cd > (t.lastCd || 0) + 0.01) t.cdMax = cd; const cm = Math.max(0.4, t.cdMax || cd || 1); pp = 1 - Math.min(1, cd / cm); const ph0 = 1 - Math.min(1, cd / per); if (cd !== t.lastCd && cd > t.lastCd) t.atkT = 0; t.lastCd = cd; t.atkT += dtF; on = true; k = Math.min(1, ph0 / 0.55); r = k < 0.35 ? 0.4 + (2.7 - 0.4) * (k / 0.35) : 2.7 - (2.7 - 0.45) * ((k - 0.35) / 0.65); if (L.w === 'bow' || L.w === 'xbow' || L.w === 'gun') { r = 1.2; } }
     else t.lastCd = u.attackCooldown || 0;
-    const sizeK = ((u.radius || 12) / 12) * (L.big || 1); const sc = UNIT_K * (L.cls === 'cav' ? 1.0 * (L.big || 1) : L.cls === 'vill' ? 0.96 : sizeK > 1.35 ? 1.35 : Math.max(0.9, Math.min(1.25, sizeK)));
+    if (F) { on = F.atk != null; pp = F.atk || 0; k = Math.min(1, pp / 0.55); }
     if (L.cls === 'ship' || L.cls === 'siege') { gatherVehicle(u, t, L, gx, gy, gz, on, k); continue; }
     M4.trs(tmpM, gx, gy, gz, t.yaw, sc, sc, sc);
     const base = new Float32Array(tmpM);
     const work = u.state === 'gathering' || u.state === 'building' || u.state === 'hunting' || u.state === 'fishing24';
     const wk = work ? 1.3 + Math.sin(T * 6 + (u.id | 0)) * 0.9 : 0.3;
-    drawRig(u.owner, L, base, { walk: moving ? 1 : 0, ph: t.ph, A: { on, k, r, tx: 0 }, work, wk, carry: (u.carryAmount > 0 && u.state !== 'gathering' && !!u.carryType), cast: u.state === 'converting' });
+    drawRig(u.owner, L, base, { walk: moving ? 1 : 0, ph: t.ph, sp: t.spd, S: Sg, Sh, T, id: u.id, dt: dtF, t, A: { on, k, r, tx: 0, p: pp }, work, wk, carry: (u.carryAmount > 0 && u.state !== 'gathering' && !!u.carryType), cast: u.state === 'converting' });
     if (u.hp < u.maxHp * 0.99 && u.hp > 0) hpBars.push([gx, gy + (L.cls === 'cav' ? 3.6 : 2.5) * sc, gz, u.hp / u.maxHp, friendly ? '#4ade80' : '#f87171']);
   }
   // deaths: anything we were tracking that vanished from the game's list falls over and fades
@@ -563,9 +970,9 @@ function gatherUnits() {
     const p = c.p, L = look(p.type); if (L.cls === 'ship' || L.cls === 'siege') { if (c.t > 3) { corpses.splice(i, 1); } continue; }
     const fall = Math.min(1, c.t / 0.55), ease = fall * fall * (3 - 2 * fall), sink = c.t > 9 ? (c.t - 9) * 0.35 : 0;
     const gx = p.x * SC, gz = p.y * SC, gy = gY(p.x, p.y) - sink; if (!inView(gx, gy + 1, gz, 4)) continue;
-    const base = new Float32Array(16); M4.trs(tmpM, gx, gy + 0.1 * ease, gz, p.yaw, 1, 1, 1);
+    const base = new Float32Array(16); const psc = p.sc || 1.3; M4.trs(tmpM, gx, gy + 0.1 * ease, gz, p.yaw, psc, psc, psc);
     const c1 = Math.cos(-1.45 * ease), s1 = Math.sin(-1.45 * ease); const rot = new Float32Array(16); rot[0] = c1; rot[1] = s1; rot[4] = -s1; rot[5] = c1; rot[10] = 1; rot[15] = 1; M4.mul(tmpM, rot, base);
-    drawRig(p.owner, L, base, { walk: 0, ph: 0, A: { on: false, k: 0, r: 0, tx: 0 }, work: false, wk: 0, carry: false, cast: false });
+    drawRig(p.owner, L, base, { walk: 0, ph: p.ph || 0, sp: 0, S: 0.3, Sh: 0.4, T, id: p.id, dt: dtF, t: null, dead: ease, A: { on: false, k: 0, r: 0, tx: 0, p: 0 }, work: false, wk: 0, carry: false, cast: false });
   }
 }
 function gatherVehicle(u, t, L, gx, gy, gz, on, k) {
@@ -618,7 +1025,7 @@ function render3D(tms) {
   const B = LOOK.B || BIOMES.normal, W = cv.width, H = cv.height;
   // camera
   const ex = cam.tx + cam.D * Math.sin(cam.pol) * Math.sin(cam.az), ey = gY(cam.tx / SC, cam.tz / SC) + cam.D * Math.cos(cam.pol), ez = cam.tz + cam.D * Math.sin(cam.pol) * Math.cos(cam.az);
-  const ty0 = gY(cam.tx / SC, cam.tz / SC); camPos = [ex, ey, ez];
+  const ty0 = gY(cam.tx / SC, cam.tz / SC) + (cam.dy || 0); camPos = [ex, ey + (cam.dy || 0), ez];
   const proj = M4.persp(cam.fov, W / H, Math.max(1, cam.D * 0.04), 900), view = M4.look(camPos, [cam.tx, ty0, cam.tz], [0, 1, 0]); vpM = M4.mul(proj, view);
   // sun / shadow matrix
   const sd = [-0.45, 0.78, 0.42], sl = Math.hypot(...sd), SD = sd.map(v => v / sl);
@@ -806,13 +1213,25 @@ function spawnArmies() {
   };
   const L = U(ARMY_A); mk(L, A, -1); mk(L.map(t => t === 'militia' ? 'axeman' : t === 'axeman' ? 'militia' : t === 'skirmisher' ? 'archer' : t), B, 1);
 }
+// every unit goes for its nearest enemy and picks a new one when its target dies (units never walk through the enemy line)
+function battleOrders(first) {
+  if (!window.__battle3d) return;
+  for (const u of units) {
+    if (u.hp <= 0) continue; const cur = u.targetEntityId != null ? units.find(o => o.id === u.targetEntityId) : null;
+    if (u.state === 'attacking' && cur && cur.hp > 0) continue;
+    if (!first && u.state === 'moving' && cur && cur.hp > 0) continue;
+    const e = findNearestEnemy(u.x, u.y, u.owner, 1e9); if (e) { u.state = 'attacking'; u.targetEntityId = e.id; u.targetPos = null; }
+  }
+}
+setInterval(() => { try { if (on && window.__battle3d) battleOrders(false); } catch (e) { } }, 700);
 E3.battle = function () {
+  E3.battling = true; setTimeout(() => { E3.battling = false; }, 2500);
   const go = () => {
     try { document.getElementById('main-menu-overlay').style.display = 'none'; } catch (e) { }
     window.__battle3d = true; const w = window.updateEnemyAI; window.updateEnemyAI = function () { };
     spawnArmies(); fogGrid.forEach(r => r.fill(2)); reveal = true;
     // the armies start in the middle of the map and march at each other; the game's own combat logic does the rest
-    const [midX, midY] = E3.arena; units.forEach(u => { u.state = 'moving'; u.targetPos = { x: midX + (u.x < midX ? 40 : -40), y: u.y }; u.attackMove24 = true; });
+    const [midX, midY] = E3.arena; battleOrders(true);
     centerCameraOn(midX, midY); E3.lookSet = false; enter(); setTimeout(() => { setView('tilt'); cam.D = 44; }, 400);
   };
   if (typeof gameStarted !== 'undefined' && gameStarted) return go();
@@ -825,9 +1244,22 @@ function wrapRender() {
   const w = function () { if (on && ready) { try { render3D(performance.now()); } catch (e) { console.error(e); on = false; setMsg('3D view stopped: ' + e.message); leave(); canvas.style.visibility = 'visible'; return orig.apply(this, arguments); } return; } return orig.apply(this, arguments); };
   w.__e3 = 1; window.renderGame = w;
 }
-function boot() { mkUI(); menuButton(); wrapRender(); setTimeout(wrapRender, 1500); const mo = new MutationObserver(() => { menuButton(); if (!document.getElementById('btn-3d')) mkBtnOnly(); }); mo.observe(document.body, { childList: true, subtree: true }); }
+function menu29() {
+  const m = document.getElementById('m29'); if (!m || m.querySelector('[data-go="b3d"]')) return !!m; const sp = m.querySelector('[data-go="sp"]'); if (!sp) return false;
+  const b = document.createElement('div'); b.className = 'b'; b.setAttribute('data-go', 'b3d'); b.style.cssText = 'border-color:#e8b84a';
+  b.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg><span>Watch a 3D Battle<small>NEW: 30 v 30 in the new 3D view</small></span>';
+  b.addEventListener('click', e => { e.stopPropagation(); try { m.classList.remove('on'); } catch (x) { } const mm = document.getElementById('main-menu-overlay'); if (mm) { mm.classList.add('hidden'); mm.style.display = 'none'; } E3.battle(); });
+  sp.insertAdjacentElement('afterend', b); return true;
+}
+function autoStart() {
+  try {
+    const f = window.startSkirmishBattle; if (typeof f !== 'function' || f.__a3) return;
+    const g = function () { if (!E3.battling) window.__battle3d = false; const r = f.apply(this, arguments); const camp = !!window.__camp50; setTimeout(() => { if (!on && !E3.noAuto && !camp && !E3.battling) enter(); }, 600); return r; }; g.__a3 = 1; window.startSkirmishBattle = g;
+  } catch (e) { }
+}
+function boot() { mkUI(); menuButton(); menu29(); setTimeout(menu29, 800); setTimeout(menu29, 2500); setTimeout(autoStart, 3000); wrapRender(); setTimeout(wrapRender, 1500); const mo = new MutationObserver(() => { menuButton(); menu29(); if (!document.getElementById('btn-3d')) mkBtnOnly(); }); mo.observe(document.body, { childList: true, subtree: true }); }
 function mkBtnOnly() { const anchor = document.getElementById('btn-center-tc'); if (anchor && !document.getElementById('btn-3d')) { const b = document.createElement('button'); b.id = 'btn-3d'; b.className = anchor.className; b.textContent = '3D'; b.title = 'Open the 3D view (watch only for now)'; b.onclick = () => { on ? leave() : enter(); }; anchor.insertAdjacentElement('afterend', b); } }
 E3.enter = enter; E3.leave = leave; E3.cam = cam; E3.setView = setView; E3.setLook = n => { LOOK.name = n; E3.lookSet = true; applyBiome(); syncUI(); };
-E3.isOn = () => on; E3.reveal = v => { reveal = !!v; syncUI(); }; E3.look = look; E3.T3 = T3; E3.spawnArmies = spawnArmies;
+E3.clearCorpses = () => { corpses.length = 0; trk.clear(); }; E3.isOn = () => on; E3.reveal = v => { reveal = !!v; syncUI(); }; E3.look = look; E3.T3 = T3; E3.spawnArmies = spawnArmies;
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
