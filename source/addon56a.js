@@ -47,7 +47,7 @@
         sc.onload = () => {
             // 0.4.10: the building sprites (straight + diagonal views, newest art) come in their own file and are loaded after the units so they win
             // 0.5.0c: <civ>_c.js = newest overrides (unique Town Center, redrawn bow + halberd); loaded last so it wins
-            const doneC = () => { loaded[civ] = 1; };
+            const doneC = () => { if (window.G66 && G66.on && window.SPR56_VP && SPR56_VP[civ]) { const sv = document.createElement('script'); sv.async = true; sv.src = 'packs/' + civ + '_v.js?v=' + (window.SPR56_V || 1); sv.onload = sv.onerror = () => { loaded[civ] = 1; }; document.head.appendChild(sv); return; } loaded[civ] = 1; };
             const loadC = () => { if (!window.SPR56_CP || !window.SPR56_CP[civ]) return doneC(); const sk = document.createElement('script'); sk.async = true; sk.src = 'packs/' + civ + '_c.js?v=' + (window.SPR56_V || 1); sk.onload = sk.onerror = doneC; document.head.appendChild(sk); };
             if (window.SPR56_BP && window.SPR56_BP[civ]) { const sb = document.createElement('script'); sb.async = true; sb.src = 'packs/' + civ + '_b.js?v=' + (window.SPR56_V || 1); sb.onload = sb.onerror = loadC; document.head.appendChild(sb); }
             else loadC();
