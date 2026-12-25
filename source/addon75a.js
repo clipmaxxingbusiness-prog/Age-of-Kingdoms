@@ -535,7 +535,7 @@ function horseClips(){const F=[],C={},put=(nm,n,fn)=>{C[nm]={o:F.length,n};for(l
 
 /* ----- foot soldier ----- */
 /* bones 0 pelvis 1 chest 2 head 3 4 right arm 5 6 left arm 7 8 right leg 9 10 left leg 11 weapon 12 ramrod */
-const MN=13,MJ={pel:[0,.96,0],ch:[0,1.24,0],hd:[.02,1.625,0],sh:[[0,1.42,-.185],[0,1.42,.185]],el:[[-.02,1.14,-.25],[-.02,1.14,.25]],ha:[[.04,.90,-.26],[.04,.90,.26]],hip:[[0,.92,-.095],[0,.92,.095]],kn:[[.02,.50,-.105],[.02,.50,.105]],an:[[-.01,.095,-.11],[-.01,.095,.11]]};
+const MN=15,MJ={pel:[0,.96,0],ch:[0,1.24,0],hd:[.02,1.625,0],sh:[[0,1.42,-.185],[0,1.42,.185]],el:[[-.02,1.14,-.25],[-.02,1.14,.25]],ha:[[.04,.90,-.26],[.04,.90,.26]],hip:[[0,.92,-.095],[0,.92,.095]],kn:[[.02,.50,-.105],[.02,.50,.105]],an:[[-.01,.095,-.11],[-.01,.095,.11]]};
 const MK={pel:0,ch:1,hd:2,aR:3,aL:5,lg:[9,7],lg1:1};
 function manMesh(q,kind){const m=mesh(),cell=q>1?.019:q?.044:.088,P=figure(MJ,MK,{tails:kind!=='rifle',hem:1}),gun=kind==='gunner',off=kind==='officer',lt=kind==='light',rf=kind==='rifle';
  sculpt(m,P,cell,figCol(MJ,{hem:1,lapel:!rf&&!lt,leg:gun?[.13,.15,.22,0,.06]:lt||rf?[0,0,0,1,.06]:undefined}),{soft:.022});
@@ -558,7 +558,7 @@ const linstock=q=>{const m=mesh();tube(m,[[0,-1.0,0],[0,.55,0]],.015,q>1?7:4,[.4
 function manClips(){const F=[],C={},put=(nm,n,fn)=>{C[nm]={o:F.length,n};for(let i=0;i<n;i++)F.push(fn(i/n,i))},UA=len(sub(MJ.el[1],MJ.sh[1])),LA=len(sub(MJ.ha[1],MJ.el[1])),TH=len(sub(MJ.kn[0],MJ.hip[0])),SH=len(sub(MJ.an[0],MJ.kn[0])),ZR=[0,0,0,0,0,0,0,0,0,0,0,0];
  /* o: up lean yaw head feet[L,R] weapon{p,d} hands[L,R] in chest space */
  const pose=o=>{const out=[],pel=mm(tr(o.x||0,o.up||0,0),rY(o.py||0,[0,1,0]));out[0]=pel;const ch=mm(pel,mm(rZ(-(o.lean||0),[0,1.0,0]),rY(o.yaw||0,[0,1.2,0])));out[1]=ch;out[2]=mm(ch,mm(rY(-(o.yaw||0)*.9+(o.hy||0),MJ.hd),rZ((o.lean||0)*.7+(o.hp||0),add(MJ.hd,[-.02,-.11,0]))));
-  const wp=o.w;if(wp){const d=nrm(wp.d);out[11]=mm(ch,mm(tr(...wp.p),seg([0,0,0],[0,1,0],[0,0,0],d)))}else out[11]=ZR;out[12]=ZR;if(o.rod&&wp){const d=nrm(wp.d);out[12]=mm(ch,mm(tr(...add(wp.p,mul(d,o.rod))),seg([0,0,0],[0,1,0],[0,0,0],d)))}
+  const wp=o.w;if(wp){const d=nrm(wp.d);out[11]=mm(ch,mm(tr(...wp.p),seg([0,0,0],[0,1,0],[0,0,0],d)))}else out[11]=ZR;out[12]=ZR;if(o.rod&&wp){const d=nrm(wp.d);out[12]=mm(ch,mm(tr(...add(wp.p,mul(d,o.rod))),seg([0,0,0],[0,1,0],[0,0,0],d)))}out[13]=out[11];out[14]=ZR;if(o.pull!==undefined){out[13]=mm(out[11],tr(-o.pull,0,0));if(o.arrow)out[14]=out[13]}
   for(let s=0;s<2;s++){const b=s?3:5,g=s?1:-1,t=(o.h&&o.h[s])||[.04,.90,g*.26],[e,h]=ik(MJ.sh[s],t,UA,LA,(o.pole&&o.pole[s])||[-.7,-.6,g*.5]);out[b]=mm(ch,seg(MJ.sh[s],MJ.el[s],MJ.sh[s],e));out[b+1]=mm(ch,seg(MJ.el[s],MJ.ha[s],e,h))}
   for(let s=0;s<2;s++){const b=s?7:9,hp=mp(pel,MJ.hip[s]),f=(o.f&&o.f[s])||[MJ.an[s][0],MJ.an[s][1],MJ.an[s][2]],[k,a]=ik(hp,f,TH,SH,[1,.1,0]);out[b]=seg(MJ.hip[s],MJ.kn[s],hp,k);out[b+1]=seg(MJ.kn[s],MJ.an[s],k,a)}return out};
  const on=(w,t)=>add(w.p,mul(nrm(w.d),t)),SHO={p:[.08,.84,-.175],d:[-.045,1,-.02]},feet=(t,A,lift)=>[0,1].map(s=>{let u=t+(s?.5:0);u-=Math.floor(u);const st=.56,on=u<st,v=on?u/st:(u-st)/(1-st);return[on?A-(2*A*v):-A+2*A*(.5-.5*Math.cos(Math.PI*v)),.095+(on?.03*sst(.75,1,v):lift*Math.sin(Math.PI*v)),MJ.an[s][2]]});
@@ -579,7 +579,18 @@ function manClips(){const F=[],C={},put=(nm,n,fn)=>{C[nm]={o:F.length,n};for(let
  const PT0={p:[.44,1.42,.22],d:[1,.22,-.05]};put('point',8,()=>pose({up:-.02,lean:.08,f:[[.20,.095,-.12],[-.16,.095,.12]],w:PT0,h:[null,PT0.p]}));
  put('touch',8,(t,i)=>{const w={p:[.34,1.12,.26],d:[1,.10,-.2]};return pose({up:-.03,lean:.10,f:[[.18,.095,-.12],[-.18,.095,.13]],w,h:[null,w.p]})});
  put('load',12,t=>{const a=t*6.2832;return pose({up:-.03,lean:.18+.05*Math.sin(a),f:[[.14,.095,-.12],[-.14,.095,.12]],h:[[.34,1.12,-.08],[.34,1.12,.08]]})});
- put('dead',4,(t,i)=>{const s=i&1?1:-1,back=i>1,o=pose({f:[[.10,.10,-.18-.1*(i&1)],[-.08,.20,.16+.12*(i>>1)]],h:[[.12,1.60-.3*(i&1),-.42],[.1,1.25+.3*(i&1),.46]],hy:.5*s});const L=mm(tr(0,.13,0),mm(rZ(back?1.5708:-1.5708,[0,.95,0],[0,0,0]),rY(s*.35,[0,.95,0])));for(let k=0;k<11;k++)o[k]=mm(L,o[k]);o[11]=mm(tr(.4*s,.03,.5),rX(1.5708,[0,0,0]));return o});
+ put('dead',4,(t,i)=>{const s=i&1?1:-1,back=i>1,o=pose({f:[[.10,.10,-.18-.1*(i&1)],[-.08,.20,.16+.12*(i>>1)]],h:[[.12,1.60-.3*(i&1),-.42],[.1,1.25+.3*(i&1),.46]],hy:.5*s});const L=mm(tr(0,.13,0),mm(rZ(back?1.5708:-1.5708,[0,.95,0],[0,0,0]),rY(s*.35,[0,.95,0])));for(let k=0;k<11;k++)o[k]=mm(L,o[k]);o[11]=mm(tr(.4*s,.03,.5),rX(1.5708,[0,0,0]));o[13]=o[11];return o});
+
+ /* medieval and tool clips */
+ const swing=(nm,n,o)=>put(nm,n,t=>{let ang,stk;if(t<.42)ang=o.rest+(o.up-o.rest)*sst(0,.42,t);else if(t<.56)ang=o.up+(o.down-o.up)*sst(.42,.56,t);else ang=o.down+(o.rest-o.down)*sst(.60,1,t);stk=cl((ang-o.up)/(o.down-o.up),0,1);
+  const R=o.R,p=[.02+R*Math.sin(ang),1.30+R*Math.cos(ang)*.9,.20],w={p,d:[Math.sin(ang+.12),Math.cos(ang+.12),-.08]},lh=o.two?on(w,o.g2):o.lh||[.16,1.08,-.30];
+  return pose({up:-.05-(o.dip||0)*stk,lean:.04+(o.lean||.2)*stk,f:[[.22+.07*stk,.095,-.12],[-.22,.095,.13]],w,h:[lh,on(w,o.g)],pole:[[-.4,-.8,-.6],[-.5,-.4,.8]]})});
+ swing('slash',16,{rest:.3,up:-.5,down:1.5,R:.42,g:.06});
+ swing('chop',20,{rest:.3,up:-.35,down:2.1,R:.42,g:.12,two:true,g2:.55,lean:.25});
+ swing('dig',20,{rest:.3,up:-.1,down:2.35,R:.40,g:.12,two:true,g2:.55,lean:.38,dip:.06});
+ swing('hammer',12,{rest:.5,up:.1,down:1.9,R:.38,g:.10,lh:[.22,1.12,-.22]});
+ put('draw',24,t=>{let pull=0,arrow=0;if(t<.12){pull=.1*sst(0,.12,t);arrow=1}else if(t<.62){pull=.1+.5*sst(.12,.62,t);arrow=1}else if(t<.68){pull=.6;arrow=1}else if(t<.74){pull=.6*(1-sst(.68,.74,t))}else if(t<.84){pull=0}else{pull=.08*sst(.84,1,t);arrow=1}
+  const w={p:[.44,1.40,-.16],d:[0,1,0]};return pose({up:-.04,lean:.02,yaw:.18,hy:.0,f:[[.24,.095,-.2],[-.2,.095,.2]],w,h:[w.p,[.44-pull,1.40+.12*pull/.6,-.02]],pull,arrow,pole:[[-.2,-1,-.5],[-.6,.05,1]]})});
  return{F,C,n:MN}}
 
 /* ================= GUNS ================= */
@@ -629,8 +640,86 @@ function pack(m){const n=m.p.length/3,V=new ArrayBuffer(n*24),f=new Float32Array
 function far(m,g){const k={},o=mesh(),mp=[],n=m.p.length/3,c=[];for(let i=0;i<n;i++){const y=Math.round(m.p[i*3+1]/g),x=Math.round(m.p[i*3]/g),z=Math.round(m.p[i*3+2]/g),key=[x,y,z,m.b[i*4],m.b[i*4+3]&15,m.n[i*3]>0?1:0].join();let j=k[key];if(j===undefined){j=k[key]=c.length;c.push(0);for(const[A,q]of[['p',3],['n',3],['c',4]])for(let u=0;u<q;u++)o[A].push(0);o.b.push(...m.b.slice(i*4,i*4+4));o.a.push(0)}mp.push(j);c[j]++;for(let u=0;u<3;u++){o.p[j*3+u]+=m.p[i*3+u];o.n[j*3+u]+=m.n[i*3+u]}for(let u=0;u<4;u++)o.c[j*4+u]+=m.c[i*4+u];o.a[j]+=m.a[i]}
  for(let j=0;j<c.length;j++){for(let u=0;u<3;u++)o.p[j*3+u]/=c[j];const l=Math.hypot(o.n[j*3],o.n[j*3+1],o.n[j*3+2])||1;for(let u=0;u<3;u++)o.n[j*3+u]/=l;for(let u=0;u<4;u++)o.c[j*4+u]/=c[j];o.a[j]/=c[j]}
  for(let i=0;i<m.i.length;i+=3){const a=mp[m.i[i]],b=mp[m.i[i+1]],d=mp[m.i[i+2]];if(a!==b&&b!==d&&a!==d)o.i.push(a,b,d)}return o}
+/* ================= MEDIEVAL KIT: bodies, helmets, weapons, shields, tools (same skeletons and clips as the soldiers above) ================= */
+const WOOD=[.40,.27,.14,0,.2],IRONM=[.58,.60,.64,0,.9],BLADE=[.80,.82,.86,0,1],MAILC=[.50,.52,.56,0,.85],STEELC=[.74,.76,.80,0,1],HOSE=[.26,.20,.15,0,.06],BOOTC=[.12,.08,.05,0,.22],ROPE=[.62,.52,.34,0,.05],STRING=[.86,.80,.62,0,.1],STRAW=[.76,.64,.34,0,.04];
+/* body: kind = tunic | mail | plate | robe | vill | bare | light */
+function medFig(J,K,kind){return figure(J,K,{hem:kind!=='robe'?1:0})}
+function medCol(J,kind){return(p,q,n)=>{const G=q.g,b=q.b0,arm=b>=3&&b<=6||b>=23&&b<=26,tors=b===0||b===1||b===21;let g=G;
+ if(G==='leg'||(G==='coat'&&(b===0||b===21))){const cut=J.pel[1]-.045-.13*sst(-.01,-.09,p[0]);g=kind==='robe'?'coat':(p[1]>cut?'coat':'leg')}
+ switch(g){
+  case'coat':{if(arm){if(kind==='plate')return STEELC;if(kind==='mail')return MAILC;if(kind==='bare')return SKIN;if(kind==='light'||kind==='vill'||kind==='tunic')return[0,0,0,2,.08];return[0,0,0,1,.08]}
+   if(kind==='bare'){return p[1]<J.pel[1]+.06?[0,0,0,1,.08]:SKIN}
+   if(kind==='plate'&&p[1]>J.pel[1]+.10&&Math.abs(p[2])<.19&&p[1]<J.sh[0][1]+.03)return STEELC;
+   if(kind==='mail'&&p[1]>J.pel[1]+.20&&p[1]<J.sh[0][1]+.02&&p[0]>J.ch[0]+.06&&Math.abs(p[2])<.12)return[0,0,0,2,.1];/* chest device */
+   if((kind==='tunic'||kind==='vill'||kind==='light')&&Math.abs(p[1]-(J.pel[1]+.12))<.022)return LTH;/* belt */
+   if(kind==='vill'&&p[0]>J.ch[0]+.01&&p[1]<J.pel[1]+.12&&p[1]>J.pel[1]-.34)return[.58,.54,.46,0,.05];/* apron */
+   return[0,0,0,1,.08]}
+  case'collar':return kind==='mail'||kind==='plate'?MAILC:[0,0,0,2,.1];case'cuff':return kind==='mail'||kind==='plate'?MAILC:[0,0,0,2,.1];case'tail':return[0,0,0,1,.08];
+  case'leg':return kind==='plate'?(p[1]<J.kn[0][1]+.05?STEELC:MAILC):kind==='mail'?(p[1]>J.kn[0][1]?MAILC:HOSE):kind==='bare'?SKIN:kind==='robe'?[0,0,0,1,.08]:HOSE;
+  case'boot':return kind==='bare'?[.34,.24,.15,0,.1]:BOOTC;
+  default:{const y=p[1]-J.hd[1],x=p[0]-J.hd[0];if(x>.055&&y<-.032&&y>-.046&&Math.abs(p[2])<.045)return[.20,.12,.08,0,.1];if(x>.05&&y>.012&&y<.034&&Math.abs(Math.abs(p[2])-.035)<.014)return[.10,.07,.05,0,.6];if((x<-.03||(x<.02&&Math.abs(p[2])>.06&&y<.0&&y>-.06))&&y>-.09&&p[1]>J.sh[0][1]+.06)return kind==='bare'?[.08,.06,.05,0,.3]:[.20,.13,.08,0,.2];return SKIN}}}}
+function medMan(q,kind){const m=mesh(),cell=q>1?.019:q?.044:.088,P=medFig(MJ,MK,kind);sculpt(m,P,cell,medCol(MJ,kind),{soft:.022});
+ if(q){const f=field(P),bw=boneOf(P,.02);
+  if(kind==='light'){/* quiver and strap */tube(m,[[-.14,1.00,.10],[-.19,1.28,.06],[-.20,1.46,.04]],[.045,.048,.052],q>1?8:5,[.30,.18,.09,0,.15],1);if(q>1)for(let k=0;k<5;k++)tube(m,[[-.20+k*.002,1.46,.03+k*.012],[-.215,1.62+k*.01,.02+k*.014]],.006,4,[.80,.72,.55,0,.1],1);strap(m,f,bw,[[.05,1.02,-.16],[.12,1.20,-.05],[.06,1.44,.12],[-.11,1.32,.05],[-.10,1.04,-.13]],.04,LTH,.008)}
+  if(kind==='mail'||kind==='plate'){strap(m,f,bw,[[.14,1.04,0],[0,1.03,.17],[-.13,1.02,0],[0,1.03,-.17],[.14,1.04,0]],.06,LTH,.010,{n:24});if(q>1){lathe(m,[.2,1.02,-.05],[1,0,.1],[[0,.02],[.01,.018],[.02,0]],6,BRASS,0)}}
+  if(kind==='plate'){for(let s=0;s<2;s++){const g=s?1:-1,S=MJ.sh[s];lathe(m,add(S,[0,.03,g*.02]),[0,1,g*.4],[[-.012,.075],[.012,.072],[.022,.05],[.024,0]],q>1?12:7,STEELC,1)}}
+  if(kind==='vill'){strap(m,f,bw,[[.0,1.38,-.15],[.07,1.28,0],[.0,1.38,.15]],.022,ROPE,.006)}
+  if(kind==='tunic'||kind==='vill'){box(m,[-.10,.96,.15],[.045,.06,.075],[.30,.20,.11,0,.15],0)}}
+ return m}
+/* heads */
+function hat2(m,k,h,b,q){const c=add(h,[-.012,.05,0]),s=q>1?18:q?10:6;
+ if(k==='nasal'){lathe(m,c,[-.02,1,0],[[-.01,.106],[.03,.110],[.10,.092],[.17,.05],[.205,0]],s,STEELC,b);tube(m,[add(h,[.10,.12,0]),add(h,[.118,.01,0]),add(h,[.108,-.04,0])],[.011,.011,.009],5,STEELC,b);if(q)tube(m,[add(h,[.0,-.005,-.108]),add(h,[.10,.03,-.07]),add(h,[.12,.04,0]),add(h,[.10,.03,.07]),add(h,[.0,-.005,.108])],.008,6,IRONM,b)}
+ else if(k==='kettle'){lathe(m,add(h,[-.012,.07,0]),[0,1,0],[[-.01,.218],[.01,.222],[.028,.20],[.07,.115],[.145,.085],[.185,.04],[.20,0]],s+4,[.52,.54,.58,0,.9],b)}
+ else if(k==='great'){lathe(m,add(h,[-.012,-.10,0]),[0,1,0],[[-.0,.132],[.0,.132],[.20,.132],[.23,.115],[.245,.06],[.25,0]],s+4,STEELC,b);tube(m,[add(h,[.118,.035,-.1]),add(h,[.132,.035,0]),add(h,[.118,.035,.1])],.010,6,[.04,.04,.04,0,.2],b);tube(m,[add(h,[.132,.20,0]),add(h,[.136,.02,0]),add(h,[.13,-.12,0])],.012,5,IRONM,b);if(q)tube(m,[add(h,[.0,.15,0]),add(h,[-.04,.22,0]),add(h,[-.12,.24,0]),add(h,[-.20,.16,0])],[.03,.045,.045,.01],7,[0,0,0,3,.05],b)}
+ else if(k==='coif'){lathe(m,add(h,[-.012,.045,0]),[-.01,1,0],[[-.0,.118],[.04,.118],[.10,.10],[.15,.05],[.18,0]],s,MAILC,b);lathe(m,add(h,[-.03,-.02,0]),[-.2,-1,0],[[0,.118],[.05,.125],[.11,.16],[.15,.20]],s,MAILC,b)}
+ else if(k==='hood'){lathe(m,add(h,[-.014,.04,0]),[-.03,1,0],[[-.0,.122],[.05,.12],[.11,.10],[.17,.05],[.215,.0]],s,[0,0,0,2,.05],b);lathe(m,add(h,[-.04,-.03,0]),[-.1,-1,0],[[0,.118],[.06,.14],[.10,.17]],s,[0,0,0,2,.05],b)}
+ else if(k==='straw'){lathe(m,add(h,[-.012,.06,0]),[0,1,0],[[.0,.24],[.01,.245],[.028,.2],[.04,.12],[.10,.10],[.12,.05],[.13,0]],s+4,STRAW,b)}
+ else if(k==='bascinet'){lathe(m,c,[-.04,1,0],[[-.03,.116],[.02,.116],[.10,.098],[.18,.05],[.235,.0]],s,STEELC,b);tube(m,[add(h,[.10,.14,-.0]),add(h,[.13,.04,0]),add(h,[.12,-.06,0])],.012,5,IRONM,b);lathe(m,add(h,[-.03,-.02,0]),[-.2,-1,0],[[0,.12],[.05,.13],[.11,.15]],s,MAILC,b)}
+ else if(k==='crown'){lathe(m,add(h,[-.012,.095,0]),[0,1,0],[[-.0,.108],[.045,.112],[.045,.0]],s+2,[.86,.68,.22,0,.9],b);for(let i=0;i<6;i++){const a=i/6*6.283,p=add(h,[-.012+Math.cos(a)*.108,.14,Math.sin(a)*.108]);tube(m,[p,add(p,[0,.07,0])],[.012,.002],4,[.86,.68,.22,0,.9],b)}}
+ else if(k==='feather'){lathe(m,add(h,[-.012,.07,0]),[0,1,0],[[-.0,.106],[.04,.108],[.07,.095],[.08,0]],s,[.18,.13,.09,0,.15],b);for(let i=0;i<5;i++){const a=(i-2)*.22,p=add(h,[-.07,.12,(i-2)*.03]);tube(m,[p,add(p,[-.05,.1,(i-2)*.04]),add(p,[-.12,.2,(i-2)*.09])],[.012,.018,.003],5,i%2?[0,0,0,3,.05]:[.92,.9,.84,0,.05],b)}}
+ else if(k==='fur'){sculpt(m,[{c:add(h,[-.012,.10,0]),r:[.13,.09,.12],b0:b,k:.03}],q>1?.022:.045,(p)=>[.17+.04*Math.sin(p[1]*110+p[2]*80),.12,.08,0,.05])}
+ else if(k==='band'){tube(m,[add(h,[.0,.07,-.105]),add(h,[.095,.075,-.05]),add(h,[.105,.075,.05]),add(h,[.0,.07,.105]),add(h,[-.10,.075,.05]),add(h,[-.105,.075,-.05]),add(h,[0,.07,-.105])],.014,6,[0,0,0,2,.05],b);for(let i=0;i<7;i++){const a=(i-3)*.30,p=add(h,[-.09-Math.abs(i-3)*.012,.11,Math.sin(a)*.1]);tube(m,[p,add(p,[-.07,.12+(3-Math.abs(i-3))*.03,Math.sin(a)*.1]),add(p,[-.16,.22+(3-Math.abs(i-3))*.04,Math.sin(a)*.2])],[.014,.018,.003],5,i%2?[.92,.9,.84,0,.05]:[.55,.12,.08,0,.05],b)}}
+ else if(k==='wrap'){sculpt(m,[{c:add(h,[-.012,.085,0]),r:[.128,.07,.122],b0:b,k:.03}],q>1?.022:.045,(p)=>Math.sin(p[1]*150+p[0]*50)>.55?[.55,.5,.42,0,.05]:[0,0,0,2,.05])}
+ else if(k==='qing'){lathe(m,add(h,[-.012,.04,0]),[0,1,0],[[-.0,.25],[.015,.25],[.06,.17],[.12,.0]],s+2,[.14,.12,.10,0,.2],b);tube(m,[add(h,[-.012,.19,0]),add(h,[-.05,.17,0]),add(h,[-.14,.0,0]),add(h,[-.19,-.16,0])],[.02,.02,.016,.006],5,[.62,.08,.06,0,.1],b)}
+ else if(k==='kepi'){lathe(m,add(h,[-.012,.06,0]),[0,1,0],[[-.0,.108],[.05,.11],[.09,.12],[.095,.125],[.10,0]],s,[0,0,0,1,.08],b);tube(m,[add(h,[.06,.05,-.085]),add(h,[.145,.045,-.04]),add(h,[.155,.045,0]),add(h,[.145,.045,.04]),add(h,[.06,.05,.085])],[.012,.02,.022,.02,.012],5,BLK,b,{flat:.25})}
+ else if(k==='bare'){}
+ else hat(m,k,h,b,q);
+ return m}
+/* weapons: weapon space, +Y along the weapon, butt (or grip) near the origin */
+const spear=(q,L,B,hd)=>{const m=mesh();tube(m,[[0,B,0],[0,L,0]],.0165,q>1?7:4,WOOD,11);lathe(m,[0,L,0],[0,1,0],[[0,.017],[.05,.030],[.16,.012],[.25,0]],q>1?8:5,BLADE,11);if(q>1)lathe(m,[0,L-.02,0],[0,1,0],[[0,.025],[.01,.022],[.02,0]],8,BRASS,11);return m};
+function axeM(q,L,two){const m=mesh();tube(m,[[0,-.18,0],[0,L,0]],.016,q>1?7:4,WOOD,11);slab(m,[[.0,L-.06],[.07,L-.02],[.19,L+.06],[.21,L-.12],[.19,L-.30],[.07,L-.24],[.0,L-.20]],-.011,.011,BLADE,11);if(two)slab(m,[[0,L-.06],[-.05,L-.02],[-.17,L+.05],[-.18,L-.12],[-.17,L-.28],[-.05,L-.24],[0,L-.20]],-.011,.011,BLADE,11);else tube(m,[[0,L-.1],[-.08,L-.1]],[.012,.004],4,IRONM,11);return m}
+function maceM(q){const m=mesh();tube(m,[[0,-.15,0],[0,.8,0]],.016,q>1?7:4,WOOD,11);lathe(m,[0,.80,0],[0,1,0],[[-.1,.0],[-.09,.04],[-.04,.07],[.03,.07],[.08,.04],[.1,0]],q>1?10:6,IRONM,11);if(q>1)for(let i=0;i<6;i++){const a=i/6*6.283;tube(m,[[Math.cos(a)*.065,.85,Math.sin(a)*.065],[Math.cos(a)*.1,.86,Math.sin(a)*.1]],[.012,.002],4,IRONM,11)}return m}
+function clubM(q){const m=mesh();tube(m,[[0,-.12,0],[0,.35,0],[0,.62,0],[0,.82,0]],[.018,.026,.042,.05],q>1?8:5,[.36,.24,.13,0,.15],11);return m}
+function swordM(q){const m=mesh();tube(m,[[0,-.1,0],[0,.10,0]],.016,5,LTH,11);lathe(m,[0,-.115,0],[0,1,0],[[0,.022],[.02,.022],[.03,0]],6,BRASS,11);tube(m,[[0,.105,-.1],[0,.115,0],[0,.105,.1]],.011,5,BRASS,11);tube(m,[[0,.12,0],[.004,.45,0],[0,.82,0],[-.012,1.0,0]],[.022,.02,.013,.002],q>1?6:4,BLADE,11,{flat:.26,up:[0,0,1]});return m}
+function bowM(q){const m=mesh(),pts=[];for(let i=0;i<=10;i++){const y=(i/10*2-1)*.72;pts.push([.12*(1-Math.pow(y/.72,2))-.0,y,0])}tube(m,pts,[.008,.012,.016,.018,.019,.02,.019,.018,.016,.012,.008],q>1?6:4,[.42,.28,.14,0,.25],11);tube(m,[[.13,-.06,0],[.13,.06,0]],.024,6,LTH,11);return m}
+function bowstring(q){const m=mesh();tube(m,[[0,.72,0],[-.0,.36,0],[0,0,0],[0,-.36,0],[0,-.72,0]],.0045,3,STRING,(x,y,z)=>[13,11,cl(1-Math.abs(y)/.72,0,1)],{});return m}
+function arrowM(q){const m=mesh();tube(m,[[-.05,0,0],[.82,0,0]],.006,4,[.72,.62,.44,0,.1],13);lathe(m,[.82,0,0],[1,0,0],[[0,.011],[.04,.006],[.07,0]],5,BLADE,13);if(q)for(const z of[-1,1])tube(m,[[-.05,0,0],[.05,.012,z*.018]],[.004,.002],3,[.9,.9,.85,0,.05],13);return m}
+function xbowM(q){const m=mesh();tube(m,[[0,-.05,0],[0,.5,0],[0,1.0,0]],[.03,.034,.026],q>1?7:4,WOOD,11,{flat:1.3,up:[1,0,0]});const pts=[];for(let i=0;i<=8;i++){const z=(i/8*2-1)*.36;pts.push([.07*Math.pow(Math.abs(z)/.36,2)*-1+.0,.80,z])}tube(m,pts,[.008,.012,.016,.018,.018,.018,.016,.012,.008],q>1?6:4,[.30,.20,.11,0,.3],11);tube(m,[[-.07*0-.07,.80,-.36],[-.0,.50,0],[-.07,.80,.36]],.0035,3,STRING,11);if(q)tube(m,[[.03,.52,0],[.03,1.0,0]],.008,4,BLADE,11);return m}
+const pickM=q=>{const m=mesh();tube(m,[[0,-.1,0],[0,.95,0]],.017,q>1?7:4,WOOD,11);tube(m,[[.0,.92,-.26],[.03,.97,-.1],[.04,.99,0],[.03,.97,.1],[.0,.92,.26]],[.006,.016,.02,.016,.006],q>1?6:4,IRONM,11);return m};
+const hoeM=q=>{const m=mesh();tube(m,[[0,-.1,0],[0,.95,0]],.017,q>1?7:4,WOOD,11);slab(m,[[.0,.95],[.18,.90],[.20,.80],[.0,.84]],-.06,.06,IRONM,11);return m};
+const hammerM=q=>{const m=mesh();tube(m,[[0,-.1,0],[0,.6,0]],.017,q>1?7:4,WOOD,11);box(m,[0,.65,0],[.05,.05,.10],IRONM,0);return m};
+const staffM=q=>{const m=mesh();tube(m,[[0,-.5,0],[0,1.35,0]],.02,q>1?7:4,WOOD,11);lathe(m,[0,1.35,0],[0,1,0],[[0,.022],[.03,.04],[.08,.03],[.12,0]],8,BRASS,11);return m};
+const rodM=q=>{const m=mesh();tube(m,[[0,-.2,0],[.14,.8,0],[.50,1.5,0]],[.014,.012,.005],q>1?5:3,WOOD,11);return m};
+const sackM=q=>{const m=mesh();sculpt(m,[{c:[-.18,1.22,.0],r:[.12,.16,.19],b0:1,k:.05}],q>1?.03:.06,()=>[.60,.52,.38,0,.05]);return m};
+/* shields: left forearm (bone 6), facing outward (-Z) */
+function shieldM(q,kind,B,o){const m=mesh(),C=o||[-.01,1.03,-.34],tm=[0,0,0,1,.10],rim=[0,0,0,2,.12];
+ if(kind==='round'){lathe(m,C,[0,0,-1],[[0,.0],[.002,.28],[.016,.285],[.02,.24],[.045,.15],[.055,.06],[.075,.045],[.08,.0]],q>1?18:10,(i)=>i<3?rim:i<6?tm:STEELC,B)}
+ else{const x0=C[0],y0=C[1],z=C[2],P=[[x0-.17,y0+.30],[x0+.17,y0+.30],[x0+.19,y0+.12],[x0+.12,y0-.12],[x0,y0-.34],[x0-.12,y0-.12],[x0-.19,y0+.12]];slab(m,P,z-.012,z+.012,tm,B);if(q){slab(m,[[x0-.18,y0+.27],[x0+.18,y0+.27],[x0+.19,y0+.31],[x0-.19,y0+.31]],z-.018,z+.002,rim,B);box(m,[x0,y0+.04,z-.02],[.018,.20,.008],rim,B);box(m,[x0,y0+.12,z-.02],[.13,.018,.008],rim,B)}}
+ return m}
+/* riders */
+function medRider(q,kind){const m=mesh(),cell=q>1?.021:q?.042:.085,P=figure(RJ,RK,{hem:1}),k2=kind==='knight'?'mail':kind==='plate'?'plate':'tunic';sculpt(m,P,cell,medCol(RJ,k2),{soft:.02});
+ if(q){const f=field(P),bw=boneOf(P,.02);strap(m,f,bw,[[.14,1.66,0],[.0,1.66,.18],[-.15,1.66,0],[.0,1.66,-.18],[.14,1.66,0]],.05,LTH,.010,{n:24});if(kind==='knight'||kind==='plate')tube(m,[[.02,1.60,-.19],[-.18,1.30,-.36],[-.44,1.0,-.42]],[.022,.022,.016],6,IRONM,0)}
+ hat2(m,kind==='plate'?'great':kind==='knight'?'great':kind==='turban'?'wrap':kind==='bow'?'kettle':'nasal',RJ.hd,22,q);return m}
+const MEDLIST=[];
+for(const k of['tunic','mail','plate','robe','vill','bare','light'])MEDLIST.push(['mt_'+k,'m',q=>medMan(q,k)]);
+for(const k of['nasal','kettle','great','coif','hood','straw','bascinet','crown','feather','fur','band','wrap','qing','kepi'])MEDLIST.push(['hm_'+k,'m',q=>hat2(mesh(),k,MJ.hd,2,q)]);
+MEDLIST.push(['w_spear','m',q=>spear(q,1.5,-.78)],['w_pike','m',q=>spear(q,2.45,-1.5)],['w_jav','m',q=>spear(q,1.1,-.45)],['w_axe','m',q=>axeM(q,.82,false)],['w_axe2','m',q=>axeM(q,.95,true)],['w_mace','m',maceM],['w_club','m',clubM],['w_sword','m',swordM],['w_bow','m',bowM],['w_string','m',bowstring],['w_arrow','m',arrowM],['w_xbow','m',xbowM],['w_pick','m',pickM],['w_hoe','m',hoeM],['w_hammer','m',hammerM],['w_staff','m',staffM],['w_rod','m',rodM],['sack','m',sackM],
+ ['sh_round','m',q=>shieldM(q,'round',6)],['sh_kite','m',q=>shieldM(q,'kite',6)]);
+for(const k of['knight','plate','light','turban','bow'])MEDLIST.push(['rm_'+k,'h',q=>medRider(q,k)]);
+MEDLIST.push(['shc_round','h',q=>shieldM(q,'round',26,[.12,1.70,-.36])],['shc_kite','h',q=>shieldM(q,'kite',26,[.12,1.70,-.36])]);
+
 /* list of [name, rig, function(detail)]; detail 2 close, 1 middle, 0 far */
-const LIST=[
+const LIST=[...MEDLIST,
  ['horse','h',q=>{const m=mesh(),P=horsePrims();sculpt(m,P,q>1?.027:q?.052:.105,horseCol,{y0:.0,soft:.04});hair(m,q);tack(m,P,q);return m}],
  ['blaze','h',blaze],['reins','h',reins],['saddle','h',q=>{const m=mesh();shabraque(m,horsePrims(),q);return m}],
  ['r_cav','h',q=>riderMesh(q,'cav')],['r_cuir','h',q=>riderMesh(q,'cuir')],['r_lancer','h',q=>riderMesh(q,'lancer')],['r_turban','h',q=>riderMesh(q,'turban')],['sabre','h',sabre],['lance','h',lance],
@@ -638,7 +727,260 @@ const LIST=[
  ...['shako','bear','bicorne','turban','cap'].map(k=>['h_'+k,'m',q=>hat(mesh(),k,MJ.hd,2,q)]),
  ['musket','m',musket],['ramrod','m',ramrod],['rammer','m',rammer],['linstock','m',linstock],
  ['g_art','art',q=>gunMesh('art',q)],['g_horse','horse',q=>gunMesh('horse',q)],['g_howz','howz',q=>gunMesh('howz',q)],['chest','art',chest]];
-return{LIST,pack,far,FAR:{man:.12,officer:.12,lightman:.12,rifle:.12,gunner:.12,horse:.15,saddle:.17,r_cav:.12,r_cuir:.12,r_lancer:.12,r_turban:.12,g_art:.14,g_horse:.14,g_howz:.14,tree0:.95,tree1:.95,tree2:.95},horseClips,manClips,gunClips,GA,GUN,mesh,vert,sculpt,tube,lathe,box,slab,hex,cl,sst,field}})();
+return{LIST,pack,far,FAR:{man:.12,officer:.12,lightman:.12,rifle:.12,gunner:.12,horse:.15,saddle:.17,r_cav:.12,r_cuir:.12,r_lancer:.12,r_turban:.12,g_art:.14,g_horse:.14,g_howz:.14,tree0:.95,tree1:.95,tree2:.95},horseClips,manClips,gunClips,GA,GUN,mesh,vert,sculpt,tube,lathe,box,slab,hex,cl,sst,field,mm,mp,rZ,rX,tr,I34,mix,nrm,sub,add,mul}})();
+
+// ================================================================ ANI: sculpted, skinned animals (same method as the Eagle horse)
+// One generator turns a species' numbers (body length, leg length, neck, head, horns ...) into a smooth skinned mesh on a shared
+// 21-bone four-legged skeleton (body, neck, head, 4 legs x 4 bones, 2 tail bones) with baked idle / graze / walk / trot / gallop clips.
+const ANI = (() => {
+  const { mm, mp, rZ, rX, tr, I34, cl, sst, mesh, sculpt } = MDL;
+  const GAIT = MDL.GA, NB = 21, LEGB = [3, 7, 11, 15];
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], mul = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
+  const hexc = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
+  const HOOFC = [.10, .085, .07, 0, .35], BONEC = [.80, .76, .66, 0, .30], IVORY = [.88, .85, .76, 0, .40], EYEC = [.03, .02, .02, 0, .08], NOSEC = [.07, .055, .05, 0, .30];
+  const COAT = [0, 0, 0, 3, .30], DARK = [0, 0, 0, 4, .28], BELLY = [0, 0, 0, 1, .26], ACC = [0, 0, 0, 2, .3];
+  const hs = (x, y, z) => { let h = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return h - Math.floor(h); };
+
+  // size of everything, in metres, from the game's own species numbers
+  function geo(type, sp) {
+    const f = .0975 * sp.sc / 1.34, has = k => (sp.feats || []).some(x => x === k || x.indexOf(k + ':') === 0), get = k => { const x = (sp.feats || []).find(x => x.indexOf(k + ':') === 0); return x ? x.split(':')[1] : null; };
+    const bird = !!sp.biped, big = type === 'elephant' || type === 'hippo';
+    const chunky = big || has('hippo') || has('tapir') || has('blunt') || has('snout') || has('hump') || type === 'capybara';
+    let L = sp.bl * 1.1 * f, D = sp.bh * f * (bird ? .95 : 1);
+    let legH = sp.ll * .74 * f * ({ hare: .62, hippo: .85, capybara: .85, boar: .95, peccary: .95, warthog: .95 }[type] || 1) * (bird ? 1.25 : 1);
+    if (type === 'hippo') { L *= 1.0; D *= 1.08; } if (type === 'hare') { D *= 1.3; L *= .95; }
+    const Wd = D * (chunky ? .47 : .36) * (type === 'hare' ? .9 : 1), yc = legH + D * .5, T = legH + D * .46;
+    const nk = sp.nk, nx = nk[0] * f * 1.0, ny = Math.max(-.02 * f * 5, -nk[1] * f * .92), lw = sp.lw * f;
+    return { f, has, get, bird, big, chunky, L, D, legH, Wd, yc, T, nx, ny, lw, hl: sp.hl * .62 * f * (type === 'hare' ? .7 : 1), hh: sp.hh * f, ha: sp.ha };
+  }
+
+  // ---------------------------------------------------------------- skeleton joints
+  function joints(g) {
+    const { L, T, bird } = g, tl = T, x0 = (bird ? .10 : .31) * L, h0 = -(bird ? .05 : .34) * L;
+    const FJ = [[x0, tl], [x0 - .05 * L, tl * .70], [x0 - .03 * L, tl * .40], [x0 - .035 * L, tl * .145]];
+    const HJ = [[h0, tl * .98], [h0 + .09 * L, tl * .72], [h0 - .13 * L, tl * .43], [h0 - .115 * L, tl * .13]];
+    if (g.bird) { HJ[1] = [h0 + .09 * L, tl * .70]; HJ[2] = [h0 - .02 * L, tl * .36]; HJ[3] = [h0 - .01 * L, tl * .08]; }
+    if (g.big || g.type_pillar) { for (let k = 1; k < 4; k++) { FJ[k][0] = x0 - .01 * L * k; HJ[k][0] = h0 - .005 * L * k; } }
+    const zl = g.Wd * (g.bird ? .5 : .62), LZ = [-zl, zl, -zl * .96, zl * .96];
+    const fy = Math.min(FJ[3][1] * .7, .05), rx = Math.max(.03, .05 * (L / 1.4));
+    return { FJ, HJ, LZ, ft: [FJ[3][0] + rx * 1.35, HJ[3][0] + rx * 1.35], nkP: [x0 + .05 * L, g.yc + g.D * .22, 0], rx };
+  }
+
+  // ---------------------------------------------------------------- prims
+  function prims(type, sp, g, J) {
+    const P = [], { L, D, Wd, yc, T, f, has, get, legH } = g, hd0 = g.bird ? -.05 * L : .38 * L, X = (c, r, b, k, o) => { P.push(Object.assign({ c, r, b0: b, k: k === undefined ? .06 : k, t: 0 }, o)); return P[P.length - 1]; };
+    const C = (a, b, r0, r1, bone, k, sz, gg, sx) => { P.push({ a, b, r: [r0, r1], b0: bone, k: k === undefined ? .05 : k, sz: sz || 1, sx: sx || 1, g: gg }); return P[P.length - 1]; };
+    const ost0 = type === 'ostrich', bk = D * .14, sl = has('slope'), hump = has('hump');
+    // ---- body
+    if (g.bird) {
+      X([.0, yc + D * .02, 0], [.50 * L, .46 * D, .42 * D * (type === 'turkey' ? .95 : .9)], 0, .1);
+      X([-.30 * L, yc + D * .10, 0], [.30 * L, .36 * D, .34 * D], 0, .1); X([.26 * L, yc - D * .02, 0], [.28 * L, .40 * D, .36 * D], 0, .1);
+    } else {
+      X([.22 * L, yc + (sl ? D * .09 : 0), 0], [.32 * L, .52 * D, Wd * 1.0], 0, bk);
+      X([-.04 * L, yc, 0], [.34 * L, .48 * D, Wd * .93], 0, bk);
+      X([-.31 * L, yc + (sl ? -D * .07 : D * .01), 0], [.27 * L, .5 * D, Wd * 1.0], 0, bk);
+      if (g.has('hippo') || g.big) X([.0, yc - D * .12, 0], [.46 * L, .5 * D, Wd * 1.08], 0, bk);
+    }
+    if (hump && !g.bird) { const camel = type === 'camel'; X([camel ? .0 : .22 * L, yc + D * (camel ? .52 : .42), 0], [.16 * L * (camel ? 1 : 1.2), .30 * D * (camel ? 1.1 : 1), Wd * (camel ? .55 : .8)], 0, .12); if (camel) X([-.2 * L, yc + D * .5, 0], [.12 * L, .26 * D, Wd * .5], 0, .12); }
+    if (has('shaggy')) X([.30 * L, yc + D * .03, 0], [.26 * L, .62 * D, Wd * 1.05], 0, .1, { g: 'fur' });
+    // ---- legs (hoofs, thick for big animals)
+    const thick = g.big || type === 'hippo', ru = Math.max(.02, g.lw * (thick ? .40 : .52)), rc = ru * (thick ? .86 : .36), rm = ru * (thick ? .90 : .60);
+    for (let l = 0; l < 4; l++) {
+      if (g.bird && l < 2) continue; const fr = l < 2, JJ = fr ? J.FJ : J.HJ, z = J.LZ[l], b = LEGB[l], ft = fr ? J.ft[0] : J.ft[1];
+      const p = k => [JJ[k][0], JJ[k][1], z];
+      if (g.bird) {
+        const th = type === 'turkey' ? .12 : .14; X([JJ[0][0], JJ[0][1] + D * .05, z * .9], [.2 * L, .24 * D * 1.1, Wd * .34], b, .08);
+        C(p(0), p(1), th * g.D * .55, th * g.D * .34, b, .08); C(p(1), p(2), g.D * (ost0 ? .115 : .085) * (type === 'turkey' ? 1.2 : 1), g.D * (ost0 ? .07 : .05), b + 1, .04, 1, 'leg'); C(p(2), p(3), g.D * (ost0 ? .07 : .05), g.D * (ost0 ? .055 : .04), b + 2, .03, 1, 'leg');
+        for (const dz of [-1, 0, 1]) C([JJ[3][0], JJ[3][1] * .9, z + dz * .02], [JJ[3][0] + (type === 'turkey' ? .10 : .13) * L * (dz ? .8 : 1), .012, z + dz * .05], g.D * .035, g.D * .02, b + 3, .02, 1, 'leg');
+        continue;
+      }
+      if (fr) { X([JJ[0][0], JJ[0][1] + D * .02, z * .95], [.13 * L, .26 * D, Wd * .42], b, .07); } else { X([JJ[0][0], JJ[0][1] + D * .05, z * .92], [.17 * L * (type === 'hare' ? 1.5 : 1), .30 * D * (type === 'hare' ? 1.5 : 1), Wd * .48 * (type === 'hare' ? 1.3 : 1)], b, .08); }
+      C(p(0), p(1), ru * 1.12, ru * .82, b, .09); C(p(1), p(2), rm * 1.05, rm * .9, b + 1, .05, 1, 'leg');
+      if (thick) { C(p(2), p(3), rc, rc * .95, b + 2, .04, 1, 'leg'); }
+      else { C(p(2), p(3), rc * 1.25, rc, b + 2, .03, 1, 'leg'); X([JJ[2][0], JJ[2][1], z], [rc * 1.5, rc * 1.5, rc * 1.4], b + 2, .03, { g: 'leg' }); }
+      const fx = ft, fw = thick ? rc * 1.15 : rc * 1.45, fh = thick ? .06 : rc * .9;
+      C(p(3), [(JJ[3][0] + fx) / 2, JJ[3][1] * .45, z], fw * .95, fw * 1.0, b + 3, .03, 1, 'leg'); C([(JJ[3][0] + fx) / 2, JJ[3][1] * .45, z], [fx, fh * .4, z], fw, fw * 1.0, b + 3, .025, 1, 'hoof', 1); X([fx - fw * .3, fh * .55, z], [fw * 1.15, fh * .6, fw * 1.0], b + 3, .02, { g: 'hoof' });
+    }
+    // ---- neck and head
+    const nb = J.nkP, top = [nb[0] + g.nx, nb[1] + g.ny, 0], neckR = Math.max(.03, D * (g.has('longface') ? .26 : .30) * (thickN(type)));
+    const sneck = type === 'camel' || type === 'ostrich' || type === 'giraffe' && false;
+    if (g.bird) {
+      const ost = type === 'ostrich', nbp = [.28 * L, yc + D * .2, 0], tp = [nbp[0] + g.nx * .9, nbp[1] + g.ny * 1.0, 0];
+      J.nkP = nbp; J.hdP = tp; const mid = [nbp[0] + (tp[0] - nbp[0]) * .5 - (ost ? .03 : -.02) * L, nbp[1] + (tp[1] - nbp[1]) * .5, 0];
+      C(nbp, mid, D * (ost ? .20 : .15), D * (ost ? .11 : .09), 1, .08); C(mid, tp, D * (ost ? .11 : .09), D * (ost ? .085 : .07), 1, .05);
+      X([tp[0] + .02 * L, tp[1] + .0, 0], [D * (ost ? .12 : .09), D * (ost ? .075 : .075), D * (ost ? .07 : .06)], 2, .04);
+      C([tp[0] + D * .05, tp[1] - .01, 0], [tp[0] + D * (ost ? .24 : .17), tp[1] - D * .02, 0], D * .04, D * .025, 2, .02, 1, 'beak');
+      for (const s of [-1, 1]) X([tp[0] + .03 * L, tp[1] + D * .025, s * D * .055], [D * .022, D * .022, D * .015], 2, .01, { g: 'eye' });
+      if (type === 'turkey') { C([tp[0] + D * .12, tp[1] - D * .06, 0], [tp[0] + D * .16, tp[1] - D * .22, 0], D * .03, D * .025, 2, .03, 1, 'wattle'); X([tp[0] + D * .02, tp[1] + D * .1, 0], [D * .05, D * .05, D * .03], 2, .03, { g: 'wattle' }); }
+      // wings are rigid with the body
+      for (const s of [-1, 1]) X([-.05 * L, yc + D * .06, s * D * .36], [.30 * L, .28 * D, D * .1], 0, .06, { g: 'wing' });
+      // tail
+      if (type === 'ostrich') { for (let i = -2; i <= 2; i++) C([-.55 * L, yc + D * .22, 0], [-.85 * L, yc + D * (.36 + .1 * (2 - Math.abs(i)) / 2), i * D * .12], D * .09, D * .03, 0, .08, 1, 'plume'); }
+      else { X([-.52 * L, yc + D * .55, 0], [D * .03, D * .52, D * .50], 0, .08, { t: -.3, g: 'plume' }); X([-.47 * L, yc + D * .2, 0], [.10 * L, D * .16, D * .24], 0, .06); }
+      return P;
+    }
+    // neck chain (two segments for a smooth curve)
+    const mid = [nb[0] + (top[0] - nb[0]) * .5, nb[1] + (top[1] - nb[1]) * .5 + (sneck || type === 'camel' ? D * .15 : 0), 0];
+    if (type === 'camel') { mid[0] -= .08 * L; mid[1] += .1; }
+    C(nb, mid, neckR * 1.25, neckR * 1.0, 1, .09); C(mid, top, neckR * 1.0, neckR * .72, 1, .08); J.hdP = top;
+    // chest-neck blend
+    X([nb[0] - .02 * L, nb[1] - D * .15, 0], [.12 * L, .26 * D, Wd * .88], 1, .1);
+    // ---- head
+    const ha = g.ha + (has('longface') ? .35 : type === 'giraffe' ? -.1 : 0), dir = [Math.cos(ha), -Math.sin(ha), 0], hl = g.hl * (has('longface') ? 1.18 : 1) * (type === 'hippo' ? .85 : 1) * (type === 'elephant' ? 1.0 : 1);
+    const hr0 = Math.max(.03, g.hh * .30) * (type === 'hippo' ? 1.5 : type === 'elephant' ? 1.7 : 1), snoutK = (has('snout') || has('tapir') || has('blunt')) ? .70 : has('bignose') ? .85 : type === 'hippo' ? .98 : type === 'elephant' ? .55 : .62;
+    const hb = top, hm = add(hb, mul(dir, hl * .45)), ht = add(hb, mul(dir, hl));
+    X(add(hb, mul(dir, hl * .08)), [hr0 * 1.25, hr0 * 1.12, hr0 * 1.0 * (type === 'hippo' ? 1.5 : 1)], 2, .05);
+    C(hb, hm, hr0 * 1.05, hr0 * .78, 2, .06, type === 'hippo' ? 1.7 : 1); C(hm, ht, hr0 * .78, hr0 * snoutK * (type === 'hippo' ? 1.05 : 1), 2, .05, type === 'hippo' ? 1.6 : 1.0);
+    if (has('snout') || has('tapir')) { X(add(ht, mul(dir, hr0 * .1)), [hr0 * .34, hr0 * .5, hr0 * .62], 2, .03, { g: 'nose' }); }
+    else if (type === 'hippo') { X(add(ht, mul(dir, -hr0 * .1)), [hr0 * .7, hr0 * 1.05, hr0 * 1.6], 2, .08); for (const s of [-1, 1]) X(add(add(ht, mul(dir, -hr0 * .5)), [0, hr0 * .8, s * hr0 * .7]), [hr0 * .2, hr0 * .2, hr0 * .2], 2, .03); }
+    else if (type !== 'elephant') X(add(ht, mul(dir, hr0 * .08)), [hr0 * .32, hr0 * .32, hr0 * snoutK * .82], 2, .03, { g: 'nose' });
+    if (has('bignose')) { X(add(ht, mul(dir, -hr0 * .1)), [hr0 * .75, hr0 * .85, hr0 * .72], 2, .08); }
+    if (type === 'elephant') {
+      let p0 = add(ht, mul(dir, -.02)), seg = [[p0[0] + .05, p0[1] - .12], [p0[0] + .10, p0[1] - .45], [p0[0] + .17, p0[1] - .76]], pr = p0, rr = [hr0 * .55, hr0 * .42, hr0 * .32, hr0 * .22];
+      seg.forEach((q, i) => { const pq = [q[0], Math.max(.1, q[1] - (D < 1 ? 0 : 0)), 0]; C(pr, pq, rr[i], rr[i + 1], 2, .06); pr = pq; });
+      for (const s of [-1, 1]) { C([hb[0] + hl * .55, hb[1] - hr0 * 1.0, s * hr0 * .8], [hb[0] + hl * 1.02, hb[1] - hr0 * 2.5, s * hr0 * 1.2], hr0 * .20, hr0 * .045, 2, .03, 1, 'tusk'); }
+      for (const s of [-1, 1]) X([hb[0] - hr0 * .1, hb[1] + hr0 * .1, s * hr0 * 2.0], [hr0 * .34, hr0 * 1.9, hr0 * .08], 2, .06, { t: .12, g: 'ear' });
+    }
+    if (type === 'hippo') for (const s of [-1, 1]) { C(add(ht, [-hr0 * .2, -hr0 * .6, s * hr0 * .8]), add(ht, [hr0 * .05, -hr0 * 1.1, s * hr0 * .95]), hr0 * .1, hr0 * .08, 2, .02, 1, 'tusk'); }
+    if (has('tusks') || has('tusksBig')) { const big = has('tusksBig'); for (const s of [-1, 1]) { C(add(ht, [-hr0 * .2, -hr0 * .55, s * hr0 * .5]), add(ht, [hr0 * (big ? .5 : .2), hr0 * (big ? .55 : .3), s * hr0 * (big ? .85 : .6)]), hr0 * (big ? .13 : .1), hr0 * .03, 2, .02, 1, 'tusk'); } }
+    // eyes
+    for (const s of [-1, 1]) X(add(add(hb, mul(dir, hl * .22)), [0, hr0 * .3, s * hr0 * (type === 'hippo' ? 1.2 : .9)]), [hr0 * .2, hr0 * .2, hr0 * .15], 2, .01, { g: 'eye' });
+    // ears
+    const ear = g.hh * .30, E = sp.ears;
+    for (const s of [-1, 1]) {
+      const eb = add(hb, [-hl * .02, hr0 * .85, s * hr0 * .5]);
+      if (E === 'leaf') C(eb, add(eb, [-ear * .5, ear * 1.0, s * ear * .6]), ear * .30, ear * .12, 2, .03, .35, 'ear');
+      else if (E === 'long') C(eb, add(eb, [-ear * .5, ear * 4.2, s * ear * .45]), ear * .42, ear * .26, 2, .03, .38, 'ear');
+      else if (E === 'tri') C(eb, add(eb, [-ear * .4, ear * .85, s * ear * .35]), ear * .28, ear * .06, 2, .03, .45, 'ear');
+      else if (E === 'small' || E === 'round') X(add(eb, [0, ear * .15, s * ear * .15]), [ear * .22, ear * .30, ear * .12], 2, .03, { g: 'ear' });
+    }
+    // ---- horns / antlers
+    const hornC = (ba, tip, w) => { C(ba, tip, w, w * .25, 2, .02, 1, 'horn'); };
+    const tp = add(hb, mul(dir, hl * .12)), ht0 = [tp[0], tp[1] + hr0 * 1.0, 0];
+    const antlers = has('antlers') && type !== 'deer' ? get('antlers') || 'x' : type === 'deer' ? 'small' : null;
+    if (antlers) {
+      const sc = antlers === 'palm' ? 1.5 : antlers === 'big' ? 1.6 : 1.0, ah = g.hh * .9 * sc;
+      for (const s of [-1, 1]) {
+        let p0 = [ht0[0] - hr0 * .1, ht0[1], s * hr0 * .5], p1 = [p0[0] - ah * .22, p0[1] + ah * .55, s * ah * .35], p2 = [p1[0] - ah * .05, p1[1] + ah * .5, s * ah * .55], p3 = [p2[0] + ah * .30, p2[1] + ah * .45, s * ah * .45];
+        const w = Math.max(.012, hr0 * .15);
+        C(p0, p1, w, w * .8, 2, .02, 1, 'horn'); C(p1, p2, w * .8, w * .65, 2, .02, 1, 'horn'); C(p2, p3, w * .65, w * .25, 2, .02, 1, 'horn');
+        C(p1, [p1[0] + ah * .35, p1[1] + ah * .35, s * ah * .12], w * .6, w * .18, 2, .02, 1, 'horn');
+        if (antlers === 'big') { C(p2, [p2[0] + ah * .35, p2[1] + ah * .3, s * ah * .6], w * .6, w * .2, 2, .02, 1, 'horn'); C(p1, [p1[0] - ah * .25, p1[1] + ah * .2, s * ah * .45], w * .55, w * .18, 2, .02, 1, 'horn'); }
+        if (antlers === 'palm') { X([p2[0] + ah * .1, p2[1] + ah * .12, s * (ah * .85)], [ah * .38, ah * .52, ah * .05], 2, .05, { t: .35 * s, g: 'horn' }); }
+      }
+    }
+    const hn = get('horns') || (has('horns') ? 'x' : null);
+    if (hn) {
+      const hw = Math.max(.014, hr0 * .17), hlen = g.hh * (hn === 'short' ? .55 : hn === 'straight' ? 2.3 : hn === 'lyre' ? 1.3 : hn === 'spiral' ? 2.2 : hn === 'back' ? 2.4 : hn === 'curved' ? 1.0 : 1.0);
+      for (const s of [-1, 1]) {
+        const b = [ht0[0] - hr0 * .15, ht0[1] - hr0 * .05, s * hr0 * .48];
+        if (hn === 'short') { const m = [b[0] - hlen * .1, b[1] + hlen * .5, s * hlen * .5], t = [m[0] + hlen * .18, m[1] + hlen * .5, s * hlen * .45]; C(b, m, hw * 1.2, hw * .9, 2, .02, 1, 'horn'); C(m, t, hw * .9, hw * .2, 2, .02, 1, 'horn'); }
+        else if (hn === 'straight') { C(b, [b[0] - hlen * .45, b[1] + hlen * .88, s * hlen * .08], hw, hw * .15, 2, .02, 1, 'horn'); }
+        else if (hn === 'back') { const m = [b[0] - hlen * .25, b[1] + hlen * .42, s * hlen * .1], t = [m[0] - hlen * .38, m[1] + hlen * .1, s * hlen * .12], t2 = [t[0] - hlen * .2, t[1] - hlen * .12, s * hlen * .12]; C(b, m, hw * 1.2, hw, 2, .02, 1, 'horn'); C(m, t, hw, hw * .7, 2, .02, 1, 'horn'); C(t, t2, hw * .7, hw * .2, 2, .02, 1, 'horn'); }
+        else if (hn === 'lyre') { const m = [b[0] - hlen * .1, b[1] + hlen * .5, s * hlen * .45], t = [m[0] + hlen * .05, m[1] + hlen * .45, s * hlen * .2], t2 = [t[0] + hlen * .18, t[1] + hlen * .25, s * hlen * .05]; C(b, m, hw, hw * .85, 2, .02, 1, 'horn'); C(m, t, hw * .85, hw * .55, 2, .02, 1, 'horn'); C(t, t2, hw * .55, hw * .12, 2, .02, 1, 'horn'); }
+        else if (hn === 'spiral') { let pr = b; for (let i = 1; i <= 7; i++) { const t = i / 7, a = t * 8.6, rr = hlen * (.16 * (1 - t * .5)), q = [b[0] - hlen * .28 * t + Math.cos(a) * rr * .6, b[1] + hlen * .95 * t, s * (hlen * .22 * t + Math.sin(a) * rr)]; C(pr, q, hw * (1 - t * .75), hw * (1 - (i / 7 + .14) * .75) + .002, 2, .02, 1, 'horn'); pr = q; } }
+        else if (hn === 'curved') { const m = [b[0] + hlen * .0, b[1] + hlen * .05, s * hlen * .7], t = [m[0] - hlen * .1, m[1] + hlen * .55, s * hlen * .75]; C(b, m, hw * 1.2, hw, 2, .03, 1, 'horn'); C(m, t, hw, hw * .2, 2, .02, 1, 'horn'); }
+        else { C(b, [b[0], b[1] + hlen, s * hlen * .3], hw, hw * .2, 2, .02, 1, 'horn'); }
+      }
+    }
+    if (type === 'bison') for (const s of [-1, 1]) { const b = [ht0[0] - hr0 * .1, ht0[1] - hr0 * .1, s * hr0 * .7], m = [b[0], b[1] + hr0 * .2, s * hr0 * 1.7], t = [m[0] + hr0 * .2, m[1] + hr0 * .9, s * hr0 * 1.8]; C(b, m, hr0 * .22, hr0 * .18, 2, .03, 1, 'horn'); C(m, t, hr0 * .18, hr0 * .04, 2, .02, 1, 'horn'); }
+    if (has('ossicones')) for (const s of [-1, 1]) { const b = [ht0[0] - hr0 * .2, ht0[1] - hr0 * .1, s * hr0 * .4]; C(b, [b[0] - hr0 * .1, b[1] + hr0 * 1.2, s * hr0 * .2], hr0 * .16, hr0 * .13, 2, .02, 1, 'horn'); X([b[0] - hr0 * .1, b[1] + hr0 * 1.3, s * hr0 * .2], [hr0 * .22, hr0 * .22, hr0 * .22], 2, .02, { g: 'dark' }); }
+    if (has('beard')) C(add(hb, mul(dir, hl * .85)), add(add(hb, mul(dir, hl * .8)), [0, -hr0 * 1.3, 0]), hr0 * .13, hr0 * .02, 2, .03, 1, 'fur');
+    if (has('bell')) X(add(hb, [-hr0 * .4, -hr0 * 1.9, 0]), [hr0 * .28, hr0 * .85, hr0 * .22], 1, .06, { g: 'fur' });
+    // ---- mane / bristles along the neck and back
+    if (has('mane') || has('bristle')) {
+      const n = has('bristle') ? 9 : 12, rs = has('bristle') ? .0 : 1;
+      for (let i = 0; i < n; i++) { const t = i / (n - 1), x = hb[0] + (nb[0] - hb[0]) * t, y = hb[1] + (nb[1] - hb[1]) * t, ln = has('mane') && type === 'warthog' ? 1.8 : 1.0; X([x - .02, y + neckR * .75 + (has('bristle') ? .01 : 0), 0], [neckR * .6 * ln, neckR * (has('bristle') ? .55 : .85), neckR * .24], 1, .04, { g: 'mane' }); }
+      if (has('bristle') || type === 'warthog') for (let i = 0; i < 8; i++) { const x = nb[0] - (i / 7) * .62 * L; X([x, yc + D * (.46 - i * .01), 0], [.045 * L, D * .13, D * .08], 0, .04, { g: 'mane' }); }
+      if (type === 'zebra' || type === 'horse' || type === 'wildebeest') { }
+    }
+    // ---- tail
+    const tb = [-.52 * L, yc + D * .26, 0], tt = sp.tail, tn = tt === 'long' ? .3 * L * 2.0 : tt === 'tuft' ? .5 * L : tt === 'curl' ? .15 * L : tt === 'short' ? .10 * L : tt === 'thin' ? .55 * L : tt === 'up' ? .3 * L : tt === 'puff' ? .06 * L : 0;
+    if (tn > 0) {
+      const tw = tt === 'long' ? D * .07 : tt === 'thin' ? D * .035 : tt === 'puff' ? D * .1 : D * .05;
+      if (tt === 'up') { C(tb, [tb[0] - .06 * L, tb[1] + .22 * L, 0], tw, tw * .6, 19, .03); C([tb[0] - .06 * L, tb[1] + .22 * L, 0], [tb[0] + .03 * L, tb[1] + .34 * L, 0], tw * .6, tw * .3, 20, .03); X([tb[0] + .03 * L, tb[1] + .36 * L, 0], [.03 * L, .06 * L, .03 * L], 20, .03, { g: 'mane' }); }
+      else if (tt === 'puff') { X([tb[0] - .03 * L, tb[1] - D * .06, 0], [tw * 1.4, tw * 1.3, tw * 1.3], 19, .03, { g: 'puff' }); }
+      else if (tt === 'curl') { C(tb, [tb[0] - tn * .6, tb[1] + tn * .5, 0], tw, tw * .7, 19, .03); C([tb[0] - tn * .6, tb[1] + tn * .5, 0], [tb[0] - tn * .2, tb[1] + tn * .9, 0], tw * .7, tw * .4, 20, .03); }
+      else { const seg1 = [tb[0] - tn * .45, tb[1] - tn * .4, 0], seg2 = [seg1[0] - tn * .1, seg1[1] - tn * .75, 0]; C(tb, seg1, tw * 1.3, tw, 19, .04, 1, tt === 'long' ? 'hair' : undefined); C(seg1, seg2, tw, tw * .55, 20, .04, 1, tt === 'long' ? 'hair' : undefined); if (tt === 'tuft' || tt === 'long') X([seg2[0] - tn * .02, seg2[1] - tn * .08, 0], [tw * 1.0, tn * (tt === 'long' ? .3 : .22), tw * 1.0], 20, .04, { g: 'hair' }); }
+    }
+    return P;
+  }
+  const thickN = t => ({ elephant: 1.5, hippo: 1.4, giraffe: .55, camel: .85, boar: 1.1, warthog: 1.1, peccary: 1.1, bison: 1.25, moose: 1.1, tapir: 1.1, capybara: 1.1, hare: .8 }[t] || 1);
+
+  // ---------------------------------------------------------------- colour
+  function colour(type, sp, g, J) {
+    const { has, get, L, D, yc, T, Wd } = g;
+    const spot = (x, y, z) => { const s = .2 * D / .7 + .06, ix = Math.floor(x / s), iy = Math.floor(y / s), iz = Math.floor(z / s); let best = 9; for (let a = -1; a <= 1; a++)for (let b = -1; b <= 1; b++)for (let c = -1; c <= 1; c++) { const cx = ix + a, cy = iy + b, cz = iz + c, px = (cx + hs(cx, cy, cz) * .7 + .15) * s, py = (cy + hs(cy, cz, cx) * .7 + .15) * s, pz = (cz + hs(cz, cx, cy) * .7 + .15) * s, d = Math.hypot(px - x, py - y, pz - z) / s; if (d < best) best = d; } return best; };
+    return (p, q, n) => {
+      const [x, y, z] = p, gg = q.g;
+      if (gg === 'eye') return EYEC; if (gg === 'hoof') return HOOFC; if (gg === 'horn' || gg === 'tusk') return gg === 'tusk' ? IVORY : (type === 'oryx' || type === 'ibex' || type === 'wildebeest' || type === 'bison' || type === 'blackbuck' || type === 'nilgai' || type === 'saiga' || type === 'gazelle' ? [.12, .10, .08, 0, .45] : BONEC);
+      if (gg === 'beak') return type === 'ostrich' ? [.62, .55, .45, 0, .3] : [.55, .40, .20, 0, .3]; if (gg === 'wattle') return [.62, .08, .06, 0, .25]; if (gg === 'nose') return NOSEC;
+      if (gg === 'leg' && g.bird) return ACC; if (gg === 'plume') return type === 'ostrich' ? [.93, .92, .88, 0, .15] : DARK; if (gg === 'wing') return type === 'ostrich' ? DARK : COAT; if (gg === 'ear' && type === 'elephant') return COAT;
+      if (gg === 'mane' || gg === 'hair' || gg === 'fur') return type === 'bison' || type === 'wildebeest' || type === 'warthog' || type === 'zebra' || type === 'horse' ? DARK : COAT;
+      if (gg === 'puff') return BELLY; if (gg === 'dark') return DARK;
+      if (g.bird) { if (type === 'ostrich') { if (y < J.HJ[1][1] * .85 && Math.abs(x) < .3 * L && y < yc - D * .3 && x > -.2 * L) return ACC; if (y < yc - D * .55 && !(q.b0 === 0)) return ACC; if (q.b0 === 1 && y < yc + D * .6) return ACC; if (q.b0 === 1 || q.b0 === 2) return ACC; return n[1] < -.3 && Math.abs(z) < D * .4 && x > -.3 * L ? BELLY : COAT; } return q.b0 === 1 || q.b0 === 2 ? ACC : (n[1] < -.4 ? BELLY : COAT); }
+      if (type === 'zebra') { if (n[1] < -.45) return BELLY; if (y < T * .95 && q.b0 > 2 && q.b0 < 19) return Math.sin(y * 28 + (z > 0 ? 1.3 : 0)) > .3 ? DARK : COAT; return Math.sin(x * 14 + .7 * Math.sin(y * 9 + z * 3)) > .1 ? DARK : COAT; }
+      if (type === 'giraffe') { if (q.b0 === 2 && (q.g === 'nose' || x > J.hdP[0] + g.hl * .6)) return DARK; const d = spot(x, y, z); return d < .38 ? DARK : COAT; }
+      if (has('spots')) { }
+      if (has('hippo') && (n[1] < -.5)) return BELLY;
+      // face / head
+      if (q.b0 === 2) { if (has('facemask') && x > J.hdP[0] + g.hl * .35) return DARK; if (has('blackbuck') && n[1] > .0) return DARK; if (type === 'hare') return n[1] < -.5 ? BELLY : COAT; if (type === 'tapir') return x > J.hdP[0] + g.hl * .55 ? [.78, .76, .72, 0, .3] : DARK; return n[1] < -.62 ? BELLY : (has('dark') || has('snout') || type === 'zebra' ? DARK : COAT); }
+      if (q.b0 === 1 && has('whiteneck')) return BELLY;
+      if (has('throatpatch') && q.b0 === 1 && n[1] < -.1) return BELLY;
+      if (q.b0 >= 3 && q.b0 < 19) { // legs
+        if (has('dark') && y < T * .45) return DARK; if (type === 'zebra') return COAT; if (type === 'blackbuck' || type === 'gazelle' || type === 'saiga' || type === 'oryx') return y < T * .5 ? (type === 'oryx' ? DARK : BELLY) : COAT;
+        if (type === 'tapir' || type === 'peccary' || type === 'boar' || type === 'warthog' || type === 'bison' || type === 'wildebeest' || type === 'moose') return y < T * .6 ? DARK : COAT; return y < T * .38 && type !== 'camel' && type !== 'hippo' && type !== 'elephant' ? DARK : COAT;
+      }
+      if (type === 'tapir' && x < .3 * L && x > -.45 * L && n[1] > -.2) return n[1] > .25 && Math.abs(x) < .25 * L ? [.82, .80, .76, 0, .3] : DARK;
+      if (type === 'tapir') return x > .35 * L || x < -.4 * L ? DARK : [.80, .78, .74, 0, .3];
+      if (has('rump') && x < -.38 * L && y > yc - D * .15) return BELLY;
+      if (has('flank') && Math.abs(y - (yc - D * .18)) < D * .09 && Math.abs(z) > Wd * .6) return DARK;
+      if (has('blackbuck') && n[1] > .1) return DARK;
+      if (has('collar') && x > .3 * L && x < .42 * L && n[1] > -.2) return BELLY;
+      if (n[1] < -.38 && q.b0 < 3) return BELLY;
+      if (has('shaggy') && x > .05 * L) return DARK; if (has('stripes')) return COAT;
+      if (q.b0 === 1 && (type === 'moose' || type === 'bison' || type === 'wildebeest' || type === 'warthog')) return DARK;
+      return COAT;
+    };
+  }
+
+  // ---------------------------------------------------------------- clips
+  const FNM = ['stand', 'walk', 'trot', 'gallop'];
+  function stride(l, ph, g) { ph -= Math.floor(ph); const st = g.st, A = l < 2 ? g.A : g.AH, on = ph < st, s = on ? ph / st : (ph - st) / (1 - st), sw = on ? A[0] + (A[1] - A[0]) * s : A[1] + (A[0] - A[1]) * (.5 - .5 * Math.cos(Math.PI * s)), fx = on ? 0 : Math.sin(Math.PI * Math.pow(s, .8)), ld = on ? Math.sin(Math.PI * s) : 0;
+    return l < 2 ? [sw * .55, sw * .55 + fx * g.E, -fx * g.K, on ? ld * .38 - .12 * sst(.75, 1, s) : -fx * g.F] : [sw + fx * g.H, -fx * g.K * .85 + (on ? .10 * (s - .5) : 0), fx * g.K * .80 + (on ? -.12 * (s - .5) : 0), on ? ld * .34 : -fx * g.F]; }
+  function clips(g, J) {
+    const F = [], Cc = {}, put = (nm, n, fn) => { Cc[nm] = { o: F.length, n }; for (let i = 0; i < n; i++) F.push(fn(i / n)); };
+    const Sz = g.L / 1.4, bird = g.bird, ZS = [0, 0, 0, 0], hop = g.type === 'hare';
+    const legPose = (l, a) => { const fr = l < 2, JJ = fr ? J.FJ : J.HJ, z = J.LZ[l], R = []; let M = I34(); for (let k = 0; k < 4; k++) { M = mm(M, rZ(a[k], [JJ[k][0], JJ[k][1], z])); R.push(M); } const hx = fr ? J.ft[0] : J.ft[1], y = Math.min(mp(M, [hx + J.rx, 0, z])[1], mp(M, [hx - J.rx * .8, 0, z])[1]); return [R, y]; };
+    const piv = [-.05 * g.L, g.yc, 0], tb = [-.52 * g.L, g.yc + g.D * .26, 0], tb2 = [tb[0] - .2 * g.L, tb[1] - .1 * g.L, 0];
+    const build = (ang, o) => {
+      const out = [], LP = []; let low = 9; for (let l = 0; l < 4; l++) { if (bird && l < 2) { LP.push([I34(), I34(), I34(), I34()]); continue; } const [R] = legPose(l, ang[l]); LP.push(R); }
+      const rp = rZ(o.pit || 0, piv);
+      for (let l = 0; l < 4; l++) { if (bird && l < 2) continue; const hx = l < 2 ? J.ft[0] : J.ft[1]; for (const d of [J.rx, -J.rx * .8]) low = Math.min(low, mp(mm(rp, LP[l][3]), [hx + d, 0, J.LZ[l]])[1]); }
+      const root = mm(tr(0, (o.air || 0) - low, 0), rp); out[0] = root; out[1] = mm(root, rZ(o.nk || 0, J.nkP)); out[2] = mm(out[1], rZ(o.hd || 0, J.hdP));
+      for (let l = 0; l < 4; l++) for (let k = 0; k < 4; k++) out[LEGB[l] + k] = mm(root, LP[l][k]);
+      out[19] = mm(root, mm(rZ(-(o.tl || 0), tb), rX(o.ts || 0, tb))); out[20] = mm(out[19], mm(rZ(-(o.tl2 || 0), tb2), rX((o.ts || 0) * .8, tb2))); return out;
+    };
+    const FS = bird ? { A: [.42, -.46], AH: [.34, -.38] } : null;
+    put('idle', 32, t => { const a = t * 6.2832, s = Math.sin(a); return build([[0, 0, 0, 0], [0, 0, 0, 0], ZS, [.10, -.10, .02, -.2 * 0]], { nk: .05 * s - .02, hd: -.05 * s + .04 * Math.sin(a * 2), ts: .16 * Math.sin(a * 2), tl: .03 * s, tl2: .05 * Math.sin(a + 1) }); });
+    put('graze', 40, t => { const a = t * 6.2832, s = Math.sin(a), dip = .5 + .5 * Math.sin(a * 1 - 1.4), k = g.legH > .5 ? 1 : .6; return build([[.0, 0, 0, 0], [.0, 0, 0, 0], ZS, ZS], { nk: .30 * k + .15 * k * dip * Math.sin(a * 3) * .3, hd: .52 * k + .1 * Math.sin(a * 3) * dip, ts: .2 * Math.sin(a * 2), tl: .04 * s, tl2: .06 * Math.sin(a + 1), pit: .02 }); });
+    const gait = nm => { const gt = Object.assign({}, GAIT[nm]); put(nm, gt.n, t => { const a = t * 6.2832, gl = nm === 'gallop', ang = [0, 1, 2, 3].map(l => stride(l, t + 1 - gt.ph[l], gt)); if (bird) { ang[0] = [0, 0, 0, 0]; ang[1] = [0, 0, 0, 0]; }
+      return build(ang, { pit: gt.pit * Math.sin(a + (gl ? 2.6 : 0)) * (hop ? 1.6 : 1), air: (gl ? .17 * Sz * Math.pow(Math.max(0, Math.sin(a - 4.75)), 1) : nm === 'trot' ? .03 * Sz * (1 + Math.sin(a * 2)) : 0) * (hop ? 1.8 : 1), nk: gt.nk * Math.sin(gl ? a + .6 : a * 2) + (gl ? -.22 : nm === 'trot' ? .02 : -.03) * (g.type === 'giraffe' ? .4 : 1) * (bird ? 1 : 1), hd: -gt.nk * .6 * Math.sin(gl ? a + .6 : a * 2) + (gl ? .15 : 0), tl: gl ? .6 + .1 * Math.sin(a) : nm === 'trot' ? .25 : .05, tl2: gl ? .3 + .2 * Math.sin(a - 1) : .1 + .06 * Math.sin(a * 2), ts: .10 * Math.sin(a) }); }); };
+    gait('walk'); gait('trot'); gait('gallop');
+    return { F, C: Cc, n: NB, lens: { walk: GAIT.walk.len * g.T / 1.15, trot: GAIT.trot.len * g.T / 1.15, gallop: GAIT.gallop.len * g.T / 1.15 } };
+  }
+
+  // ---------------------------------------------------------------- build everything for one species
+  const CACHE = {};
+  function species(type, sp) {
+    if (CACHE[type]) return CACHE[type];
+    const g = geo(type, sp); g.type = type; const J = joints(g), P = prims(type, sp, g, J), colf = colour(type, sp, g, J), cl0 = clips(g, J);
+    const cell0 = [.105, .052, .027].map(c => c * cl(g.L / 1.4, .3, 2.1) * (g.bird ? .75 : 1));
+    const rec = { g, J, P, colf, clips: cl0, build: q => { const m = mesh(); sculpt(m, P, cell0[q], colf, { y0: .0, soft: .04 }); return m; } };
+    return CACHE[type] = rec;
+  }
+  return { species, geo };
+})();
 
 // ================================================================ NAP: Napoleonic unit renderer (sculpted skins + baked animation), ported from Eagle & Empire Battles
 const NAP = (() => {
@@ -719,7 +1061,21 @@ precision mediump float;out vec4 o;void main(){o=vec4(1.);}`;
     for (const q of [0, 1, 2]) for (const [n, r, f] of list) todo.push(() => { const m = f(q); addMesh(n, r, q, MDL.pack(m)); if (!q && MDL.FAR[n]) addMesh(n, r, 3, MDL.pack(MDL.far(m, MDL.FAR[n]))); });
     nList = list.length; total = todo.length; ok = true; return true;
   }
-  function prep(ms) { if (!init()) return false; const t = performance.now(); while (todo.length && performance.now() - t < ms) { todo.shift()(); built++; } return !todo.length; }
+  const atodo = [], ANIm = {};
+  function prep(ms) { if (!init()) return false; const t = performance.now(); while ((atodo.length || todo.length) && performance.now() - t < ms) { (atodo.length ? atodo : todo).shift()(); built++; } return !todo.length; }
+  const inited = () => ok === true;
+  function animWant(type, sp) {
+    if (ANIm[type] || !ok) return; const rec = ANI.species(type, sp), nm = 'an_' + type, A = ANIm[type] = { rec, ok: false, cols: null };
+    const h = x => u8(x); A.cols = [h(type === 'hippo' ? '#b39a9a' : sp.bel), h(sp.dk), h(type === 'hippo' ? '#8c7d7f' : sp.col), h(type === 'ostrich' ? sp.col : sp.dk)];
+    atodo.push(() => addRig(nm, rec.clips)); for (const q of [0, 1, 2]) atodo.push(() => { addMesh(nm, nm, q, MDL.pack(rec.build(q))); if (q === 1) A.ok = true; });
+  }
+  const animReady = type => !!(ANIm[type] && ANIm[type].ok);
+  function animal(type, q, x, y, z, yaw, T, o) {
+    const A = ANIm[type], R = A && RIGn['an_' + type]; if (!R) return false; const rec = A.rec, C = R.C, K = 1.3, sd = h1(o.id * 3.7 + 1.3), r = (o.v || 0) / (rec.g.T * K), L = rec.clips.lens; let nm, ph;
+    if (r > 3.4) { nm = 'gallop'; ph = (o.odo || 0) / (L.gallop * K) + sd; } else if (r > 1.6) { nm = 'trot'; ph = (o.odo || 0) / (L.trot * K) + sd; } else if (r > .3) { nm = 'walk'; ph = (o.odo || 0) / (L.walk * K) + sd; }
+    else if (o.graze) { nm = 'graze'; ph = T * .075 + sd; } else { nm = 'idle'; ph = T * .16 + sd * 3; }
+    const f = fr(C[nm], ph), c = A.cols; put('an_' + type, q, x, y, z, yaw, f[0], f[1], f[2], sd, c[0], c[1], c[2], c[3], .05 + sd * .1); return true;
+  }
   const ready = () => ok === true && todo && !todo.length;
   let nList = 0; const usable = () => ok === true && todo && !!RIGn.art && todo.length <= nList;     // LOD 0 and 1 are built, only the close-up LOD is still coming
   const RGB = {}, u8 = h => RGB[h] || (RGB[h] = hex(h).map(v => Math.round(v * 255)));
@@ -742,10 +1098,15 @@ precision mediump float;out vec4 o;void main(){o=vec4(1.);}`;
   function soldier(kind, hatn, clip, ph, x, y, z, yaw, q, sd, col, prop, rod) {
     const C = RIGn.m.C[clip], f = clip === 'dead' ? [C.o + ph, C.o + ph, 0] : fr(C, ph), sc = sd * .12;
     put(kind, q, x, y, z, yaw, f[0], f[1], f[2], sd, col.u, col.f, col.p, col.p, sc);
-    if (hatn) put('h_' + hatn, q, x, y, z, yaw, f[0], f[1], f[2], sd, col.u, col.f, col.p, col.p, sc);
+    if (hatn) put(hatn.indexOf('hm_') === 0 ? hatn : 'h_' + hatn, q, x, y, z, yaw, f[0], f[1], f[2], sd, col.u, col.f, col.p, col.p, sc);
     if (prop) put(prop, q, x, y, z, yaw, f[0], f[1], f[2], sd, col.u, col.f, col.p, col.p, sc);
     if (rod && q > 0) put('ramrod', q, x, y, z, yaw, f[0], f[1], f[2], sd, col.u, col.f, col.p, col.p, sc);
     return f;
+  }
+  function parts(names, clip, ph, x, y, z, yaw, q, sd, col, rod) {
+    const C = RIGn.m && RIGn.m.C[clip]; if (!C) return; const f = clip === 'dead' ? [C.o + ph, C.o + ph, 0] : fr(C, ph), sc = sd * .12;
+    for (const nm of names) if (nm) put(nm, q, x, y, z, yaw, f[0], f[1], f[2], sd, col.u, col.f, col.p, col.p, sc);
+    if (rod && q > 0) put('ramrod', q, x, y, z, yaw, f[0], f[1], f[2], sd, col.u, col.f, col.p, col.p, sc);
   }
   function horseman(sd0, i, x, y, z, yaw, q, T, o) {
     const C = RIGn.h.C, sd = h1(i * 3.7 + sd0), coat = COATS[Math.floor(h1(i * 7.1 + sd0 * 3) * COATS.length)], t = T + sd * 7; let nm, ph;
@@ -756,8 +1117,8 @@ precision mediump float;out vec4 o;void main(){o=vec4(1.);}`;
     put('horse', q, x, y, z, yaw, f[0], f[1], f[2], sd, uc, fc, hc, pc, sc); if (q >= 0 && sd > .45 && !(sd > .8)) put('blaze', q, x, y, z, yaw, f[0], f[1], f[2], sd, uc, fc, hc, pc, sc);
     put('saddle', q, x, y, z, yaw, f[0], f[1], f[2], sd, bl, fc, hc, pc, sc);
     if (o.dead) return; if (q > 0) put('reins', q, x, y, z, yaw, rf[0], rf[1], rf[2], sd, uc, fc, hc, pc, sc);
-    const rk = o.sub === 'cuir' ? 'r_cuir' : lan ? 'r_lancer' : o.turban ? 'r_turban' : 'r_cav';
-    put(rk, q, x, y, z, yaw, rf[0], rf[1], rf[2], sd, uc, fc, pl, pl, sc); put(lan ? 'lance' : 'sabre', q, x, y, z, yaw, rf[0], rf[1], rf[2], sd, uc, fc, pl, pl, sc);
+    const rk = o.rk || (o.sub === 'cuir' ? 'r_cuir' : lan ? 'r_lancer' : o.turban ? 'r_turban' : 'r_cav');
+    put(rk, q, x, y, z, yaw, rf[0], rf[1], rf[2], sd, uc, fc, pl, pl, sc); put(o.prop || (lan ? 'lance' : 'sabre'), q, x, y, z, yaw, rf[0], rf[1], rf[2], sd, uc, fc, pl, pl, sc); if (o.shield) put(o.shield, q, x, y, z, yaw, rf[0], rf[1], rf[2], sd, uc, fc, pl, pl, sc);
   }
   function gunCrew(kind, x, y, z, yaw, q, col, paint, T, o, gnd) {
     const c = Math.cos(yaw), s = Math.sin(yaw), G = MDL.GUN[kind], rec = (o.rec || 0), bx = -rec * rec * 1.3, at = (a, b) => [x + (a * c - b * s) * 1.3, z + (a * s + b * c) * 1.3], C = RIGn[kind].C.roll, f = fr(C, o.roll || 0), gx = at(bx, 0), pc = u8(paint);
@@ -787,48 +1148,50 @@ precision mediump float;out vec4 o;void main(){o=vec4(1.);}`;
     gl.uniform1f(u.uT, T % 1000); gl.uniform1f(u.uK, P.K); gl.uniform1f(u.uTexel, P.texel); gl.uniform1f(u.uFogN, P.fogN); gl.uniform1f(u.uFogF, P.fogF); gl.uniform1f(u.uExp, P.exp);
     gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, P.shTex); gl.uniform1i(u.uSh, 5); drawAll(u, false);
   }
-  return { init, prep, ready, usable, put, fr, h1, cloth, u8, soldier, horseman, gunCrew, begin, upload, drawShadow, drawMain, RIG: RIGn, MS: MSn, stats: () => ({ built, total, left: todo ? todo.length : -1 }) };
+  return { init, prep, ready, usable, inited, animWant, animReady, animal, put, fr, h1, cloth, u8, soldier, parts, horseman, gunCrew, begin, upload, drawShadow, drawMain, RIG: RIGn, MS: MSn, stats: () => ({ built, total, left: todo ? todo.length + atodo.length : -1, an: atodo.length }) };
 })();
 
 // ===== NAP END
 // ---------------------------------------------------------------- Napoleonic look for the Victorian European peoples
-const NAPC = { britons: 1, franks: 1, spanish: 'b', portuguese: 1, burgundians: 1, teutons: 1, slavs: 1, danes: 1, italians: 'b', papal: 'b', poles: 1, lithuanians: 1, catalans: 'b', turks: 't' };
+const NAPC = { britons: 1, franks: 1, spanish: 'b', portuguese: 1, burgundians: 1, teutons: 1, slavs: 1, danes: 1, italians: 'b', papal: 'b', poles: 1, lithuanians: 1, catalans: 'b', turks: 't', japanese: 'k', chinese: 'q', indians: 'w', ethiopians: 'w', malians: 'w', aztecs: 'n', incas: 'n', mapuche: 'n', cumans: 'f' };
+const NT = c => typeof c === 'string' && 'tkqwnf'.indexOf(c) >= 0, HSMAP = { b: 'head_bicorn', t: 'head_turban', w: 'head_turban', k: 'head_kepi', q: 'head_qing', n: 'head_band', f: 'head_fur' };
 const NAPL = {};
 function look2(type, owner) {
   let B = look(type); if (!isVic()) return B;
   if (B.cls === 'siege' && B.kind !== 'ram') { const key = 'gun|' + type; if (NAPL[key]) return NAPL[key]; const d1 = (typeof UNIT_DEFS !== 'undefined' && UNIT_DEFS[type]) || {}; const kind = type === 'scorpion' ? 'gun_s' : type === 'trebuchet' || (d1.range || 0) >= 330 ? 'gun_mortar' : type === 'bombard_cannon' || (d1.atk || 0) >= 36 ? 'gun_h' : (d1.atk || 0) < 16 ? 'gun_s' : 'gun_m'; return (NAPL[key] = Object.assign({}, B, { kind })); }
   let civ = null; try { civ = factions[owner] && factions[owner].civ; } catch (e) { }
   const nc = NAPC[civ]; if (!nc) return B;
+  if (nc === 'n') { const d9 = (typeof UNIT_DEFS !== 'undefined' && UNIT_DEFS[type]) || {}; if (B.cls !== 'inf' || d9.canGather) return B; const key9 = 'n|' + type; if (NAPL[key9]) return NAPL[key9]; const g9 = type === 'militia' || type === 'archer' || type === 'skirmisher' || type === 'hand_cannoneer' || (d9.isRanged && /shot|ball|bullet/.test(d9.projKind || '')); return (NAPL[key9] = Object.assign({}, B, g9 ? { w: 'gun' } : {}, { head: 'head_band', torso: 'torso', sh: g9 ? null : B.sh })); }
   { const d0 = (typeof UNIT_DEFS !== 'undefined' && UNIT_DEFS[type]) || {}; if (B.mount === 'camel' && d0.isCamel === false) B = Object.assign({}, B, { mount: 'horse', cls: 'cav' }); }
   const cav = B.cls === 'cav' && B.mount === 'horse'; if (B.cls !== 'inf' && !cav) return B;
   const key = nc + '|' + type; if (NAPL[key]) return NAPL[key];
-  const d = (typeof UNIT_DEFS !== 'undefined' && UNIT_DEFS[type]) || {}, rng = !!d.isRanged, hs = nc === 'b' ? 'head_bicorn' : nc === 't' ? 'head_turban' : 'head_shako';
+  const d = (typeof UNIT_DEFS !== 'undefined' && UNIT_DEFS[type]) || {}, rng = !!d.isRanged, hs = HSMAP[nc] || 'head_shako';
   const L = Object.assign({}, B, { nap: 1, sh: null, coat: 10, legSlot: 19, boot: 28 });
   if (!cav) {
     L.pack = 1; L.head = hs; L.plume = 10;
     if (type === 'militia') { L.w = 'gun'; L.wk = 'w_musket:1'; }
-    else if (type === 'archer' || type === 'skirmisher') { L.w = 'gun'; L.wk = 'w_musket:0'; L.coat = 13; L.plume = 27; L.head = nc === 't' ? hs : 'head_shako'; }
+    else if (type === 'archer' || type === 'skirmisher') { L.w = 'gun'; L.wk = 'w_musket:0'; L.coat = 13; L.plume = 27; L.head = NT(nc) ? hs : 'head_shako'; }
     else if (type === 'spearman') { L.w = 'spear'; L.wk = 'w_musket:1'; L.plume = 19; }
-    else if (type === 'hand_cannoneer' || type === 'grenadier') { L.w = 'bomb'; L.wk = null; L.head = nc === 't' ? hs : 'head_busby'; L.plume = 19; L.epa = 1; }
-    else if (rng) { L.w = 'gun'; L.wk = 'w_musket:0'; L.head = nc === 't' ? hs : 'head_busby'; L.plume = 10; L.epa = 1; }
-    else { L.w = 'sword'; L.wk = 'w_sabre:1'; L.head = nc === 't' ? hs : 'head_bicorn'; L.plume = 20; L.epa = 1; L.pack = 0; }
+    else if (type === 'hand_cannoneer' || type === 'grenadier') { L.w = 'bomb'; L.wk = null; L.head = NT(nc) ? hs : 'head_busby'; L.plume = 19; L.epa = 1; }
+    else if (rng) { L.w = 'gun'; L.wk = 'w_musket:0'; L.head = NT(nc) ? hs : 'head_busby'; L.plume = 10; L.epa = 1; }
+    else { L.w = 'sword'; L.wk = 'w_sabre:1'; L.head = NT(nc) ? hs : 'head_bicorn'; L.plume = 20; L.epa = 1; L.pack = 0; }
   } else {
     L.pack = 0;
     if (type === 'knight' || /cuirass|paladin|crusader|knight|cataphract|teutonic/.test(type)) { L.cuir = 1; L.head = 'head_chelm'; L.epa = 1; L.w = 'sword'; L.wk = 'w_sabre:0'; }
-    else if (type === 'camel_rider' || rng) { L.w = 'gun'; L.wk = 'w_musket:0'; L.head = nc === 't' ? hs : 'head_shako'; L.plume = 27; }
-    else { L.w = 'sword'; L.wk = 'w_sabre:1'; L.head = nc === 't' ? hs : 'head_busby'; L.plume = 19; L.braid = 1; L.legSlot = 13; }
+    else if (type === 'camel_rider' || rng) { L.w = 'gun'; L.wk = 'w_musket:0'; L.head = NT(nc) ? hs : 'head_shako'; L.plume = 27; }
+    else { L.w = 'sword'; L.wk = 'w_sabre:1'; L.head = NT(nc) ? hs : 'head_busby'; L.plume = 19; L.braid = 1; L.legSlot = 13; }
   }
   return (NAPL[key] = L);
 }
 // ---------------------------------------------------------------- unit classification
 let NAPCAM = [0, 0, 0], NAPTEAM = {}; E3.nap = NAP;
-function napOn() { return isVic() && NAP.usable(); }
+function napOn() { return NAP.usable(); }
 function napNeeded() { if (!isVic()) return false; try { for (const k in factions) { const c = factions[k] && factions[k].civ; if (NAPC[c]) return true; } } catch (e) { } return false; }
 const napLod = d => d < 17 ? 2 : d < 52 ? 1 : d < 120 ? 0 : -1;
 const napHex = o => { try { const c = factions[o] && factions[o].color; if (c && /^#[0-9a-f]{6}$/i.test(c)) return c; } catch (e) { } return '#3b82f6'; };
 const napRed = h => { const r = parseInt(h.slice(1, 3), 16), g = parseInt(h.slice(3, 5), 16), b = parseInt(h.slice(5, 7), 16); return r > g * 1.5 && r > b * 1.5; };
 const NAP_PAINT = { britons: '#565c61', franks: '#3f4a2b', slavs: '#2c4430', turks: '#5e2c20', spanish: '#5a4a2a', teutons: '#3d5669' };
-const NAP_HAT = { head_shako: 'shako', head_bicorn: 'bicorne', head_turban: 'turban', head_busby: 'bear', head_chelm: 'shako' };
+const NAP_HAT = { head_shako: 'shako', head_bicorn: 'bicorne', head_turban: 'turban', head_busby: 'bear', head_chelm: 'shako', head_kepi: 'hm_kepi', head_qing: 'hm_qing', head_band: 'hm_band', head_fur: 'hm_fur' };
 const NAP_LANCER = /lancer|uhlan|huszar|winged|boyar|konnik|tarkan|keshik|sipahi|kona|ratha|coustillier|leitis|druzhinnik/;
 function napCols(owner, rifle) {
   const th = napHex(owner), k = th + (rifle ? 'r' : ''); if (NAPTEAM[k]) return NAPTEAM[k];
@@ -843,18 +1206,18 @@ function napUnit(u, t, L, gx, gy, gz, moving, on, pp, mv) {
   if (L.kind && L.kind.indexOf('gun_') === 0) {
     const kind = L.kind === 'gun_s' ? 'horse' : L.kind === 'gun_mortar' ? 'howz' : 'art', C = napCols(u.owner), rp = on ? Math.max(0, Math.min(1, pp)) : 1, rec = on && pp < 0.2 ? 1 - pp / 0.2 : 0;
     const roll = (t.nodo || 0) / 1.3 / (6.283 * .74 / 12) * .98;
-    NAP.gunCrew(kind, gx, gy, gz, yaw, q < 0 ? 0 : q, { u: C.u, f: C.f, p: C.p }, NAP_PAINT[civ] || '#3f4a2b', T, { rp, rec, roll, moving: moving ? 1 : 0, hat: NAPC[civ] === 't' ? 'turban' : 'shako', sd: sd, flat: 0 }, napGnd);
+    NAP.gunCrew(kind, gx, gy, gz, yaw, q < 0 ? 0 : q, { u: C.u, f: C.f, p: C.p }, NAP_PAINT[civ] || '#3f4a2b', T, { rp, rec, roll, moving: moving ? 1 : 0, hat: NT(NAPC[civ]) ? (NAP_HAT[HSMAP[NAPC[civ]]] || 'turban') : 'shako', sd: sd, flat: 0 }, napGnd);
     return;
   }
   const T0 = T, C = napCols(u.owner, u.type === 'archer' || u.type === 'skirmisher');
   if (L.cls === 'cav') {
     const sub = L.cuir ? 'cuir' : NAP_LANCER.test(u.type) ? 'lancer' : 'cav', th = C.th;
     const vms = moving ? Math.min(13, (t.v || 0) * SC / 1.3) : 0;
-    NAP.horseman(sd * 50, id, gx, gy, gz, yaw, q, T0, { v: vms, odo: t.nodo || 0, melee: on && !rng, coat: th, face: C.hexF, plume: sub === 'cuir' ? '#b3261e' : C.hexP, turban: NAPC[civ] === 't', blan: th, sub });
+    NAP.horseman(sd * 50, id, gx, gy, gz, yaw, q, T0, { v: vms, odo: t.nodo || 0, melee: on && !rng, coat: th, face: C.hexF, plume: sub === 'cuir' ? '#b3261e' : C.hexP, turban: NAPC[civ] === 't' || NAPC[civ] === 'w', blan: th, sub });
     return;
   }
   const rifle = u.type === 'archer' || u.type === 'skirmisher', officer = L.w === 'sword';
-  const kind = rifle ? 'rifle' : officer ? 'officer' : 'man', hat = NAPC[civ] === 't' ? 'turban' : officer ? 'bicorne' : (NAP_HAT[L.head] || 'shako');
+  const kind = rifle ? 'rifle' : officer ? 'officer' : 'man', hat = NT(NAPC[civ]) ? (NAP_HAT[L.head] || 'turban') : officer ? 'bicorne' : (NAP_HAT[L.head] || 'shako');
   let prop = officer ? 'sword' : (L.w === 'bomb' ? null : 'musket'), clip, ph, rod = 0;
   if (moving) { clip = officer ? 'offmarch' : ((t.v || 0) > 70 ? 'charge' : 'march'); ph = clip === 'charge' ? (t.nph || 0) * 0.6 : (t.nph || 0); }
   else if (on) {
@@ -868,6 +1231,83 @@ function napDead(p, L, gx, gy, gz) {
   if (L.cls === 'cav') NAP.horseman(sd * 50, id, gx, gy, gz, yaw, q, T, { dead: 1, coat: C.th, face: C.hexF, plume: C.hexP, blan: C.th });
   else NAP.soldier('man', null, 'dead', id % 4, gx, gy - .02, gz, yaw, q, sd, C, 'musket');
 }
+
+// ---------------------------------------------------------------- medieval kit (same models and animations, different clothes)
+const MEDK = {}, MEDC = {};
+const MED_HAT = { head_great: 'great', head_helm: 'nasal', head_kettle: 'kettle', head_cap: 'hood', head_turban: 'h_turban', head_straw: 'straw', head_hood: 'hood', head_crown: 'crown', head_feather: 'feather', head_bare: null };
+function civStyle(civ) {
+  civ = String(civ || '');
+  if (/japan/.test(civ)) return { hat: { head_helm: 'kettle', head_kettle: 'kettle', head_cap: 'kettle' } };
+  if (/chin|mongol/.test(civ)) return { hat: { head_helm: 'qing', head_kettle: 'qing', head_cap: 'qing' } };
+  if (/india|ethiop|mali|haus|persia|arab|saracen|berber|moor|egypt|turk/.test(civ)) return { hat: { head_helm: 'h_turban', head_kettle: 'h_turban', head_cap: 'h_turban' } };
+  if (/cuman/.test(civ)) return { hat: { head_helm: 'fur', head_kettle: 'fur', head_cap: 'fur' } };
+  if (/azte|inca|maya|mapuche|lakota|haude|iroq|sioux|tupi|nat_|cherok|apache|comanche/.test(civ)) return { hat: { head_helm: 'band', head_kettle: 'band', head_cap: 'band', head_great: 'band', head_hood: 'band', head_bare: 'band', head_feather: 'feather' }, bare: true };
+  return {};
+}
+function medKit(type, L, civ, d) {
+  const key = type + '|' + civ; if (MEDK[key]) return MEDK[key];
+  const sty = civStyle(civ), w = L.w, t = type.toLowerCase(), k = { cav: L.cls === 'cav' };
+  let hn = sty.hat && sty.hat[L.head] !== undefined ? sty.hat[L.head] : MED_HAT[L.head]; if (hn === undefined) hn = 'nasal';
+  k.hat = hn ? (hn.indexOf('h_') === 0 ? hn : 'hm_' + hn) : null;
+  if (k.cav) {
+    const plate = /paladin|cataphract|templar|teutonic/.test(t), great = L.head === 'head_great';
+    k.rider = great ? (plate ? 'rm_plate' : 'rm_knight') : (L.head === 'head_turban' || (sty.hat && /turban/.test(sty.hat.head_helm || ''))) ? 'rm_turban' : w === 'bow' ? 'rm_bow' : 'rm_light';
+    k.prop = w === 'spear' || w === 'pike' ? 'lance' : 'sabre'; k.sub = k.prop === 'lance' ? 'lancer' : ''; k.shield = w === 'bow' ? null : great ? 'shc_kite' : 'shc_round';
+    return MEDK[key] = k;
+  }
+  k.body = L.cls === 'vill' ? 'vill' : L.cls === 'priest' ? 'robe' : L.torso === 'torso_plate' ? 'plate' : L.torso === 'torso_mail' ? 'mail' : L.torso === 'torso_robe' ? 'robe' : L.torso === 'torso_vill' ? 'vill' : (sty.bare && (L.head === 'head_bare' || L.torso === 'torso')) ? 'bare' : (w === 'bow' || w === 'jav') ? 'light' : 'tunic';
+  if (L.head === 'head_bare' && !sty.bare && L.cls === 'inf') k.hat = null;
+  k.w = w; k.props = [];
+  switch (w) {
+    case 'sword': k.props = ['w_sword']; k.clip = 'slash'; break; case 'axe': k.props = [/berserk|huskarl|axe/.test(t) && !/axeman|throw/.test(t) ? 'w_axe2' : 'w_axe']; k.clip = 'slash'; break;
+    case 'club': k.props = [/mace|macana|jaguar/.test(t) ? 'w_mace' : 'w_club']; k.clip = 'slash'; break; case 'spear': k.props = ['w_spear']; k.clip = 'melee'; break; case 'pike': k.props = ['w_pike']; k.clip = 'melee'; break;
+    case 'jav': k.props = ['w_jav']; k.clip = 'melee'; break; case 'bow': k.props = ['w_bow', 'w_string', 'w_arrow']; k.clip = 'draw'; break; case 'xbow': k.props = ['w_xbow']; k.clip = 'gun'; break;
+    case 'gun': k.props = ['musket']; k.clip = 'gun'; break; case 'staff': k.props = ['w_staff']; k.clip = 'hold'; break; case 'bomb': k.props = []; k.clip = 'melee'; break; default: k.props = []; k.clip = 'melee';
+  }
+  k.shield = (L.sh && (w === 'sword' || w === 'axe' || w === 'club' || w === 'spear')) ? (L.sh === 'armL_shield' ? 'sh_kite' : 'sh_round') : null;
+  return MEDK[key] = k;
+}
+function medCols(owner) {
+  const th = napHex(owner); if (MEDC[th]) return MEDC[th];
+  return (MEDC[th] = { th, u: NAP.cloth(th), f: NAP.cloth('#d8d0b6'), p: NAP.cloth('#e6e0cc') });
+}
+function medWork(u) {
+  if (u.state === 'building') return ['w_hammer', 'hammer'];
+  if (u.state === 'fishing24') return ['w_rod', 'hold'];
+  if (u.state === 'hunting') return ['w_jav', 'melee'];
+  const g = u.gatherType; if (u.state === 'gathering') return g === 'wood' ? ['w_axe', 'chop'] : g === 'food' ? ['w_hoe', 'dig'] : ['w_pick', 'dig'];
+  return null;
+}
+function medUnit(u, t, L, gx, gy, gz, moving, on, pp, mv) {
+  const dist = Math.hypot(gx - NAPCAM[0], gy - NAPCAM[1], gz - NAPCAM[2]) / UNIT_K, q = napLod(dist), id = u.id | 0, sd = NAP.h1(id * 0.37 + 1), yaw = -t.yaw, civ = (factions[u.owner] || {}).civ;
+  const d = (typeof UNIT_DEFS !== 'undefined' && UNIT_DEFS[u.type]) || {}, K = medKit(u.type, L, civ, d), C = medCols(u.owner);
+  if (moving && mv > 0.2) { t.nph = (t.nph || 0) + mv * SC / 1.9; t.nodo = (t.nodo || 0) + mv * SC; }
+  if (K.cav) {
+    const vms = moving ? Math.min(13, (t.v || 0) * SC / 1.3) : 0;
+    NAP.horseman(sd * 50, id, gx, gy, gz, yaw, q, T, { v: vms, odo: t.nodo || 0, melee: on && !d.isRanged, coat: C.th, face: '#d8d0b6', plume: '#e6e0cc', blan: C.th, rk: K.rider, prop: K.prop, shield: K.shield, sub: K.sub });
+    return;
+  }
+  const work = !on && !moving ? medWork(u) : null, props = work ? [work[0]] : K.props.slice(), vill = L.cls === 'vill';
+  let clip, ph, rod = 0;
+  const names = ['mt_' + K.body, K.hat].concat(props.map(p => (q <= 0 && (p === 'w_arrow' || p === 'w_string')) ? null : p));
+  if (K.shield && !work) names.push(K.shield);
+  if (vill && u.carryAmount > 0 && (moving || !work)) names.push('sack');
+  if (moving) { clip = 'march'; ph = t.nph || 0; if ((t.v || 0) > 70 && !vill) { clip = 'charge'; ph = (t.nph || 0) * 0.6; } }
+  else if (work) { clip = work[1]; ph = T * (clip === 'hold' ? .1 : .75) + sd; }
+  else if (on) {
+    if (K.clip === 'gun') { if (pp < 0.15) { clip = 'aim'; ph = .13 + pp * 2.2; } else if (pp < 0.85) { clip = 'reload'; ph = (pp - .15) / .7; rod = K.w === 'gun' ? 1 : 0; } else { clip = 'aim'; ph = .6; } }
+    else if (K.clip === 'hold') { clip = 'hold'; ph = T * .2 + sd; }
+    else { clip = K.clip; ph = K.clip === 'melee' ? pp * 1.0 : pp; }
+  } else { clip = 'stand'; ph = T * .13 + sd; }
+  NAP.parts(names, clip, ph, gx, gy, gz, yaw + (sd - .5) * .08, q, sd, C, rod);
+}
+function medDead(p, L, gx, gy, gz) {
+  const q = napLod(Math.hypot(gx - NAPCAM[0], gy - NAPCAM[1], gz - NAPCAM[2]) / UNIT_K), id = p.id | 0, sd = NAP.h1(id * 0.37 + 1), C = medCols(p.owner), yaw = -(p.yaw || 0), civ = (factions[p.owner] || {}).civ;
+  const K = medKit(p.type, L, civ, {});
+  if (K.cav) NAP.horseman(sd * 50, id, gx, gy, gz, yaw, q, T, { dead: 1, coat: C.th, face: '#d8d0b6', plume: '#e6e0cc', blan: C.th, rk: K.rider });
+  else NAP.parts(['mt_' + K.body, K.hat].concat(K.props.filter(x => x !== 'w_string' && x !== 'w_arrow')), 'dead', id % 4, gx, gy - .02, gz, yaw, q, sd, C);
+}
+function napMedOK(L) { return L.cls === 'inf' || L.cls === 'vill' || L.cls === 'priest' || (L.cls === 'cav' && L.mount === 'horse'); }
 const LOOKS = {};
 function look(type) {
   if (LOOKS[type]) return LOOKS[type];
@@ -1076,6 +1516,14 @@ function gatherAnimals() {
     let t = trk.get('a' + a.id); if (!t) { t = { x: a.x, y: a.y, ph: hash2(a.id | 0, 1) * 6, yaw: -(a.facing || 0), v: 0 }; trk.set('a' + a.id, t); }
     const dx = a.x - t.x, dy = a.y - t.y, mv = Math.hypot(dx, dy); t.x = a.x; t.y = a.y; t.seen = frameN; const want = -(a.facing || 0); let df = want - t.yaw; df = Math.atan2(Math.sin(df), Math.cos(df)); t.yaw += df * Math.min(1, dtF * 8);
     const gx = a.x * SC, gz = a.y * SC, gy = gY(a.x, a.y); if (!inView(gx, gy + 1, gz, 4)) continue;
+    if (D && NAP.inited()) {
+      NAP.animWant(a.type, D.sp);
+      if (NAP.animReady(a.type)) {
+        const mvw = mv * SC; t.v = t.v * 0.85 + (mv / Math.max(0.004, dtF)) * 0.15; if (mvw > 0.004) t.nodo = (t.nodo || 0) + mvw;
+        const dist = Math.hypot(gx - NAPCAM[0], gy - NAPCAM[1], gz - NAPCAM[2]) / UNIT_K, q = dist < 22 ? 2 : dist < 60 ? 1 : 0, vw = t.v * SC;
+        NAP.animal(a.type, q, gx, gy, gz, t.yaw, T, { id: a.id, v: vw > 0.25 ? vw : 0, odo: t.nodo || 0, graze: !D.sp.noGraze && Math.sin(T * 0.37 + (a.id | 0) * 2.3) > 0.05 }); continue;
+      }
+    }
     if (D) {
       const S = UNIT_K * D.S * 0.9, Sh = Math.max(0.1, D.rootY * 0.34); t.v = t.v * 0.85 + (mv / Math.max(0.004, dtF)) * 0.15; const spd = Math.min(1.3, t.v / 70);
       if (spd > 0.12) t.ph += mv * Math.PI / (20 * Sh * S) * (D.biped ? 1.6 : 1);
@@ -1631,8 +2079,8 @@ function gatherUnits() {
     if (attacking) { const cd = Math.max(0, u.attackCooldown || 0); if (cd > (t.lastCd || 0) + 0.01) t.cdMax = cd; const cm = Math.max(0.4, t.cdMax || cd || 1); pp = 1 - Math.min(1, cd / cm); const ph0 = 1 - Math.min(1, cd / per); if (cd !== t.lastCd && cd > t.lastCd) t.atkT = 0; t.lastCd = cd; t.atkT += dtF; on = true; k = Math.min(1, ph0 / 0.55); r = k < 0.35 ? 0.4 + (2.7 - 0.4) * (k / 0.35) : 2.7 - (2.7 - 0.45) * ((k - 0.35) / 0.65); if (L.w === 'bow' || L.w === 'xbow' || L.w === 'gun') { r = 1.2; } }
     else t.lastCd = u.attackCooldown || 0;
     if (F) { on = F.atk != null; pp = F.atk || 0; k = Math.min(1, pp / 0.55); }
-    if (NAPUSE && (L.nap || (L.kind && L.kind.indexOf('gun_') === 0))) {
-      napUnit(u, t, L, gx, gy, gz, moving, on, pp, mv);
+    if (NAPUSE && (L.nap || (L.kind && L.kind.indexOf('gun_') === 0) || napMedOK(L))) {
+      if (L.nap || L.kind) napUnit(u, t, L, gx, gy, gz, moving, on, pp, mv); else medUnit(u, t, L, gx, gy, gz, moving, on, pp, mv);
       if (u.hp < u.maxHp * 0.99 && u.hp > 0) hpBars.push([gx, gy + (L.cls === 'cav' ? 3.6 : 2.5) * sc, gz, u.hp / u.maxHp, friendly ? '#4ade80' : '#f87171']);
       continue;
     }
@@ -1652,7 +2100,7 @@ function gatherUnits() {
     const p = c.p, L = look2(p.type, p.owner); if (L.cls === 'ship' || L.cls === 'siege') { if (c.t > 3) { corpses.splice(i, 1); } continue; }
     const fall = Math.min(1, c.t / 0.55), ease = fall * fall * (3 - 2 * fall), sink = c.t > 9 ? (c.t - 9) * 0.35 : 0;
     const gx = p.x * SC, gz = p.y * SC, gy = gY(p.x, p.y) - sink; if (!inView(gx, gy + 1, gz, 4)) continue;
-    if (NAPUSE && (L.nap || (L.kind && L.kind.indexOf('gun_') === 0))) { if (L.nap) napDead(p, L, gx, gy, gz); continue; }
+    if (NAPUSE && (L.nap || (L.kind && L.kind.indexOf('gun_') === 0) || napMedOK(L))) { if (L.nap) napDead(p, L, gx, gy, gz); else if (!L.kind) medDead(p, L, gx, gy, gz); continue; }
     const base = new Float32Array(16); const psc = p.sc || 1.3; M4.trs(tmpM, gx, gy + 0.1 * ease, gz, p.yaw, psc, psc, psc);
     const c1 = Math.cos(-1.45 * ease), s1 = Math.sin(-1.45 * ease); const rot = new Float32Array(16); rot[0] = c1; rot[1] = s1; rot[4] = -s1; rot[5] = c1; rot[10] = 1; rot[15] = 1; M4.mul(tmpM, rot, base);
     drawRig(p.owner, L, base, { walk: 0, ph: p.ph || 0, sp: 0, S: 0.3, Sh: 0.4, T, id: p.id, dt: dtF, t: null, dead: ease, A: { on: false, k: 0, r: 0, tx: 0, p: 0 }, work: false, wk: 0, carry: false, cast: false });
@@ -1742,7 +2190,7 @@ function render3D(tms) {
   const tsz = 2 * R / SH; const o = [lvp[12], lvp[13]]; lvp[12] = Math.round(lvp[12] * SH / 2) / (SH / 2); lvp[13] = Math.round(lvp[13] * SH / 2) / (SH / 2);
   // gather
   for (const b of batches.keys()) b.cnt = 0; batches.clear(); hpBars = [];
-  NAPCAM = camPos; NAP.begin(); if (napNeeded()) NAP.prep(7);
+  NAPCAM = camPos; NAP.begin(); NAP.prep(7);
   if (T3.fogData && frameN % 6 === 1) fogUpdate();
   updGhost(); gatherBuildings(); ghostInst(); gatherResources(); gatherAnimals(); gatherUnits(); gatherProjectiles(); NAP.upload();
   gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
