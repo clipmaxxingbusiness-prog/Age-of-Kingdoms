@@ -47,6 +47,7 @@
     };
     const SHIPS = { fishing_ship: 'ship_fishing', transport_ship: 'ship_transport', trade_cog: 'ship_cog', galley: ['ship_galley', ['war_galley', 'galleon']], fire_galley: ['ship_fire', ['fire_ship', 'fast_fire_ship']],
         demo_raft: ['ship_demo', ['demolition_ship', 'heavy_demolition_ship']], cannon_galleon: ['ship_cannon', ['elite_cannon_galleon']], dromon: 'ship_dromon' };
+    (window.__SHIPTABS = window.__SHIPTABS || []).push(SHIPS);
     const STYLE = {   // animation style -> frame that lands the blow, and how many frames
         militia: 'sword', spearman: 'spear', huskarl: 'sword', axeman: 'sword', paladin: 'spear', archer: 'bow', skirmisher: 'jav', hand_cannoneer: 'gun', priest: 'priest', villager: 'work', scout: 'sword', knight: 'spear', battering_ram: 'ram', mangonel: 'mang', scorpion: 'scorp', trebuchet: 'treb'
     };

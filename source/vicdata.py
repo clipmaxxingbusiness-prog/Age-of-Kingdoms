@@ -72,8 +72,10 @@ nat('poles', 'Americans', [dict(stat='hp', who='villager', mult=1.15)], ['Settle
     X('v_state_militia', 'State Militia', '🔔', 'lmusk', 'barracks', 1, 'inf', 'slouch', coat='#6a5a3a', pants='#5a4a30', hc=dict(hc1='#4a3a24', hc2='#6a5a3a')),
     X('vu_rough_rider', 'Rough Rider', '🤠', 'hcav', 'fort', 3, old=True, fort=True, hp=1.3, atk=1.3, gold=25),
     SH('v_gatling', 'Gatling Gun', '⚙️', 'gat', 4, 'gatling'), SH('v_quaker', 'Quaker Gun', '🪵', 'quaker', 2, 'quaker')])
-nat('lithuanians', 'Canadians', [dict(stat='speed', who='villager', mult=1.08)], ['Settlers move 8% faster', 'Voyageurs and Mounties'], 'PCHG', dict(R='Voyageur'), None, [
-    X('vu_mountie', 'Mountie', '🍁', 'drag', 'fort', 3, old=True, fort=True, hp=1.2, atk=1.2, gold=20)])
+nat('lithuanians', 'Danes', [dict(stat='hp', who='ship', mult=1.10)], ['+10% HP for all ships', 'Snaphanes, Mounted Friskyttes, Espingols and Gunboats'], 'PC', dict(R='Skirmisher'), None, [
+    X('v_snaphane', 'Snaphane', '🔫', 'skirm', 'range', 1, 'rifle', 'tricorne', coat='#8a2a2a', pants='#e6e1d3', hc=dict(hc1='#8a2a2a', hc2='#e8e8e8')),
+    X('v_friskytte', 'Mounted Friskytte', '🐎', 'lcav', 'stable', 2, 'cgun', 'tricorne', coat='#8a2a2a', pants='#e6e1d3', hc=dict(hc1='#8a2a2a', hc2='#e8e8e8')),
+    SH('v_espingol', 'Espingol', '🎺', 'organ', 2, 'organ')])
 nat('catalans', 'Mexicans', [dict(stat='hp', who='cavalry', mult=1.1)], ['+10% cavalry HP', 'Soldados, Salteadors and Chinacos'], 'MPGC', dict(R='Insurgente', H='Chinaco'), None, [
     X('vu_soldado', 'Soldado', '🌵', 'musk', 'barracks', 1, old=True, hp=1.2, atk=1.15, gold=15),
     X('v_salteador', 'Salteador', '🔪', 'light', 'barracks', 1, 'cutlass', 'slouch', coat='#6a3a2a', pants='#e4dcc4', hc=dict(hc1='#3a2a1a', hc2='#b3262d')),

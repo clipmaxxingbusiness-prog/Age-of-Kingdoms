@@ -253,6 +253,44 @@
             const pick = ok.length ? ok : pool; return pick[Math.floor(Math.random() * pick.length)];
         };
     } catch (e) { }
+    // ---- 7b. the navy: AoE III ships with new 3D models; every people gets the ones it really had
+    (function () {
+        const D = window.SPR55_DATA = window.SPR55_DATA || {};
+        const sc = document.createElement('script'); sc.async = true; sc.src = 'packs/vic_ships.js?v=' + (window.SPR56_V || 1); document.head.appendChild(sc);
+        // [slot id, name, icon, sprite base (null = per-tier base below), stat tweaks, unique-to carrier]
+        const NV = [
+            ['fishing_ship', 'Fishing Boat', '⛵', 'ship_v_fish', {}],
+            ['transport_ship', 'Fluyt', '🚢', 'ship_v_fluyt', {}],
+            ['trade_cog', 'Merchantman', '🚢', 'ship_v_merch', {}],
+            ['galley', 'Caravel', '⛵', ['ship_v_brig', ['war_galley', 'galleon']], { hp: 150, atk: 9, range: 190 }],
+            ['fire_galley', 'Fire Brig', '🔥', ['ship_v_fire', ['fire_ship', 'fast_fire_ship']], {}],
+            ['demo_raft', 'Powder Ketch', '💣', ['ship_v_ketch', ['demolition_ship', 'heavy_demolition_ship']], {}],
+            ['cannon_galleon', 'Monitor', '🛡️', ['ship_v_mon', ['elite_cannon_galleon']], { ageReq: 4 }],
+            ['longboat', 'Gunboat', '🔱', 'ship_v_gun', { hp: 140, atk: 8, range: 200, ageReq: 2, cost: { wood: 90, gold: 45 } }, 'lithuanians'],
+            ['turtle_ship', 'Atakebune', '🏯', 'ship_v_atake', { ageReq: 3 }, 'japanese'],
+            ['dromon', 'Xebec', '🏴‍☠️', 'ship_v_xebec', { ageReq: 2, cost: { wood: 100, gold: 60 } }, 'turks'],
+            ['thirisadai', 'Dhow', '⛵', 'ship_v_dhow', { ageReq: 2 }, 'indians'],
+            ['caravel', 'Junk', '🏮', 'ship_v_junk', { ageReq: 2 }, 'chinese'],
+            ['v_war_canoe', 'War Canoe', '🛶', 'ship_v_canoe', { hp: 100, atk: 6, range: 140, ageReq: 1, cost: { wood: 80 } }, null, 'galley']
+        ];
+        const ALLSHIP = [], UNQ = {};
+        NV.forEach(([id, name, icon, spr, tw, uq, clone]) => {
+            if (clone) { UNIT_DEFS[id] = JSON.parse(JSON.stringify(UNIT_DEFS[clone])); delete UNIT_DEFS[id].isUnique; delete UNIT_DEFS[id].reqTech24; if (BUILDING_DEFS.dock.trains.indexOf(id) < 0) BUILDING_DEFS.dock.trains.push(id); }
+            const d = UNIT_DEFS[id]; if (!d) return;
+            lockName(d, name); d.icon = icon; NAME[id] = name; delete d.reqTech;
+            Object.keys(tw).forEach(k => { d[k] = (k === 'cost') ? Object.assign({}, tw[k]) : tw[k]; });
+            if (uq) { d.isUnique = uq; UNQ[id] = uq; OWNER[id] = uq; } else if (uq === undefined) { delete d.isUnique; }
+            ALLSHIP.push(id);
+            (window.__SHIPTABS || []).forEach(t => { t[id] = spr; });
+        });
+        // which people has which ships
+        const EURO = ['fishing_ship', 'transport_ship', 'trade_cog', 'galley', 'fire_galley', 'demo_raft', 'cannon_galleon'];
+        const NAVY = { turks: EURO.concat('dromon'), japanese: EURO.concat('turtle_ship'), indians: EURO.concat('thirisadai'), chinese: EURO.concat('caravel'), lithuanians: EURO.concat('longboat'),
+            aztecs: ['fishing_ship', 'v_war_canoe'], incas: ['fishing_ship', 'v_war_canoe'], cumans: ['fishing_ship', 'v_war_canoe'], mapuche: ['fishing_ship', 'v_war_canoe'], ethiopians: [], malians: [] };
+        CARR.forEach(c => { const ok = NAVY[c] || EURO; const lack = ALLSHIP.filter(id => ok.indexOf(id) < 0); CIV_DEFS[c].lacks = (CIV_DEFS[c].lacks || []).concat(lack); });
+        V.NAVY = NAVY;
+    })();
+
     const UN66 = {};
     CARR.forEach(c => { UN66[c] = {}; NAT[c].un.forEach(u => { UN66[c][u.id] = [u.cls, u.name]; }); });
     V.UN = UN66; V.OWN = OWN; V.OWNER = OWNER; V.SLOTREN = SLOTREN; V.CT = CT;
@@ -332,7 +370,219 @@
         const wrap = nm => { try { const o = window[nm] || eval(nm); } catch (e) { } };
         try { const _f9 = drawFoot9; drawFoot9 = function (u, def, fac, col) { const r = rec(u, def); if (!r) return _f9.apply(this, arguments); ctx.save(); ctx.translate(r[0], r[1]); try { return _f9.apply(this, arguments); } finally { ctx.restore(); } }; } catch (e) { console.warn('[66] recoil hook', e); }
     })();
+    // ---- 11. Cossacks-style mines: ore is a patch on the ground; a Mine on it takes 10 workers (25 with upgrades) who walk in and vanish
+    (function () {
+        const ORES = ['gold', 'iron', 'coal'], CAPS = [10, 15, 20, 25], MR = 210, RATE = 0.7;
+        const UPG = [null, { food: 500, gold: 300 }, { food: 800, gold: 500, wood: 400 }, { food: 1200, gold: 800, wood: 600 }];
+        try { Object.assign(BUILDING_DEFS.mining_camp, { name: 'Mine', icon: '⛏️', cost: { wood: 100, gold: 100 } }); } catch (e) { }
+        const isMine = b => b.type === 'mining_camp' && b.built;
+        const capOf = b => CAPS[Math.min(3, (b.lvl66 || 1) - 1)];
+        const nodeOf = id => resourcesList.find(r => r.id === id);
+        const MINED = new Set();
+        let lastToast = 0; const say = (m, t) => { const n = performance.now(); if (n - lastToast > 2500) { lastToast = n; try { showToast(m, t || 'amber'); } catch (e) { } } };
+        function cover(owner, node, needRoom) {
+            let best = null, bd = 1e9;
+            buildings.forEach(b => { if (b.owner !== owner || !isMine(b)) return; const d = Math.hypot(b.x - node.x, b.y - node.y); if (d > MR || d >= bd) return; if (needRoom && (b.in66 || []).length >= capOf(b)) return; best = b; bd = d; });
+            return best;
+        }
+        function enter(u, b) {
+            const f = factions[u.owner]; if (u.carryAmount && u.carryType && f) { f.resources[u.carryType] = (f.resources[u.carryType] || 0) + u.carryAmount; } u.carryAmount = 0;
+            b.in66 = b.in66 || []; b.in66.push(u); MINED.add(b); garrisoned.add(u.id); const i = units.indexOf(u); if (i >= 0) units.splice(i, 1);
+            selectedEntities = selectedEntities.filter(e => e.id !== u.id); delete u._toMine66; u.state = 'idle'; u.targetPos = null; u.targetEntityId = null;
+            if (u.owner === 'player') try { SoundEngine.playSFX('ui'); } catch (e) { }
+        }
+        function eject(b, list) {
+            list = list || (b.in66 || []).slice(); if (!b.in66) return 0;
+            list.forEach((u, i) => {
+                b.in66.splice(b.in66.indexOf(u), 1); garrisoned.delete(u.id); const a = Math.PI * 0.3 + i * 0.5;
+                u.x = b.x + Math.cos(a) * (b.size / 2 + 22); u.y = b.y + Math.sin(a) * (b.size / 2 + 22) + 6; u.state = 'idle'; u.targetPos = null; u.targetEntityId = null; units.push(u);
+                try { refreshUnitStats(u); } catch (e) { }
+            });
+            if (!b.in66.length) MINED.delete(b); try { updatePopCaps(); } catch (e) { } return list.length;
+        }
+        function sendTo(u, b, ore, nodeId) { u._toMine66 = b.id; u._ore66 = ore; u._node66 = nodeId; u.state = 'moving'; u.targetEntityId = null; u.targetPos = { x: b.x, y: b.y + b.size / 2 + 6 }; }
+        function tick(dt) {
+            [...units].forEach(u => {
+                if (!UNIT_DEFS[u.type] || !UNIT_DEFS[u.type].canGather) return;
+                if (u._toMine66 != null) {
+                    const b = buildings.find(x => x.id === u._toMine66);
+                    if (!b || !isMine(b) || (b.in66 || []).length >= capOf(b)) { delete u._toMine66; if (b && isMine(b) && u.owner === 'player') say('This mine is full', 'rose'); return; }
+                    if (Math.hypot(u.x - b.x, u.y - b.y) < b.size / 2 + 30) enter(u, b); else if (u.state !== 'moving') { u.state = 'moving'; u.targetPos = { x: b.x, y: b.y + b.size / 2 + 6 }; }
+                    return;
+                }
+                if (u.state !== 'gathering') return;
+                const node = nodeOf(u.targetEntityId); if (!node || ORES.indexOf(node.type) < 0) return;
+                const m = cover(u.owner, node, true);
+                if (m) { sendTo(u, m, node.type, node.id); return; }
+                if (u.owner === 'player' && factions.player && !factions.player.isAI66) {
+                    if (cover(u.owner, node, false)) say('That mine is full. Upgrade it or build another.', 'rose'); else say('Build a Mine on the ore patch first', 'amber');
+                    u.state = 'idle'; u.targetEntityId = null;
+                }
+            });
+            const mult = {};
+            MINED.forEach(b => {
+                if (!buildings.includes(b)) { eject(b, null); MINED.delete(b); return; }
+                const f = factions[b.owner]; if (!f) return;
+                if (mult[b.owner] === undefined) mult[b.owner] = (unitStat('villager', b.owner, 'gatherGold') || 1);
+                (b.in66 || []).slice().forEach(w => {
+                    let node = nodeOf(w._node66);
+                    if (!node || node.amount <= 0) { node = resourcesList.find(r => r.type === w._ore66 && r.amount > 0 && Math.hypot(r.x - b.x, r.y - b.y) <= MR); if (!node) { eject(b, [w]); return; } w._node66 = node.id; }
+                    const a = Math.min(node.amount, RATE * mult[b.owner] * dt); node.amount -= a; f.resources[w._ore66] = (f.resources[w._ore66] || 0) + a;
+                });
+            });
+        }
+        try { const _uu = updateUnits; updateUnits = function (dt) { try { tick(dt); } catch (e) { console.warn('[66] mines', e); } return _uu.apply(this, arguments); }; } catch (e) { }
+        try { const _upc = updatePopCaps; updatePopCaps = function () { _upc.apply(this, arguments); buildings.forEach(b => { if (b.in66 && b.in66.length) { const f = factions[b.owner]; if (f) f.pop += b.in66.length; } }); }; } catch (e) { }
+        // right-click a Mine with workers selected: they go in
+        try {
+            const _irc = issueRightClickCommand;
+            issueRightClickCommand = function (wx, wy) {
+                const vs = selectedEntities.filter(e => e.entityType === 'unit' && e.owner === 'player' && UNIT_DEFS[e.type].canGather);
+                const m = vs.length ? buildings.find(b => b.owner === 'player' && isMine(b) && Math.abs(wx - b.x) <= b.size / 2 && Math.abs(wy - b.y) <= b.size / 2) : null;
+                if (!m) return _irc.apply(this, arguments);
+                let node = null, bd = 1e9; resourcesList.forEach(r => { if (ORES.indexOf(r.type) < 0 || r.amount <= 0) return; const d = Math.hypot(r.x - m.x, r.y - m.y); if (d <= MR && d < bd) { node = r; bd = d; } });
+                if (!node) { say('There is no ore near this mine', 'rose'); return; }
+                let n = 0, room = capOf(m) - (m.in66 || []).length;
+                vs.forEach(u => { if (n < room) { sendTo(u, m, node.type, node.id); n++; } });
+                if (n < vs.length) say('Only ' + n + ' fit: the mine is almost full', 'amber');
+                try { SoundEngine.playSFX('ui'); } catch (e) { }
+            };
+        } catch (e) { }
+        // clicking a Mine: how many are inside, leave, upgrade
+        try {
+            const _rcp = refreshCommandPanel;
+            refreshCommandPanel = function () {
+                _rcp.apply(this, arguments);
+                const b = selectedEntities[0]; if (!b || b.entityType !== 'building' || b.type !== 'mining_camp' || !b.built || b.owner !== 'player') return;
+                const grid = document.getElementById('command-grid'), hc = document.getElementById('hover-cost'); if (!grid) return;
+                const n = (b.in66 || []).length, lvl = b.lvl66 || 1, cap = capOf(b), nx = UPG[lvl];
+                grid.appendChild(createCommandButton('⛏️', 'Miners', n + ' / ' + cap, true, () => { }, () => { hc.textContent = 'Workers inside the mine. Right-click the mine with villagers selected to send them in.'; }));
+                grid.appendChild(createCommandButton('🚪', 'Everyone out', 'Leave', n === 0, () => { eject(b); refreshCommandPanel(); }, () => { hc.textContent = 'All miners leave the mine'; }));
+                if (nx) grid.appendChild(createCommandButton('⬆️', 'Deeper shafts', 'Level ' + (lvl + 1) + ': ' + CAPS[lvl] + ' miners', !canAfford('player', nx), () => { if (!canAfford('player', nx)) return; spendResources('player', nx); b.lvl66 = lvl + 1; try { SoundEngine.playSFX('research'); } catch (e) { } showToast('Mine upgraded: now holds ' + CAPS[lvl] + ' miners', 'emerald'); refreshCommandPanel(); }, () => { hc.textContent = 'Upgrade this mine: ' + Object.keys(nx).map(k => nx[k] + ' ' + k).join(', '); }));
+            };
+        } catch (e) { }
+        // a badge over every mine you own: ⛏ workers / capacity
+        try {
+            const _da = drawAtmosphere;
+            drawAtmosphere = function () {
+                _da.apply(this, arguments);
+                buildings.forEach(b => {
+                    if (!isMine(b) || b.owner !== 'player' || !isVisibleAt(b.x, b.y)) return;
+                    const txt = '⛏ ' + (b.in66 || []).length + '/' + capOf(b) + '  Lv' + (b.lvl66 || 1), ty = b.y - b.size / 2 - 14;
+                    ctx.font = 'bold 12px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(0,0,0,0.75)'; ctx.fillRect(b.x - 40, ty - 12, 80, 17); ctx.fillStyle = '#fde68a'; ctx.fillText(txt, b.x, ty + 1);
+                });
+            };
+        } catch (e) { }
+        // ore is a flat patch of dark earth, not a pile of rocks
+        try {
+            const _drn = drawResourceNode;
+            drawResourceNode = function (res) {
+                if (ORES.indexOf(res.type) < 0) return _drn.apply(this, arguments);
+                const ratio = Math.max(0.35, res.amount / (res.maxAmount || res.amount || 1)), R = (res.radius || 18) * (0.9 + 0.3 * ratio), id = res.id || 1;
+                const base = res.type === 'coal' ? ['#16161b', '#2c2c35', '#4a4a56'] : res.type === 'iron' ? ['#4a3426', '#8a4a2a', '#9aa6bd'] : ['#4a3a1c', '#b8902a', '#ffd84a'];
+                ctx.save(); ctx.translate(res.x, res.y);
+                ctx.fillStyle = 'rgba(20,12,6,0.45)'; ctx.beginPath(); ctx.ellipse(0, 2, R * 1.25, R * 0.8, 0, 0, 6.283); ctx.fill();
+                ctx.fillStyle = base[0]; ctx.beginPath(); ctx.ellipse(0, 0, R * 1.1, R * 0.68, 0, 0, 6.283); ctx.fill();
+                let sd = id * 9301 + 49297; const rnd = () => { sd = (sd * 9301 + 49297) % 233280; return sd / 233280; };
+                for (let i = 0; i < 9; i++) { const a = rnd() * 6.283, d = Math.sqrt(rnd()) * 0.9, x = Math.cos(a) * R * d, y = Math.sin(a) * R * d * 0.6, w = 2 + rnd() * 3.2; ctx.fillStyle = i % 3 ? base[1] : base[2]; ctx.beginPath(); ctx.ellipse(x, y, w, w * 0.6, rnd(), 0, 6.283); ctx.fill(); }
+                ctx.restore();
+            };
+        } catch (e) { }
+        V.mines = { eject, MINED, capOf };
+    })();
+
+    // ---- 10. revolutions (AoE III: Definitive Edition lists). 1000 food + 1000 wood + 1000 gold, once per game, from the Town Center
+    (function () {
+        const M = (stat, who, mult) => ({ stat, who, mult }), A = (stat, who, add) => ({ stat, who, add });
+        const REV = {
+            canada: ['Canada', '🍁', null, [A('atk', 'villager', 6), M('hp', 'villager', 1.15)], 'Settlers fight back: +6 attack and +15% HP for Settlers'],
+            haiti: ['Haiti', '✊', null, [M('hp', 'military', 1.10)], 'Maroon fighters: +10% HP for all soldiers'],
+            south_africa: ['South Africa', '🦁', null, [M('gatherWood', 'villager', 1.15), M('gatherGold', 'villager', 1.15), M('gatherFarm', 'villager', 1.15)], 'Settlers gather 15% faster'],
+            usa: ['United States', '🦅', 'poles', [M('hp', 'military', 1.05)], 'You become the Americans: Regulars, State Militia, Sharpshooters, Gatling Guns. +5% soldier HP'],
+            rev_france: ['Revolutionary France', '🇫🇷', null, [M('atk', 'infantry', 1.15), M('speed', 'infantry', 1.05)], 'Levée en masse: +15% infantry attack, +5% infantry speed'],
+            argentina: ['Argentina', '🐎', null, [M('speed', 'cavalry', 1.10), M('gatherForage', 'villager', 1.10)], 'Gauchos: +10% cavalry speed, +10% food gathering'],
+            chile: ['Chile', '⚔️', null, [M('atk', 'cavalry', 1.20)], 'Hussars of Death: +20% cavalry attack'],
+            gran_colombia: ['Gran Colombia', '🌎', null, [M('hp', 'military', 1.08), M('atk', 'infantry', 1.05)], 'Independence Guards: +8% soldier HP, +5% infantry attack'],
+            mexico: ['Mexico', '🌵', 'catalans', [M('hp', 'cavalry', 1.08)], 'You become the Mexicans: Soldados, Salteadors, Chinacos. +8% cavalry HP'],
+            peru: ['Peru', '🦙', null, [M('hp', 'military', 1.05), M('atk', 'military', 1.05)], 'Bolívar leads the way: +5% soldier HP and attack'],
+            barbary: ['Barbary States', '🏴‍☠️', null, [M('gatherGold', 'villager', 1.20), M('atk', 'ranged', 1.10)], 'Corsairs: +20% gold gathering, +10% ranged attack'],
+            brazil: ['Brazil', '🌴', null, [M('trainTime', 'military', 0.85)], 'Voluntários da Pátria: soldiers train 15% faster'],
+            indonesia: ['Indonesia', '🐘', null, [M('hp', 'melee', 1.12)], 'Javanese warriors: +12% melee HP'],
+            egypt: ['Egypt', '🏺', null, [M('atk', 'cavalry', 1.15)], 'Mamelukes: +15% cavalry attack'],
+            finland: ['Finland', '🌲', null, [M('speed', 'infantry', 1.10), M('range', 'ranged', 1.10)], 'Karelian Jägers: +10% infantry speed, +10% ranged range'],
+            hungary: ['Hungary', '🏰', null, [M('hp', 'building', 1.20), M('atk', 'tower', 1.15)], 'Border fortresses: +20% building HP, +15% tower attack'],
+            romania: ['Romania', '🐺', null, [M('speed', 'cavalry', 1.08), M('hp', 'cavalry', 1.08)], 'Roșiori: +8% cavalry speed and HP']
+        };
+        const RLIST = { britons: ['canada', 'haiti', 'south_africa', 'usa'], franks: ['canada', 'haiti', 'rev_france', 'usa'], spanish: ['argentina', 'chile', 'gran_colombia', 'mexico', 'peru'],
+            portuguese: ['barbary', 'brazil', 'gran_colombia', 'indonesia', 'peru'], burgundians: ['brazil', 'indonesia', 'south_africa', 'usa'], teutons: ['argentina', 'gran_colombia', 'hungary'],
+            slavs: ['finland', 'hungary', 'romania'], turks: ['barbary', 'egypt', 'hungary', 'romania'], danes: ['finland', 'usa'], italians: ['argentina', 'barbary', 'brazil', 'usa'],
+            papal: ['barbary', 'hungary'], lithuanians: ['finland', 'usa'] };
+        const COST = { food: 1000, wood: 1000, gold: 1000 };
+        Object.keys(REV).forEach(id => { const r = REV[id]; RESEARCH_DEFS['rev66_' + id] = { name: 'Revolution: ' + r[0], icon: r[1], cost: {}, time: 1, age: 1, req: null, desc: r[4], hide: true, effects: r[3].map(e => Object.assign({ hide: true }, e)) }; });
+        function reskin(fac, old, nw) {   // the new people keeps what the old people had built: unit art of the old unique units carries over
+            const D = window.SPR55_DATA || {}, U = window.SPR56_UNI || {};
+            Object.keys(D).forEach(k => { if (k.indexOf(old + '/u_') === 0) { const nk = nw + k.slice(old.length); if (!(nk in D)) { try { Object.defineProperty(D, nk, { configurable: true, enumerable: true, get() { return D[k]; }, set(v) { } }); } catch (e) { } } } });
+            if (U[old]) { U[nw] = U[nw] || {}; Object.keys(U[old]).forEach(id => { if (!U[nw][id]) U[nw][id] = U[old][id]; }); }
+        }
+        function doRevolt(owner, id) {
+            const fac = factions[owner], r = REV[id]; if (!fac || !r || fac.rev66) return false;
+            if (!canAfford(owner, COST)) return false;
+            spendResources(owner, COST);
+            fac.rev66 = id; const old = fac.civ;
+            if (r[2] && CIV_DEFS[r[2]]) { reskin(fac, old, r[2]); fac.civ = r[2]; }
+            fac.upgrades = fac.upgrades || {}; fac.upgrades['rev66_' + id] = true; refreshAllStats(owner);
+            const tc = buildings.find(b => b.owner === owner && b.type === 'town_center' && b.built);
+            if (tc) {
+                ['militia', 'militia', 'militia', 'militia', 'hand_cannoneer', 'hand_cannoneer', 'scout', 'scout'].forEach((t, i) => {
+                    if (!UNIT_DEFS[t] || civLacks(fac.civ, t)) return; const a = i * 0.8;
+                    const u = createUnit(t, owner, tc.x + Math.cos(a) * (tc.size / 2 + 30), tc.y + Math.sin(a) * (tc.size / 2 + 30)); units.push(u);
+                });
+            }
+            try { updatePopCaps(); } catch (e) { }
+            if (owner === 'player') { showToast(r[1] + ' ' + r[0] + '! The revolution has begun: ' + r[4], 'emerald'); try { SoundEngine.playSFX('ageup'); } catch (e) { } try { refreshCommandPanel(); } catch (e) { } }
+            else if (isAllied(owner, 'player')) showToast('Your ally rose up as ' + r[0] + '!', 'amber'); else showToast('The ' + (fac.name || 'enemy') + ' empire rose up as ' + r[0] + '!', 'amber');
+            return true;
+        }
+        function openRevolt() {
+            const fac = factions.player; const opts = RLIST[fac.civ] || []; if (!opts.length || fac.rev66) return;
+            let ov = document.getElementById('rev66'); if (ov) ov.remove();
+            ov = document.createElement('div'); ov.id = 'rev66'; ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:99999;display:flex;align-items:center;justify-content:center;font-family:inherit';
+            const box = document.createElement('div'); box.style.cssText = 'background:#1c1510;border:2px solid #b8923a;border-radius:10px;padding:18px 22px;max-width:560px;width:92%;color:#e8d9b4';
+            box.innerHTML = '<div style="font-size:22px;color:#e8c36a;margin-bottom:4px">✊ Revolution</div><div style="font-size:13px;opacity:.85;margin-bottom:12px">Break away and become a new nation. Costs <b>1000 food, 1000 wood and 1000 gold</b>. You keep everything you have built. One time only.</div>';
+            opts.forEach(id => {
+                const r = REV[id], b = document.createElement('button'); const ok = canAfford('player', COST);
+                b.style.cssText = 'display:block;width:100%;text-align:left;margin:6px 0;padding:9px 12px;background:' + (ok ? '#33271a' : '#222') + ';border:1px solid #8a6d2e;border-radius:6px;color:#f0e2bd;cursor:' + (ok ? 'pointer' : 'not-allowed') + ';opacity:' + (ok ? 1 : .55);
+                b.innerHTML = '<div style="font-size:16px">' + r[1] + ' <b>' + r[0] + '</b></div><div style="font-size:12px;opacity:.85">' + r[4] + '</div>';
+                b.onclick = () => { if (!canAfford('player', COST)) { showToast('You need 1000 food, 1000 wood and 1000 gold', 'rose'); return; } ov.remove(); doRevolt('player', id); };
+                box.appendChild(b);
+            });
+            const c = document.createElement('button'); c.textContent = 'Not now'; c.style.cssText = 'margin-top:10px;padding:6px 14px;background:#2a2a2a;border:1px solid #555;border-radius:6px;color:#ddd;cursor:pointer'; c.onclick = () => ov.remove(); box.appendChild(c);
+            ov.appendChild(box); ov.onclick = e => { if (e.target === ov) ov.remove(); }; document.body.appendChild(ov);
+        }
+        try {
+            const _rcp = refreshCommandPanel;
+            refreshCommandPanel = function () {
+                _rcp.apply(this, arguments);
+                const f = selectedEntities[0]; if (!f || f.entityType !== 'building' || f.type !== 'town_center' || !f.built || f.owner !== 'player') return;
+                const fac = factions.player; if (!RLIST[fac.civ] || fac.rev66) return;
+                const grid = document.getElementById('command-grid'), hc = document.getElementById('hover-cost'); if (!grid) return;
+                const locked = (fac.age || 1) < 2;
+                grid.appendChild(createCommandButton('✊', 'Revolution', '1000 each', locked, () => openRevolt(), () => { hc.textContent = locked ? 'Needs the Commerce Age' : 'Become a new nation: 1000 food, 1000 wood, 1000 gold'; }));
+            };
+        } catch (e) { console.warn('[66] revolution button', e); }
+        // computer players revolt too, once rich enough in the Fortress Age
+        setInterval(() => {
+            try {
+                Object.keys(factions).forEach(id => {
+                    const f = factions[id]; if (!f || f.isHuman || id === 'player' || f.rev66 || f.defeated || !RLIST[f.civ] || (f.age || 1) < 3) return;
+                    const R = f.resources || {}; if (R.food < 1300 || R.wood < 1300 || R.gold < 1300 || Math.random() > 0.3) return;
+                    const o = RLIST[f.civ]; doRevolt(id, o[Math.floor(Math.random() * o.length)]);
+                });
+            } catch (e) { }
+        }, 5000);
+        V.REV = REV; V.RLIST = RLIST; V.doRevolt = doRevolt;
+    })();
     document.title = 'Empires at War: Victorian';
     setInterval(() => { try { document.querySelectorAll('h1,h2,div,span').forEach(e => { if (e.children.length === 0 && /^\s*MEDIEVAL\s*$/.test(e.textContent)) e.textContent = 'VICTORIAN'; }); } catch (e) { } }, 1500);
-    console.log('[0.6.1] Victorian mode on: ' + CARR.length + ' peoples, no stone');
+    console.log('[0.7.0] Victorian mode on: ' + CARR.length + ' peoples, no stone');
 })();

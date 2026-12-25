@@ -129,7 +129,7 @@ NAT = {
     'italians':  N('#2d6a3a', '#e6e1d3', 'slouch', 'slouch', 'slouch', 'shako', OLIVE, 'mus', '#2a1d16', rcoat='#2d4a6a', ccoat='#2d6a3a', hc=dict(hc1='#25201d', hc2='#1c3f24')),
     'papal':     N('#a8262c', '#e6e1d3', 'bicorne', 'bearskin', 'bicorne', 'shako', OLIVE, 'mus', '#2a1d16', rcoat='#8a2a2a', ccoat='#a8262c', belts='#f2eee2'),
     'poles':     N('#1e3f7a', '#e6e1d3', 'bicorne', 'mitre', 'kepi', 'shako', FAIR, 'mus', '#8a5a2a', rcoat='#3a4a58', ccoat='#a82a2e', hc=dict(hc2='#b3262d')),
-    'lithuanians': N('#a8262c', '#6a5a46', 'slouch', 'slouch', 'slouch', 'slouch', FAIR, 'full', '#6a4426', rcoat='#6a4a2a', ccoat='#a8262c', hc=dict(hc2='#a8262c')),
+    'lithuanians': N('#c8102e', '#f2f2f2', 'tricorne', 'shako', 'kepi', 'shako', FAIR, 'mus', '#e8e8e8', rcoat='#4a5a3a', ccoat='#c8102e', hc=dict(hc2='#f2f2f2')),
     'catalans':  N('#2f6a42', '#e6e1d3', 'shako', 'shako', 'shako', 'shako', OLIVE, 'mus', '#2a1d16', rcoat='#2f6a42', ccoat='#2f6a42', hc=dict(hc2='#b3262d')),
     'japanese':  N('#2f3f6a', '#3a3a44', 'kepi', 'kepi', 'kepi', 'kepi', EAST, False, '#1c1c20', rcoat='#2f3f6a', ccoat='#2f3f6a', hc=dict(hc1='#2f3f6a', hc2='#d6b04a')),
     'chinese':   N('#2a5a8a', '#3a3a44', 'jingasa', 'jingasa', 'jingasa', 'jingasa', EAST, 'goatee', '#1c1c20', rcoat='#8a2a2a', ccoat='#b3262d', hc=dict(hc1='#2a5a8a')),

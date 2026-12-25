@@ -1164,45 +1164,92 @@
    ]
   },
   "lithuanians": {
-   "name": "Canadians",
+   "name": "Danes",
    "fx": [
     {
      "stat": "speed",
-     "who": "villager",
-     "mult": 1.08
+     "who": "cavalry",
+     "mult": 1.06
     }
    ],
    "txt": [
-    "Settlers move 8% faster",
-    "Voyageurs and Mounties"
+    "+6% cavalry speed",
+    "Snaphanes, Mounted Friskyttes, Espingols and Gunboats"
    ],
    "lacks": [
     "spearman",
-    "knight",
-    "scout",
-    "hand_cannoneer"
+    "knight"
    ],
    "ren": {
-    "archer": "Voyageur"
+    "archer": "Skirmisher"
    },
    "ages": {},
    "un": [
     {
-     "id": "vu_mountie",
-     "name": "Mountie",
-     "icon": "\ud83c\udf41",
-     "cls": "drag",
-     "bld": "fort",
-     "age": 3,
-     "old": true,
-     "fort": true,
-     "mods": {
-      "hp": 1.2,
-      "atk": 1.2,
-      "gold": 20
+     "id": "v_snaphane",
+     "name": "Snaphane",
+     "icon": "\ud83d\udd2b",
+     "cls": "skirm",
+     "bld": "range",
+     "age": 1,
+     "old": false,
+     "fort": false,
+     "mods": {},
+     "spec": {
+      "role": "rifle",
+      "hat": "tricorne",
+      "coat": "#8a2a2a",
+      "pants": "#e6e1d3",
+      "hc": {
+       "hc1": "#8a2a2a",
+       "hc2": "#e8e8e8"
+      },
+      "ex": {},
+      "skin": null
+     },
+     "style": "gun",
+     "kind": "i",
+     "role": "rifle"
+    },
+    {
+     "id": "v_friskytte",
+     "name": "Mounted Friskytte",
+     "icon": "\ud83d\udc0e",
+     "cls": "lcav",
+     "bld": "stable",
+     "age": 2,
+     "old": false,
+     "fort": false,
+     "mods": {},
+     "spec": {
+      "role": "cgun",
+      "hat": "tricorne",
+      "coat": "#8a2a2a",
+      "pants": "#e6e1d3",
+      "hc": {
+       "hc1": "#8a2a2a",
+       "hc2": "#e8e8e8"
+      },
+      "ex": {},
+      "skin": null
      },
      "style": "lance",
-     "kind": "c"
+     "kind": "c",
+     "role": "cgun"
+    },
+    {
+     "id": "v_espingol",
+     "name": "Espingol",
+     "icon": "\ud83c\udfba",
+     "cls": "organ",
+     "bld": "foundry",
+     "age": 2,
+     "old": false,
+     "fort": false,
+     "mods": {},
+     "shared": "organ",
+     "style": "mang",
+     "kind": "w"
     }
    ]
   },
@@ -3051,6 +3098,7 @@
   "v_leather": "leather",
   "v_gatling": "gatling",
   "v_quaker": "quaker",
+  "v_espingol": "organ",
   "v_flaming_arrow": "rocket",
   "v_flying_crow": "rocket"
  }
