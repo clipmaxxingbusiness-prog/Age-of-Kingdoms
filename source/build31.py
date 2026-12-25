@@ -28,7 +28,7 @@ rep("huts.slice().sort((a, b) => a[1] - b[1]).forEach(([x, y], i) => HUTS[kind](
 h=re.sub(r'selectedEntities(?: && selectedEntities)?\.some\(e => e\.id === (\w+)\.id\)', r'SEL51.has(\1.id)', h)
 exec(open('/home/claude/work/patch64.py').read())
 exec(open('/home/claude/work/patch65.py').read())
-h=h.replace('v27.0','Beta 0.11.0')
+h=h.replace('v27.0','Beta 0.12.0')
 h=h.replace("const OUT9 = '#1c1410';","const OUT9 = 'rgba(30,22,16,.45)';")
 h=h.replace('Age of Kingdoms — Medieval Real-Time Strategy','Empires at War: Medieval — Real-Time Strategy').replace('Age of Kingdoms Menu Backdrop','Empires at War: Medieval Menu Backdrop').replace('AGE OF<br/>KINGDOMS','EMPIRES AT WAR:<br/>MEDIEVAL')
 
@@ -41,7 +41,7 @@ BOOT = """<style id="boot54css">:root{--hf:'Abril Fatface','Playfair Display',Ge
 h=h.replace('</head>',BOOT+'</head>',1)
 h=h.replace('<body class="h-screen w-screen flex flex-col select-none">','<body class="h-screen w-screen flex flex-col select-none"><div id="boot54"><b>EMPIRES AT WAR<br>MEDIEVAL</b><small>LOADING</small><i></i></div><script>(function(){var f=function(){var m=document.getElementById("m29"),b=document.getElementById("boot54");if(b&&m&&m.classList.contains("on")){setTimeout(function(){b.classList.add("off");setTimeout(function(){b.remove()},600)},350);return true}return false};var n=0,iv=setInterval(function(){if(f()||++n>160){clearInterval(iv);var b=document.getElementById("boot54");if(b){b.classList.add("off");setTimeout(function(){b.remove()},600)}}},100)})()</script>',1)
 
-h=h.replace('<span>Beta 0.4.6</span>','<span>Beta 0.11.0</span>')
+h=h.replace('<span>Beta 0.4.6</span>','<span>Beta 0.12.0</span>')
 h=h.replace('<span>BETA 0.3</span>','<span>BETA 0.4.12</span>')
 h=h.replace('<span>BETA 0.4.12</span>','<span>BETA 0.11.0</span>')
 open(OUT,'w',encoding='utf8').write(h); print('ok',len(h))
