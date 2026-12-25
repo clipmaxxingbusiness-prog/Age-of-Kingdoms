@@ -511,12 +511,18 @@
             egypt: ['Egypt', '🏺', null, [M('atk', 'cavalry', 1.15)], 'Mamelukes: +15% cavalry attack'],
             finland: ['Finland', '🌲', null, [M('speed', 'infantry', 1.10), M('range', 'ranged', 1.10)], 'Karelian Jägers: +10% infantry speed, +10% ranged range'],
             hungary: ['Hungary', '🏰', null, [M('hp', 'building', 1.20), M('atk', 'tower', 1.15)], 'Border fortresses: +20% building HP, +15% tower attack'],
-            romania: ['Romania', '🐺', null, [M('speed', 'cavalry', 1.08), M('hp', 'cavalry', 1.08)], 'Roșiori: +8% cavalry speed and HP']
+            romania: ['Romania', '🐺', null, [M('speed', 'cavalry', 1.08), M('hp', 'cavalry', 1.08)], 'Roșiori: +8% cavalry speed and HP'],
+            baja: ['Baja California', '🏜️', null, [M('gatherGold', 'villager', 1.15), M('atk', 'ranged', 1.05)], 'Walker\'s filibusters: +15% gold gathering, +5% ranged attack'],
+            yucatan: ['Yucatán', '🌶️', null, [M('hp', 'infantry', 1.10), M('gatherFarm', 'villager', 1.10)], 'Henequen hacendados: +10% infantry HP, +10% farm gathering'],
+            maya: ['Maya', '🗿', null, [M('hp', 'military', 1.08), M('speed', 'infantry', 1.05)], 'Cruzob warriors: +8% soldier HP, +5% infantry speed'],
+            california: ['California', '🐻', null, [M('atk', 'cavalry', 1.12), M('gatherGold', 'villager', 1.10)], 'Gold Rush and Lancers: +12% cavalry attack, +10% gold gathering'],
+            texas: ['Texas', '🤠', null, [M('atk', 'siege', 1.12), M('hp', 'building', 1.10)], 'Remember the Alamo: +12% artillery attack, +10% building HP'],
+            central_america: ['Central America', '🌋', null, [M('gatherForage', 'villager', 1.10), M('hp', 'infantry', 1.08)], 'Federal Republic: +10% food gathering, +8% infantry HP']
         };
         const RLIST = { britons: ['canada', 'haiti', 'south_africa', 'usa'], franks: ['canada', 'haiti', 'rev_france', 'usa'], spanish: ['argentina', 'chile', 'gran_colombia', 'mexico', 'peru'],
             portuguese: ['barbary', 'brazil', 'gran_colombia', 'indonesia', 'peru'], burgundians: ['brazil', 'indonesia', 'south_africa', 'usa'], teutons: ['argentina', 'gran_colombia', 'hungary'],
             slavs: ['finland', 'hungary', 'romania'], turks: ['barbary', 'egypt', 'hungary', 'romania'], danes: ['finland', 'usa'], italians: ['argentina', 'barbary', 'brazil', 'usa'],
-            papal: ['barbary', 'hungary'], lithuanians: ['finland', 'usa'] };
+            papal: ['barbary', 'hungary'], catalans: ['baja', 'yucatan', 'maya', 'california', 'texas', 'central_america'] };
         const COST = { food: 1000, wood: 1000, gold: 1000 };
         Object.keys(REV).forEach(id => { const r = REV[id]; RESEARCH_DEFS['rev66_' + id] = { name: 'Revolution: ' + r[0], icon: r[1], cost: {}, time: 1, age: 1, req: null, desc: r[4], hide: true, effects: r[3].map(e => Object.assign({ hide: true }, e)) }; });
         function reskin(fac, old, nw) {   // the new people keeps what the old people had built: unit art of the old unique units carries over
@@ -528,7 +534,7 @@
             const fac = factions[owner], r = REV[id]; if (!fac || !r || fac.rev66) return false;
             if (!canAfford(owner, COST)) return false;
             spendResources(owner, COST);
-            fac.rev66 = id; const old = fac.civ;
+            fac.rev66 = id; const old = fac.civ; fac.mother66 = old;
             if (r[2] && CIV_DEFS[r[2]]) { reskin(fac, old, r[2]); fac.civ = r[2]; }
             fac.upgrades = fac.upgrades || {}; fac.upgrades['rev66_' + id] = true; refreshAllStats(owner);
             const tc = buildings.find(b => b.owner === owner && b.type === 'town_center' && b.built);
@@ -580,9 +586,17 @@
                 });
             } catch (e) { }
         }, 5000);
+        // Danes (AoE III wiki): age-ups are 20% cheaper, and they cannot revolt
+        (function () {
+            const isAge = c => { try { return Object.keys(AGES).some(k => AGES[k] && AGES[k].cost === c); } catch (e) { return false; } };
+            const cheap = (o, c) => { const f = factions[o]; if (!f || f.civ !== 'lithuanians' || !isAge(c)) return c; const r = {}; Object.keys(c).forEach(k => { r[k] = Math.round(c[k] * 0.8); }); return r; };
+            try { const _ca = canAfford; canAfford = function (o, c) { return _ca.call(this, o, cheap(o, c)); }; } catch (e) { }
+            try { const _sp = spendResources; spendResources = function (o, c) { return _sp.call(this, o, cheap(o, c)); }; } catch (e) { }
+            try { const _ft = formatCostText; formatCostText = function (c) { return _ft.call(this, (factions.player && factions.player.civ === 'lithuanians') ? cheap('player', c) : c); }; } catch (e) { }
+        })();
         V.REV = REV; V.RLIST = RLIST; V.doRevolt = doRevolt;
     })();
     document.title = 'Empires at War: Victorian';
     setInterval(() => { try { document.querySelectorAll('h1,h2,div,span').forEach(e => { if (e.children.length === 0 && /^\s*MEDIEVAL\s*$/.test(e.textContent)) e.textContent = 'VICTORIAN'; }); } catch (e) { } }, 1500);
-    console.log('[0.7.2] Victorian mode on: ' + CARR.length + ' peoples, no stone');
+    console.log('[0.7.3] Victorian mode on: ' + CARR.length + ' peoples, no stone');
 })();

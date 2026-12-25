@@ -1165,15 +1165,9 @@
   },
   "lithuanians": {
    "name": "Danes",
-   "fx": [
-    {
-     "stat": "speed",
-     "who": "cavalry",
-     "mult": 1.06
-    }
-   ],
+   "fx": [],
    "txt": [
-    "+6% cavalry speed",
+    "Age-ups cost 20% less (but no revolution)",
     "Snaphanes, Mounted Friskyttes, Espingols and Gunboats"
    ],
    "lacks": [

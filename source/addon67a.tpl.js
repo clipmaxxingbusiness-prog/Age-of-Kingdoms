@@ -1,5 +1,5 @@
 // ======================================================================
-// 0.7.2 — ACCOUNTS (always on) and HOME CITY CARDS + DECK BUILDER (Victorian mode)
+// 0.7.3 — ACCOUNTS (always on) and HOME CITY CARDS + DECK BUILDER (Victorian mode)
 //   Accounts: a name like "Doge"; its campaign, settings, preferences and decks are kept apart from other accounts (in this browser).
 //   Home City: the Royal Levy becomes the AoE III Home City. Each people has its own pool of shipment cards; you build a deck of 25.
 // ======================================================================
@@ -103,7 +103,7 @@
     const V = window.G66, L = window.LEVY51;
     if (!V || !V.on || !L) return;
     bDeck.style.display = '';
-    const HCDATA = /*HCDATA*/null;
+    const HCDATA = /*HCDATA*/null, REVDECK = /*REVDECK*/null;
     const AGE_V = { 1: 'Exploration Age', 2: 'Commerce Age', 3: 'Fortress Age', 4: 'Industrial Age' };
     Object.assign(L.AGE_N, AGE_V);
     // ---- AoE III unit names -> the unit ids of this game
@@ -142,9 +142,9 @@
     }
     const num = s => parseFloat(String(s).replace(/,/g, ''));
     const RESW = { food: 'food', wood: 'wood', coin: 'gold', gold: 'gold' };
-    function parseCard(r, civ) {
+    function parseCard(r, civ, sfx) {
         const [rid, name, eff, dk] = r, a = dk[civ];
-        const c = { id: 'hc_' + rid + '_' + civ, rawId: rid, age: Math.min(4, Math.max(1, a[0] + 1)), name, ico: 'crown', kind: 'gold', ship: [], res: {}, up: [], text: '' };
+        const c = { id: 'hc_' + rid + '_' + (sfx || civ), rawId: rid, age: Math.min(4, Math.max(1, a[0] + 1)), name, ico: 'crown', kind: 'gold', ship: [], res: {}, up: [], text: '' };
         c.maxN = a[1]; if (/^TEAM /.test(name)) c.kind = 'green';
         if (a[1] < 0) { c.kind = 'purple'; c.cd = 40; c.cdAdd = 6; } else if (a[1] > 1) { c.kind = c.kind === 'green' ? 'green' : 'gold'; c.cd = 20; c.cdAdd = 0; c.multi = a[1]; c.endlessLike = true; }
         const mres = name.match(/(\d[\d,]*)\s*(Food|Wood|Coin|Gold)/i); const info = [];
@@ -190,7 +190,7 @@
     const POOL = {};
     function poolFor(civ) {
         if (POOL[civ]) return POOL[civ]; if (!Object.keys(nameMap).length) buildNames();
-        const arr = HCDATA.filter(r => r[3][civ]).map(r => parseCard(r, civ));
+        const arr = HCDATA.filter(r => !r[4] && r[3][civ]).map(r => parseCard(r, civ));
         arr.sort((a, b) => a.age - b.age || (a.info ? 1 : 0) - (b.info ? 1 : 0) || a.name.localeCompare(b.name));
         return POOL[civ] = arr;
     }
@@ -215,7 +215,18 @@
     const decks = () => { try { return JSON.parse(localStorage.getItem(DK)) || {}; } catch (e) { return {}; } };
     const saveDeck = (civ, ids) => { const d = decks(); d[civ] = ids; try { localStorage.setItem(DK, JSON.stringify(d)); } catch (e) { } saveAcct(); };
     function deckIds(civ, human) { const ok = new Set(poolFor(civ).map(c => c.id)); const s = human ? decks()[civ] : null; return (s || defaultDeck(civ)).filter(id => ok.has(id)); }
-    L.deckOf = function (f) { poolFor(f.civ); const ids = deckIds(f.civ, f.id === 'player'); return ids.map(id => L.CARDS[id]).filter(Boolean).sort((a, b) => a.age - b.age); };
+    // after a revolution the Home City becomes the revolution's own deck (all of its cards)
+    const BYID = {}; let byidDone = 0;
+    function revDeck(f) {
+        if (!byidDone) { HCDATA.forEach(r => { BYID[r[0]] = r; }); byidDone = 1; } if (!Object.keys(nameMap).length) buildNames();
+        const nat = f.rev66, mo = f.mother66 || f.civ; f._rv67 = f._rv67 || {};
+        if (!f._rv67[nat]) f._rv67[nat] = (REVDECK[nat] || []).map(id => BYID[id]).filter(Boolean).map(r => { const k = r[3][mo] ? mo : Object.keys(r[3])[0]; return parseCard(r, k, 'r_' + nat); });
+        return f._rv67[nat];
+    }
+    L.revDeck = revDeck;
+    L.deckOf = function (f) {
+        if (f.rev66 && REVDECK[f.rev66]) return revDeck(f).slice().sort((a, b) => a.age - b.age);
+        poolFor(f.civ); const ids = deckIds(f.civ, f.id === 'player'); return ids.map(id => L.CARDS[id]).filter(Boolean).sort((a, b) => a.age - b.age); };
     L.deckSize = DECK;
     // ships arrive at the nearest dock, in the water
     setInterval(() => {
@@ -273,5 +284,5 @@
             const fl = document.getElementById('flag54'); if (fl) { fl.title = 'Home City (H)'; fl.querySelectorAll('*').forEach(e => { if (e.children.length === 0 && /ROYAL LEVY/i.test(e.textContent)) e.textContent = 'HOME CITY'; }); }
         } catch (e) { }
     }, 1000);
-    console.log('[0.7.2] Home City: ' + HCDATA.length + ' cards (AoE III data)');
+    console.log('[0.7.3] Home City: ' + HCDATA.length + ' cards (AoE III data)');
 })();
