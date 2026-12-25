@@ -452,6 +452,7 @@ function gatherBuildings() {
     if (ISWALL(b.type)) yaw = wallYaw(b);
     M4.trs(tmpM, gx, gy - 0.12, gz, yaw, sz, sz * (0.25 + 0.75 * prog), sz);
     const t = teamRGB(b.owner); addInst(g, tmpM, famOf(b.owner), t[0], t[1], t[2]);
+    if (b.maxHp && b.hp > 0 && (b.hp < b.maxHp * 0.99 || b.built === false)) { const hh = g.h * sz + 1.2, fr = b.built === false ? prog : b.hp / b.maxHp; hpBars.push([gx, gy + hh, gz, fr, b.built === false ? '#fbbf24' : (isAlly(b.owner) ? '#4ade80' : '#f87171')]); }
   }
 }
 function tcKey(b) { const a = typeof factions !== 'undefined' && factions[b.owner] ? (factions[b.owner].age | 0) : 3; return a <= 1 ? 'town_center_a1' : a === 2 ? 'town_center_a2' : a >= 4 ? 'town_center_a4' : 'town_center'; }
@@ -1037,7 +1038,7 @@ function render3D(tms) {
   // gather
   for (const b of batches.keys()) b.cnt = 0; batches.clear(); hpBars = [];
   if (T3.fogData && frameN % 6 === 1) fogUpdate();
-  gatherBuildings(); gatherResources(); gatherAnimals(); gatherUnits(); gatherProjectiles();
+  updGhost(); gatherBuildings(); ghostInst(); gatherResources(); gatherAnimals(); gatherUnits(); gatherProjectiles();
   gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
   // ---- shadow pass
   gl.bindFramebuffer(gl.FRAMEBUFFER, shFBO); gl.viewport(0, 0, SH, SH); gl.clear(gl.DEPTH_BUFFER_BIT); gl.colorMask(false, false, false, false);
@@ -1074,21 +1075,181 @@ function render3D(tms) {
   E3.stats = { calls: batches.size, inst: [...batches.keys()].reduce((a, g) => a + g.cnt, 0), tris: [...batches.keys()].reduce((a, g) => a + g.cnt * g.n / 3, 0) | 0 };
 }
 function upload(g) { gl.bindBuffer(gl.ARRAY_BUFFER, g.ib); const need = g.cnt * 80; if (need > g.bufBytes) { g.bufBytes = Math.max(need, g.bufBytes * 2); gl.bufferData(gl.ARRAY_BUFFER, g.bufBytes, gl.DYNAMIC_DRAW); } gl.bufferSubData(gl.ARRAY_BUFFER, 0, g.data, 0, g.cnt * 20); }
-function drawOverlay(W, H) {
-  ovx.clearRect(0, 0, ov.width, ov.height); const k = ov.width / W, m = vpM;
-  for (const b of hpBars) {
-    const x = b[0], y = b[1], z = b[2], cx = m[0] * x + m[4] * y + m[8] * z + m[12], cy = m[1] * x + m[5] * y + m[9] * z + m[13], cw = m[3] * x + m[7] * y + m[11] * z + m[15]; if (cw <= 0) continue;
-    const sx = (cx / cw * 0.5 + 0.5) * ov.width, sy = (1 - (cy / cw * 0.5 + 0.5)) * ov.height, w = Math.max(14, Math.min(34, 900 / cam.D * 0.5));
-    ovx.fillStyle = 'rgba(0,0,0,.65)'; ovx.fillRect(sx - w / 2 - 1, sy - 1, w + 2, 5); ovx.fillStyle = b[4]; ovx.fillRect(sx - w / 2, sy, w * Math.max(0, b[3]), 3);
-  }
+// ================================================================ PLAY3D BEGIN
+// Makes the 3D view playable: the mouse is turned into the world point the game's own 2D click code expects,
+// so selecting, orders, building and every add-on keep working unchanged.
+const mouse3 = { x: 0, y: 0, in: false }; let selBox = null, markers = [], ghost = null, lastClick = { t: 0, id: -1 }, hoverT = 0;
+function inv4(m) {
+  const a = m, o = new Float64Array(16);
+  const b00 = a[0] * a[5] - a[1] * a[4], b01 = a[0] * a[6] - a[2] * a[4], b02 = a[0] * a[7] - a[3] * a[4], b03 = a[1] * a[6] - a[2] * a[5], b04 = a[1] * a[7] - a[3] * a[5], b05 = a[2] * a[7] - a[3] * a[6];
+  const b06 = a[8] * a[13] - a[9] * a[12], b07 = a[8] * a[14] - a[10] * a[12], b08 = a[8] * a[15] - a[11] * a[12], b09 = a[9] * a[14] - a[10] * a[13], b10 = a[9] * a[15] - a[11] * a[13], b11 = a[10] * a[15] - a[11] * a[14];
+  let d = b00 * b11 - b01 * b10 + b02 * b09 + b03 * b08 - b04 * b07 + b05 * b06; if (!d) return null; d = 1 / d;
+  o[0] = (a[5] * b11 - a[6] * b10 + a[7] * b09) * d; o[1] = (a[2] * b10 - a[1] * b11 - a[3] * b09) * d; o[2] = (a[13] * b05 - a[14] * b04 + a[15] * b03) * d; o[3] = (a[10] * b04 - a[9] * b05 - a[11] * b03) * d;
+  o[4] = (a[6] * b08 - a[4] * b11 - a[7] * b07) * d; o[5] = (a[0] * b11 - a[2] * b08 + a[3] * b07) * d; o[6] = (a[14] * b02 - a[12] * b05 - a[15] * b01) * d; o[7] = (a[8] * b05 - a[10] * b02 + a[11] * b01) * d;
+  o[8] = (a[4] * b10 - a[5] * b08 + a[7] * b06) * d; o[9] = (a[1] * b08 - a[0] * b10 - a[3] * b06) * d; o[10] = (a[12] * b04 - a[13] * b02 + a[15] * b00) * d; o[11] = (a[9] * b02 - a[8] * b04 - a[11] * b00) * d;
+  o[12] = (a[5] * b07 - a[4] * b09 - a[6] * b06) * d; o[13] = (a[0] * b09 - a[1] * b07 + a[2] * b06) * d; o[14] = (a[13] * b01 - a[12] * b03 - a[14] * b00) * d; o[15] = (a[8] * b03 - a[9] * b01 + a[10] * b00) * d;
+  return o;
 }
+let _inv = null, _invN = -1;
+function rayAt(sx, sy) {      // css pixels inside the 3D canvas -> ray in 3D space
+  if (_invN !== frameN) { _inv = inv4(vpM); _invN = frameN; } if (!_inv) return null;
+  const nx = sx / cv.clientWidth * 2 - 1, ny = 1 - sy / cv.clientHeight * 2, v = _inv;
+  const un = z => { const x = v[0] * nx + v[4] * ny + v[8] * z + v[12], y = v[1] * nx + v[5] * ny + v[9] * z + v[13], zz = v[2] * nx + v[6] * ny + v[10] * z + v[14], w = v[3] * nx + v[7] * ny + v[11] * z + v[15]; return [x / w, y / w, zz / w]; };
+  const a = un(-1), b = un(1), dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], l = Math.hypot(dx, dy, dz);
+  return { o: a, d: [dx / l, dy / l, dz / l] };
+}
+function groundAt(sx, sy) {   // ray -> point on the terrain, in game coordinates
+  const r = rayAt(sx, sy); if (!r) return null; const o = r.o, d = r.d; let t = 0, pt = 0, step = 0.6, hit = -1;
+  const mx = MAP_WIDTH * SC, mz = MAP_HEIGHT * SC;
+  for (let i = 0; i < 1800; i++) {
+    t += step; const x = o[0] + d[0] * t, y = o[1] + d[1] * t, z = o[2] + d[2] * t;
+    if (t > 1400) break; if (x < -20 || z < -20 || x > mx + 20 || z > mz + 20) { if (d[1] >= 0) break; continue; }
+    if (y <= gY(x / SC, z / SC)) { hit = t; break; } pt = t; step = Math.min(2.5, 0.6 + t * 0.004);
+  }
+  if (hit < 0) return null;
+  let lo = pt, hi = hit; for (let i = 0; i < 12; i++) { const m = (lo + hi) / 2, x = o[0] + d[0] * m, y = o[1] + d[1] * m, z = o[2] + d[2] * m; if (y <= gY(x / SC, z / SC)) hi = m; else lo = m; }
+  const x = (o[0] + d[0] * hi) / SC, y = (o[2] + d[2] * hi) / SC;
+  return { x: Math.max(1, Math.min(MAP_WIDTH - 1, x)), y: Math.max(1, Math.min(MAP_HEIGHT - 1, y)) };
+}
+function proj3(x, y, z) {
+  const m = vpM, cx = m[0] * x + m[4] * y + m[8] * z + m[12], cy = m[1] * x + m[5] * y + m[9] * z + m[13], cw = m[3] * x + m[7] * y + m[11] * z + m[15]; if (cw <= 0.05) return null;
+  return [(cx / cw * 0.5 + 0.5) * cv.clientWidth, (1 - (cy / cw * 0.5 + 0.5)) * cv.clientHeight, cw];
+}
+const ppu = w => cv.clientHeight / (2 * Math.tan(cam.fov / 2) * w);      // css pixels per 3D unit at a depth
+function scOf(u, L) { const sizeK = ((u.radius || 12) / 12) * (L.big || 1); return UNIT_K * (L.cls === 'cav' ? 1.0 * (L.big || 1) : L.cls === 'vill' ? 0.96 : sizeK > 1.35 ? 1.35 : Math.max(0.9, Math.min(1.25, sizeK))); }
+function segD(px, py, a, b) { const dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy; let t = l2 ? ((px - a[0]) * dx + (py - a[1]) * dy) / l2 : 0; t = Math.max(0, Math.min(1, t)); return Math.hypot(px - (a[0] + dx * t), py - (a[1] + dy * t)); }
+const seeU = u => reveal || isAlly(u.owner) || fogAt(u.x, u.y) >= 2;
+function bldBox(b) {
+  const g = geo('b_' + (b.type === 'town_center' ? tcKey(b) : b.type)) || geo('b_' + b.type); const sz = (b.size || (g && g.size) || 60) * SC * 1.08 / ((g && g.fp) || 8);
+  return { h: Math.max(2.5, ((g && g.h) || 6) * sz), hw: (b.size || 60) / 2 * SC };
+}
+// what is under the mouse? returns { e, kind, x, y } (x,y = where the game should think we clicked) or ground
+function pickAt(sx, sy, ground) {
+  const r = rayAt(sx, sy); if (!r) return null; const cp = r.o; let best = null, bd = 1e12;
+  const take = (e, kind, d, bias) => { d *= bias; if (d < bd) { bd = d; best = { e, kind, x: e.x, y: e.y }; } };
+  for (const u of units) {
+    if (u.hp <= 0 || !seeU(u)) continue; const L = look(u.type), sc = scOf(u, L), gx = u.x * SC, gz = u.y * SC, gy = gY(u.x, u.y);
+    const hg = (L.cls === 'cav' ? 3.1 : L.cls === 'ship' ? 3 : L.cls === 'siege' ? 2.4 : 2.3) * sc, a = proj3(gx, gy + 0.2, gz), b = proj3(gx, gy + hg, gz); if (!a || !b) continue;
+    const rad = Math.max(8, (L.cls === 'ship' || L.cls === 'siege' ? (u.radius || 14) * SC * 1.4 : 0.62 * sc) * ppu(a[2])) + 3;
+    if (segD(sx, sy, a, b) <= rad) take(u, 'unit', Math.hypot(gx - cp[0], gy - cp[1], gz - cp[2]), 0.8);
+  }
+  for (const an of animals) {
+    if (an.hp <= 0 || (!reveal && fogAt(an.x, an.y) < 2)) continue; const gx = an.x * SC, gz = an.y * SC, gy = gY(an.x, an.y), a = proj3(gx, gy + 0.2, gz), b = proj3(gx, gy + 1.4, gz); if (!a || !b) continue;
+    if (segD(sx, sy, a, b) <= Math.max(9, (an.radius || 12) * SC * 1.3 * ppu(a[2]))) take(an, 'animal', Math.hypot(gx - cp[0], gy - cp[1], gz - cp[2]), 0.85);
+  }
+  for (const rs of resourcesList) {
+    if ((rs.amount !== undefined && rs.amount <= 0) || (!reveal && fogAt(rs.x, rs.y) < 1)) continue; const gx = rs.x * SC, gz = rs.y * SC, gy = gY(rs.x, rs.y);
+    const hg = rs.type === 'wood' ? 4.2 : rs.type === 'carcass' ? 0.8 : 1.6, a = proj3(gx, gy + 0.1, gz), b = proj3(gx, gy + hg, gz); if (!a || !b) continue;
+    if (segD(sx, sy, a, b) <= Math.max(9, (rs.type === 'wood' ? 0.9 : 1.2) * ppu(a[2]))) take(rs, 'res', Math.hypot(gx - cp[0], gy - cp[1], gz - cp[2]), 0.95);
+  }
+  for (const b of buildings) {
+    if (!reveal && fogAt(b.x, b.y) < 1 && !isAlly(b.owner)) continue; const bx = bldBox(b), gx = b.x * SC, gz = b.y * SC, gy = gY(b.x, b.y);
+    let t0 = 0, t1 = 1e9; const mn = [gx - bx.hw, gy - 0.3, gz - bx.hw], mxv = [gx + bx.hw, gy + bx.h, gz + bx.hw], dd = r.d, oo = r.o; let ok = true;
+    for (let i = 0; i < 3; i++) { if (Math.abs(dd[i]) < 1e-9) { if (oo[i] < mn[i] || oo[i] > mxv[i]) { ok = false; break; } } else { let a = (mn[i] - oo[i]) / dd[i], c = (mxv[i] - oo[i]) / dd[i]; if (a > c) { const q = a; a = c; c = q; } t0 = Math.max(t0, a); t1 = Math.min(t1, c); if (t0 > t1) { ok = false; break; } } }
+    if (ok) take(b, 'bld', t0, 1);
+  }
+  if (best) return best;
+  if (ground === false) return null;
+  const g = groundAt(sx, sy); return g ? { e: null, kind: 'ground', x: g.x, y: g.y } : null;
+}
+// ---- sending clicks to the game's own handlers (the 2D canvas is hidden, but still listening)
+function fwd(type, wx, wy, o) {
+  o = o || {}; const r = canvas.getBoundingClientRect(), cx0 = camera.x, cy0 = camera.y, z = cameraZoom || 1;
+  camera.x = wx - (r.width / 2) / z; camera.y = wy - (r.height / 2) / z;
+  try { canvas.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, view: window, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, button: o.button || 0, buttons: type === 'mousedown' ? (o.button === 2 ? 2 : 1) : 0, shiftKey: !!o.shift, ctrlKey: !!o.ctrl, altKey: false })); }
+  catch (e) { console.warn(e); } finally { camera.x = cx0; camera.y = cy0; }
+}
+function setMouseWorld(x, y) { try { mouseWorld.x = x; mouseWorld.y = y; } catch (e) { } }
+function leftClickAt(p, shift) {
+  setMouseWorld(p.x, p.y); fwd('mousedown', p.x, p.y, { button: 0, shift }); fwd('mouseup', p.x, p.y, { button: 0, shift });
+  const id = p.e ? p.e.id : -1, now = performance.now();
+  if (p.kind === 'unit' && lastClick.id === id && now - lastClick.t < 380) { fwd('dblclick', p.x, p.y, { button: 0 }); lastClick.t = 0; } else { lastClick.id = id; lastClick.t = now; }
+}
+function rightClickAt(p) {
+  if (buildPlacementType) { try { cancelBuildPlacement(); } catch (e) { } return; }
+  setMouseWorld(p.x, p.y); fwd('mousedown', p.x, p.y, { button: 2 }); fwd('mouseup', p.x, p.y, { button: 2 });
+  const mine = typeof selectedEntities !== 'undefined' && selectedEntities.some(s => s.entityType === 'unit' && s.owner === 'player');
+  if (mine) markers.push({ x: p.x, y: p.y, t: T, c: p.kind === 'unit' || p.kind === 'bld' ? (p.e && !isAlly(p.e.owner) && p.e.owner !== 'gaia' ? '#f87171' : '#4ade80') : p.kind === 'ground' ? '#e8e2c0' : '#fbbf24' });
+}
+function boxSelect(x0, y0, x1, y1, shift) {
+  const l = Math.min(x0, x1), r = Math.max(x0, x1), t = Math.min(y0, y1), b = Math.max(y0, y1), got = [];
+  for (const u of units) {
+    if (u.owner !== 'player' || u.hp <= 0) continue; const L = look(u.type), sc = scOf(u, L), p = proj3(u.x * SC, gY(u.x, u.y) + 1.1 * sc, u.y * SC);
+    if (p && p[0] >= l && p[0] <= r && p[1] >= t && p[1] <= b) got.push(u);
+  }
+  selectedEntities = shift ? Array.from(new Set([...selectedEntities, ...got])) : got;
+  try { if (got.length) SoundEngine.playSFX('select_unit'); } catch (e) { } try { updateSelectionUI(); } catch (e) { }
+}
+function tapAt(x, y) {
+  if (buildPlacementType) { const g = groundAt(x, y); if (g) { setMouseWorld(g.x, g.y); ghost = g; fwd('mousedown', g.x, g.y, { button: 0 }); fwd('mouseup', g.x, g.y, { button: 0 }); } return; }
+  const p = pickAt(x, y); if (!p) return;
+  const own = selectedEntities.some(s => s.entityType === 'unit' && s.owner === 'player'), mineHit = p.e && p.e.owner === 'player' && (p.kind === 'unit' || p.kind === 'bld');
+  if (!own || mineHit || p.kind === 'ground' && !own) leftClickAt(p, false); else rightClickAt(p);
+}
+function updGhost() {
+  ghost = null; if (!on || !buildPlacementType || !mouse3.in) return; const g = groundAt(mouse3.x, mouse3.y); if (g) { ghost = g; setMouseWorld(g.x, g.y); }
+}
+function ghostInst() {
+  if (!ghost || !buildPlacementType) return; const def = BUILDING_DEFS[buildPlacementType]; if (!def) return;
+  const g = geo('b_' + buildPlacementType); if (!g) return; const sz = (def.size || g.size || 60) * SC * 1.08 / (g.fp || 8);
+  M4.trs(tmpM, ghost.x * SC, gY(ghost.x, ghost.y) - 0.12, ghost.y * SC, 0, sz, sz * 0.5, sz); const t = teamRGB('player'); addInst(g, tmpM, famOf('player'), t[0], t[1], t[2]);
+}
+// ---- drawing on the 2D layer above the 3D view
+function ring(cx, cy, rad, n) { let first = true; ovx.beginPath(); for (let i = 0; i <= n; i++) { const a = i / n * 6.2832, x = cx + Math.cos(a) * rad, y = cy + Math.sin(a) * rad, p = proj3(x * SC, gY(x, y) + 0.12, y * SC); if (!p) continue; if (first) { ovx.moveTo(p[0], p[1]); first = false; } else ovx.lineTo(p[0], p[1]); } }
+function square(cx, cy, hw) {
+  const c = [[-1, -1], [1, -1], [1, 1], [-1, 1]]; let first = true; ovx.beginPath();
+  for (let i = 0; i < 4; i++) { const A = c[i], B = c[(i + 1) % 4]; for (let q = 0; q < 4; q++) { const f = q / 4, x = cx + (A[0] + (B[0] - A[0]) * f) * hw, y = cy + (A[1] + (B[1] - A[1]) * f) * hw, p = proj3(x * SC, gY(x, y) + 0.15, y * SC); if (!p) continue; if (first) { ovx.moveTo(p[0], p[1]); first = false; } else ovx.lineTo(p[0], p[1]); } }
+  ovx.closePath();
+}
+function drawOverlay(W, H) {
+  ovx.clearRect(0, 0, ov.width, ov.height); const k = ov.width / Math.max(1, cv.clientWidth); ovx.save(); ovx.scale(k, k);
+  for (const b of hpBars) { const p = proj3(b[0], b[1], b[2]); if (!p) continue; const w = Math.max(14, Math.min(34, 900 / cam.D * 0.5)); ovx.fillStyle = 'rgba(0,0,0,.65)'; ovx.fillRect(p[0] - w / 2 - 1, p[1] - 1, w + 2, 5); ovx.fillStyle = b[4]; ovx.fillRect(p[0] - w / 2, p[1], w * Math.max(0, b[3]), 3); }
+  try {
+    // selection rings + health of everything selected
+    ovx.lineWidth = 2;
+    for (const s of selectedEntities) {
+      if (!s || (s.hp !== undefined && s.hp <= 0)) continue; const mine = s.owner === 'player', col = mine ? '#4ade80' : (s.owner && s.owner !== 'gaia' && !isAlly(s.owner)) ? '#f87171' : isAlly(s.owner) ? '#60a5fa' : '#fbbf24';
+      ovx.strokeStyle = col;
+      if (s.entityType === 'building') { square(s.x, s.y, (s.size || 60) / 2 * 1.04); ovx.stroke(); } else { ring(s.x, s.y, Math.max(s.radius || 12, 9) * 1.1, 22); ovx.stroke(); }
+      if (s.maxHp && s.hp < s.maxHp * 0.995 || s.entityType === 'building') {
+        const hh = s.entityType === 'building' ? bldBox(s).h + 0.6 : 2.7 * (s.entityType === 'unit' ? scOf(s, look(s.type)) : 0.7), p = proj3(s.x * SC, gY(s.x, s.y) + hh, s.y * SC);
+        if (p && s.maxHp) { const w = s.entityType === 'building' ? 46 : 26, f = Math.max(0, Math.min(1, s.hp / s.maxHp)); ovx.fillStyle = 'rgba(0,0,0,.7)'; ovx.fillRect(p[0] - w / 2 - 1, p[1] - 1, w + 2, 6); ovx.fillStyle = f > 0.5 ? '#4ade80' : f > 0.25 ? '#fbbf24' : '#f87171'; ovx.fillRect(p[0] - w / 2, p[1], w * f, 4); }
+      }
+    }
+    // order markers
+    for (let i = markers.length - 1; i >= 0; i--) { const m = markers[i], a = T - m.t; if (a > 0.9) { markers.splice(i, 1); continue; } ovx.globalAlpha = 1 - a / 0.9; ovx.strokeStyle = m.c; ovx.lineWidth = 2.5; ring(m.x, m.y, 5 + a * 26, 20); ovx.stroke(); ovx.globalAlpha = 1; }
+    // building placement
+    if (ghost && buildPlacementType) {
+      const def = BUILDING_DEFS[buildPlacementType]; if (def) {
+        let ok = false; try { ok = isValidBuildLocation(ghost.x, ghost.y, def.size) && canAfford('player', bldCost(buildPlacementType, 'player')); } catch (e) { }
+        ovx.fillStyle = ok ? 'rgba(74,222,128,.28)' : 'rgba(248,113,113,.34)'; ovx.strokeStyle = ok ? '#4ade80' : '#f87171'; ovx.lineWidth = 2.5; square(ghost.x, ghost.y, def.size / 2); ovx.fill(); ovx.stroke();
+        if (typeof wallAnchor !== 'undefined' && wallAnchor && buildPlacementType === 'palisade_wall') { const a = proj3(wallAnchor.x * SC, gY(wallAnchor.x, wallAnchor.y) + 0.3, wallAnchor.y * SC), b = proj3(ghost.x * SC, gY(ghost.x, ghost.y) + 0.3, ghost.y * SC); if (a && b) { ovx.beginPath(); ovx.moveTo(a[0], a[1]); ovx.lineTo(b[0], b[1]); ovx.stroke(); } }
+      }
+    }
+    // drag box
+    if (selBox && selBox.moved) { const l = Math.min(selBox.x0, selBox.x1), t = Math.min(selBox.y0, selBox.y1), w = Math.abs(selBox.x1 - selBox.x0), h = Math.abs(selBox.y1 - selBox.y0); ovx.fillStyle = 'rgba(74,222,128,.12)'; ovx.fillRect(l, t, w, h); ovx.strokeStyle = '#4ade80'; ovx.lineWidth = 1.5; ovx.strokeRect(l + 0.5, t + 0.5, w, h); }
+  } catch (e) { if (!drawOverlay._w) { drawOverlay._w = 1; console.warn('overlay', e); } }
+  ovx.restore();
+}
+function hoverCursor() {
+  const now = performance.now(); if (now - hoverT < 90 || !mouse3.in || selBox || drag) return; hoverT = now; let c = '';
+  try {
+    if (buildPlacementType) c = 'copy'; else {
+      const own = selectedEntities.some(s => s.entityType === 'unit' && s.owner === 'player'), p = pickAt(mouse3.x, mouse3.y, false);
+      if (p && own) { if (p.e && p.e.owner !== 'player' && p.e.owner !== 'gaia' && !isAlly(p.e.owner) && (p.kind === 'unit' || p.kind === 'bld')) c = 'crosshair'; else if (p.kind === 'res' || p.kind === 'animal') c = 'cell'; else c = 'pointer'; } else if (p) c = 'pointer';
+    }
+  } catch (e) { } cv.style.cursor = c;
+}
+E3.gy = gY; E3.pick = pickAt; E3.proj = proj3; E3.ground = groundAt; E3.tap = tapAt; E3.box = boxSelect;
+// ================================================================ PLAY3D END
+
 // ---------------------------------------------------------------- input / camera
 const keys = {}; let drag = null;
 function inputTick() {
   const sp = (0.55 + cam.D * 0.022) * (keys.shift ? 2.2 : 1) * 60 * dtF; let fx = 0, fz = 0;
   if (keys.w || keys.arrowup) fz -= 1; if (keys.s || keys.arrowdown) fz += 1; if (keys.a || keys.arrowleft) fx -= 1; if (keys.d || keys.arrowright) fx += 1;
   if (fx || fz) { const c = Math.cos(cam.az), s = Math.sin(cam.az); cam.tx += (fx * c + fz * s) * sp; cam.tz += (-fx * s + fz * c) * sp; }
-  if (keys.q) cam.az -= 1.4 * dtF; if (keys.e) cam.az += 1.4 * dtF;
+  if (keys.q) cam.az -= 1.4 * dtF; if (keys.e) cam.az += 1.4 * dtF; if (keys.pageup) cam.pol = Math.max(0.12, cam.pol - 0.9 * dtF); if (keys.pagedown) cam.pol = Math.min(1.42, cam.pol + 0.9 * dtF);
   cam.tx = Math.max(0, Math.min(MAP_WIDTH * SC, cam.tx)); cam.tz = Math.max(0, Math.min(MAP_HEIGHT * SC, cam.tz));
   // keep the 2D camera (and so the minimap rectangle) pointed at what we are looking at
   const vw = VWc(), vh = VHc();
@@ -1099,21 +1260,40 @@ function inputTick() {
   if (frameN % 8 === 0) { try { renderMinimap(); } catch (e) { } }
 }
 function bindInput() {
+  const rel = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
   cv.addEventListener('contextmenu', e => e.preventDefault());
-  cv.addEventListener('mousedown', e => { drag = { x: e.clientX, y: e.clientY, b: e.button, tx: cam.tx, tz: cam.tz }; cv.focus(); });
-  window.addEventListener('mouseup', () => { drag = null; });
-  window.addEventListener('mousemove', e => {
-    if (!drag || !on) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY;
-    if (drag.b === 2 || drag.b === 1) { cam.az -= dx * 0.006; cam.pol = Math.max(0.12, Math.min(1.42, cam.pol - dy * 0.005)); }
-    else { const k = cam.D * 0.0017; const c = Math.cos(cam.az), s = Math.sin(cam.az); cam.tx -= (dx * c + dy * s) * k; cam.tz -= (-dx * s + dy * c) * k; }
+  cv.addEventListener('mousedown', e => {
+    cv.focus(); const p = rel(e); mouse3.x = p.x; mouse3.y = p.y; mouse3.in = true;
+    if (e.button === 1 || (e.button === 0 && e.altKey)) { drag = { x: e.clientX, y: e.clientY, b: 1 }; e.preventDefault(); return; }
+    if (e.button === 0) {
+      if (buildPlacementType) { updGhost(); if (ghost) { setMouseWorld(ghost.x, ghost.y); fwd('mousedown', ghost.x, ghost.y, { button: 0, shift: e.shiftKey }); } selBox = null; return; }
+      selBox = { x0: p.x, y0: p.y, x1: p.x, y1: p.y, shift: e.shiftKey, moved: false };
+    } else if (e.button === 2) { const q = pickAt(p.x, p.y); if (q) rightClickAt(q); else if (buildPlacementType) { try { cancelBuildPlacement(); } catch (er) { } } }
   });
+  window.addEventListener('mouseup', e => {
+    if (!e.isTrusted) return;
+    if (drag) { drag = null; return; }
+    if (e.button !== 0) return;
+    if (buildPlacementType && ghost && !selBox) { fwd('mouseup', ghost.x, ghost.y, { button: 0, shift: e.shiftKey }); return; }
+    if (!selBox) return; const sb = selBox; selBox = null; if (!on) return;
+    if (sb.moved) boxSelect(sb.x0, sb.y0, sb.x1, sb.y1, sb.shift); else { const q = pickAt(sb.x0, sb.y0); if (q) leftClickAt(q, sb.shift); }
+  });
+  window.addEventListener('mousemove', e => {
+    if (!on || !e.isTrusted) return; const p = rel(e); mouse3.x = p.x; mouse3.y = p.y; mouse3.in = p.x >= 0 && p.y >= 0 && p.x <= cv.clientWidth && p.y <= cv.clientHeight && (e.target === cv || e.target === ov || !!drag || !!selBox);
+    if (selBox) { selBox.x1 = p.x; selBox.y1 = p.y; if (!selBox.moved && Math.hypot(selBox.x1 - selBox.x0, selBox.y1 - selBox.y0) > 6) selBox.moved = true; }
+    if (drag) { const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; cam.az -= dx * 0.006; cam.pol = Math.max(0.12, Math.min(1.42, cam.pol - dy * 0.005)); }
+    else hoverCursor();
+  });
+  cv.addEventListener('mouseleave', () => { mouse3.in = false; });
   cv.addEventListener('wheel', e => { e.preventDefault(); cam.D = Math.max(10, Math.min(230, cam.D * Math.exp(e.deltaY * 0.0011))); }, { passive: false });
-  window.addEventListener('keydown', e => { if (!on) return; const t = e.target; if (t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA')) return; const k = e.key.toLowerCase(); keys[k] = true; keys.shift = e.shiftKey; if ('wasdqe'.includes(k) || k.startsWith('arrow')) { e.stopImmediatePropagation(); } }, true);
+  window.addEventListener('keydown', e => { if (!on) return; const t = e.target; if (t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA')) return; const k = e.key.toLowerCase(); keys[k] = true; keys.shift = e.shiftKey; if ('wasdqe'.includes(k) || k.startsWith('arrow') || k === 'pageup' || k === 'pagedown') { e.stopImmediatePropagation(); } }, true);
   window.addEventListener('keyup', e => { const k = e.key.toLowerCase(); keys[k] = false; keys.shift = e.shiftKey; }, true);
   // touch: one finger pans, two fingers pinch/rotate
   let tch = null;
-  cv.addEventListener('touchstart', e => { tch = [...e.touches].map(t => [t.clientX, t.clientY]); }, { passive: true });
-  cv.addEventListener('touchmove', e => { e.preventDefault(); const n = [...e.touches].map(t => [t.clientX, t.clientY]); if (!tch) { tch = n; return; }
+  let tap = null;
+  cv.addEventListener('touchstart', e => { tch = [...e.touches].map(t => [t.clientX, t.clientY]); const t0 = e.touches[0], r = cv.getBoundingClientRect(); if (e.touches.length === 1) tap = { x: t0.clientX - r.left, y: t0.clientY - r.top, cx: t0.clientX, cy: t0.clientY, t: performance.now(), moved: false }; else if (tap) tap.moved = true; }, { passive: true });
+  cv.addEventListener('touchend', e => { if (e.cancelable) e.preventDefault(); if (tap && !tap.moved && e.touches.length === 0 && performance.now() - tap.t < 450) { mouse3.x = tap.x; mouse3.y = tap.y; mouse3.in = true; try { tapAt(tap.x, tap.y); } catch (er) { console.warn(er); } } tap = null; }, { passive: false });
+  cv.addEventListener('touchmove', e => { e.preventDefault(); const n = [...e.touches].map(t => [t.clientX, t.clientY]); if (tap && (e.touches.length > 1 || Math.hypot(n[0][0] - tap.cx, n[0][1] - tap.cy) > 12)) tap.moved = true; if (!tch) { tch = n; return; }
     if (n.length === 1 && tch.length === 1) { const dx = n[0][0] - tch[0][0], dy = n[0][1] - tch[0][1], k = cam.D * 0.0017, c = Math.cos(cam.az), s = Math.sin(cam.az); cam.tx -= (dx * c + dy * s) * k; cam.tz -= (-dx * s + dy * c) * k; }
     else if (n.length >= 2 && tch.length >= 2) { const d0 = Math.hypot(tch[0][0] - tch[1][0], tch[0][1] - tch[1][1]), d1 = Math.hypot(n[0][0] - n[1][0], n[0][1] - n[1][1]); cam.D = Math.max(10, Math.min(230, cam.D * d0 / Math.max(1, d1))); const a0 = Math.atan2(tch[1][1] - tch[0][1], tch[1][0] - tch[0][0]), a1 = Math.atan2(n[1][1] - n[0][1], n[1][0] - n[0][0]); cam.az += (a0 - a1) * 0.9; cam.pol = Math.max(0.12, Math.min(1.42, cam.pol - ((n[0][1] + n[1][1]) - (tch[0][1] + tch[1][1])) * 0.0025)); }
     tch = n; }, { passive: false });
@@ -1165,11 +1345,11 @@ function mkUI() {
   ui = document.createElement('div'); ui.id = 'ui3d'; ui.style.cssText = 'position:absolute;left:10px;top:10px;z-index:8;display:none;flex-direction:column;gap:6px;font:600 12px Georgia,serif;color:#f6e3b0;max-width:260px';
   const btn = 'background:linear-gradient(#4a3418,#2b1d0c);color:#f6e3b0;border:1px solid #c99a3b;border-radius:4px;padding:4px 9px;cursor:pointer;font:700 12px Georgia,serif';
   ui.innerHTML = `<div style="background:rgba(30,20,8,.82);border:1px solid #c99a3b;border-radius:5px;padding:6px 8px;display:flex;flex-direction:column;gap:5px">
-    <div style="color:#ffd45a;font-size:13px">3D view <span style="font-weight:400;opacity:.8">(watch only)</span></div>
+    <div style="color:#ffd45a;font-size:13px">3D view</div>
     <div style="display:flex;gap:4px;flex-wrap:wrap"><button style="${btn}" id="b2d">Back to 2D</button><button style="${btn}" data-v="rts">RTS</button><button style="${btn}" data-v="low">Low</button><button style="${btn}" data-v="tilt">Angle</button><button style="${btn}" data-v="top">Top</button></div>
     <div style="display:flex;gap:4px;align-items:center"><span>Look</span><select id="sel3d" style="background:#2b1d0c;color:#f6e3b0;border:1px solid #c99a3b;border-radius:4px;padding:2px 4px"><option value="normal">Normal</option><option value="autumn">Autumn</option><option value="jungle">Jungle</option><option value="snow">Snow</option><option value="desert">Desert</option><option value="dusk">Dusk</option></select><button style="${btn}" id="rev3d">Fog: on</button></div>
     <div style="display:flex;gap:6px;align-items:center"><button style="${btn}" id="bat3d">Restart 30 v 30</button><span id="cnt3d" style="font-weight:700"></span></div>
-    <div style="font-weight:400;opacity:.75;font-size:11px;line-height:1.35">Left-drag: move · Right-drag: rotate/tilt · Wheel: zoom · WASD: move · Q/E: turn</div></div>
+    <div style="font-weight:400;opacity:.75;font-size:11px;line-height:1.35">Click/drag: select · Right-click: order · Middle-drag or Q/E: turn · PgUp/PgDn: tilt · Wheel: zoom · WASD: move · Phone: tap to select/order, drag to pan</div></div>
     <div id="msg3d" style="display:none;background:rgba(120,30,20,.9);border:1px solid #f0a090;border-radius:4px;padding:5px 8px;font-weight:400"></div>`;
   par.appendChild(ui);
   ui.querySelector('#b2d').onclick = leave; ui.querySelectorAll('[data-v]').forEach(b => b.onclick = () => setView(b.dataset.v));

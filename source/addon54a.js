@@ -59,11 +59,13 @@ body.fight52 #flag54,body.fight52 #lv51{display:none !important}
             if (typeof SoundEngine === 'undefined' || SoundEngine.muted) return; if (T() - lastSnd < 3.5) return; lastSnd = T();
             const ac = SoundEngine.ctx; if (!ac) { if (SoundEngine.init) SoundEngine.init(); if (!SoundEngine.ctx) return; }
             const A = SoundEngine.ctx; if (A.state === 'suspended') A.resume();
-            const t0 = A.currentTime + .02, g = A.createGain(), lp = A.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1400; g.gain.value = 0; g.connect(lp); lp.connect(A.destination);
-            // two falling horn notes: "oh-oh"
-            [[0, 392, 330], [.34, 392, 294]].forEach(([d, f0, f1]) => {
-                const o = A.createOscillator(), o2 = A.createOscillator(); o.type = 'sawtooth'; o2.type = 'square'; o.frequency.setValueAtTime(f0, t0 + d); o.frequency.exponentialRampToValueAtTime(f1, t0 + d + .3); o2.frequency.setValueAtTime(f0 * 1.005, t0 + d); o2.frequency.exponentialRampToValueAtTime(f1 * 1.005, t0 + d + .3);
-                const gg = A.createGain(); gg.gain.setValueAtTime(0, t0 + d); gg.gain.linearRampToValueAtTime(.26, t0 + d + .04); gg.gain.setValueAtTime(.26, t0 + d + .22); gg.gain.linearRampToValueAtTime(0, t0 + d + .32); o.connect(gg); o2.connect(gg); gg.connect(g); g.gain.setValueAtTime(1, t0); o.start(t0 + d); o2.start(t0 + d); o.stop(t0 + d + .34); o2.stop(t0 + d + .34);
+            // a low war-drum: two soft thumps (no horns, no wavering tones)
+            const t0 = A.currentTime + .02, out = A.createGain(); out.gain.value = 0.9; out.connect(A.destination);
+            [0, 0.2].forEach((d, i) => {
+                const o = A.createOscillator(), gg = A.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(i ? 82 : 96, t0 + d); o.frequency.exponentialRampToValueAtTime(46, t0 + d + .16);
+                gg.gain.setValueAtTime(0, t0 + d); gg.gain.linearRampToValueAtTime(.55, t0 + d + .008); gg.gain.exponentialRampToValueAtTime(.001, t0 + d + .2); o.connect(gg); gg.connect(out); o.start(t0 + d); o.stop(t0 + d + .22);
+                const n = A.createBufferSource(), nb = A.createBuffer(1, Math.floor(A.sampleRate * .05), A.sampleRate), nd = nb.getChannelData(0); for (let k = 0; k < nd.length; k++) nd[k] = (Math.random() * 2 - 1) * (1 - k / nd.length);
+                const nf = A.createBiquadFilter(); nf.type = 'lowpass'; nf.frequency.value = 600; const ng = A.createGain(); ng.gain.value = .22; n.buffer = nb; n.connect(nf); nf.connect(ng); ng.connect(out); n.start(t0 + d);
             });
         } catch (e) { }
     }
