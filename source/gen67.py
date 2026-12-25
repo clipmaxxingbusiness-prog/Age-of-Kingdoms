@@ -45,6 +45,31 @@ for nat, names in RD.items():
         seen.add(best[0]); ids.append(best[0])
     REVDECK[nat] = ids
 print('revolution decks:', {k: len(v) for k, v in REVDECK.items()}); print('missing:', len(miss), miss[:60])
+# ---- keep only the cards the AoE III wiki lists for each nation (the raw data also holds revolution-only cards under the mother civs)
+WK = json.load(open('/home/claude/work/wiki_hcc_hash.json'))
+def hh(s):
+    x = 5381
+    for ch in s: x = ((x * 33) ^ ord(ch)) & 0xFFFFFFFF
+    b = '0123456789abcdefghijklmnopqrstuvwxyz'; o = ''
+    while x: o = b[x % 36] + o; x //= 36
+    return o or '0'
+def nz2(s):
+    s = unicodedata.normalize('NFKD', s.lower()); s = ''.join(c for c in s if not unicodedata.combining(c)); return re.sub(r'[^a-z0-9]', '', s).replace('s', '')
+WIKI = {c: {e[:-1]: int(e[-1]) for e in v.split(',')} for c, v in WK.items()}
+revids = {i for v in REVDECK.values() for i in v}
+seen = set(); kept = []; dropped = 0
+for o in out:
+    if o[4] == 0:
+        h = hh(nz2(o[1])); nd = {}
+        for c, (age, mx) in o[3].items():
+            w = WIKI.get(c)
+            if not w or h not in w or (c, h) in seen: continue
+            seen.add((c, h)); nd[c] = [max(0, min(3, w[h] - 1)), mx]
+        if nd: o[3] = nd
+        elif o[0] in revids: o[4] = 2
+        else: dropped += 1; continue
+    kept.append(o)
+print('wiki filter: kept', len(kept), 'dropped', dropped, 'of', len(out)); out = kept
 t = open('/home/claude/work/addon67a.tpl.js').read()
 js = json.dumps(out, ensure_ascii=False, separators=(',', ':'))
 assert '/*HCDATA*/null' in t
