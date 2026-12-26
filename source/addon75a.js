@@ -12,18 +12,18 @@ const LOOK = { name: 'normal' };
 const BIOMES = {
   normal: { g1: '#2a4d1e', g2: '#4a6c2a', dirt: '#8c6c46', sand: '#d2c18c', rock: '#7e7a70', fol: [0.68, 0.78, 0.62], sky: '#a9cde6', fog: '#c4d4d8', water: '#3a7fa8', sun: [1.0, 0.91, 0.76], exp: 1.0 },
   autumn: { g1: '#7d6e30', g2: '#a8903c', dirt: '#8f6a3c', sand: '#cdb27a', rock: '#7a7064', fol: [1.55, 0.78, 0.30], sky: '#d6c7a6', fog: '#dccaa2', water: '#4a7d96', sun: [1.0, 0.86, 0.68], exp: 1.0 },
-  jungle: { g1: '#2a6a2e', g2: '#448c36', dirt: '#7c5c36', sand: '#c4b57e', rock: '#66705f', fol: [0.78, 1.18, 0.72], sky: '#9fd0c8', fog: '#a9d2c2', water: '#2f8a86', sun: [0.95, 1.0, 0.82], exp: 0.95 },
+  jungle: { g1: '#235a2a', g2: '#3a7a30', dirt: '#7c5c36', sand: '#c4b57e', rock: '#66705f', fol: [0.55, 0.80, 0.50], sky: '#9fd0c8', fog: '#a9d2c2', water: '#2f8a86', sun: [0.95, 1.0, 0.82], exp: 0.95 },
   snow:   { g1: '#dfe7ef', g2: '#f2f6fa', dirt: '#9aa0a6', sand: '#c8ccd2', rock: '#8b9097', fol: [0.85, 0.95, 1.0], sky: '#c4d4e6', fog: '#d4e0ec', water: '#4a7fa8', sun: [0.92, 0.96, 1.0], exp: 1.05 },
   desert: { g1: '#cdb274', g2: '#dcc487', dirt: '#b08a52', sand: '#e1cf9b', rock: '#a58c6a', fol: [0.98, 0.88, 0.5], sky: '#e3d2a8', fog: '#e8d8b0', water: '#3f9aa6', sun: [1.0, 0.92, 0.74], exp: 1.05 },
   dusk:   { g1: '#4d7a3e', g2: '#6f8f46', dirt: '#7e6446', sand: '#b9a67c', rock: '#6c6a70', fol: [0.95, 0.85, 0.7], sky: '#e0a77f', fog: '#d9a07c', water: '#3b6f94', sun: [1.0, 0.62, 0.36], exp: 0.9 }
 };
 const GRADES = {
-  normal: { a: [1.0, 0.34], s: [0.95, 1.0, 1.06], h: [1.05, 1.0, 0.92], bio: 0 },
-  autumn: { a: [1.05, 0.38], s: [1.02, 0.94, 0.97], h: [1.10, 1.0, 0.84], bio: 1 },
-  jungle: { a: [1.08, 0.36], s: [0.86, 1.0, 0.98], h: [1.0, 1.07, 0.88], bio: 2 },
-  snow:   { a: [0.92, 0.28], s: [0.88, 0.97, 1.13], h: [1.0, 1.02, 1.07], bio: 3 },
-  desert: { a: [0.98, 0.42], s: [1.0, 0.91, 0.88], h: [1.13, 1.04, 0.85], bio: 4 },
-  dusk:   { a: [1.12, 0.46], s: [0.84, 0.87, 1.16], h: [1.20, 0.97, 0.78], bio: 5 }
+  normal: { at: [1.0, 0.5], a: [1.0, 0.34], s: [0.95, 1.0, 1.06], h: [1.05, 1.0, 0.92], bio: 0 },
+  autumn: { at: [1.1, 0.6], a: [1.05, 0.38], s: [1.02, 0.94, 0.97], h: [1.10, 1.0, 0.84], bio: 1 },
+  jungle: { at: [0.6, 0.45], a: [0.98, 0.36], s: [0.86, 1.0, 0.98], h: [1.0, 1.04, 0.90], bio: 2 },
+  snow:   { at: [0.6, 0.8], a: [0.92, 0.28], s: [0.88, 0.97, 1.13], h: [1.0, 1.02, 1.07], bio: 3 },
+  desert: { at: [1.2, 0.45], a: [0.98, 0.42], s: [1.0, 0.91, 0.88], h: [1.13, 1.04, 0.85], bio: 4 },
+  dusk:   { at: [1.7, 0.7], a: [1.12, 0.46], s: [0.84, 0.87, 1.16], h: [1.20, 0.97, 0.78], bio: 5 }
 };
 const PAL_TO_LOOK = { euro: 'normal', alpine: 'normal', oasis: 'desert', steppe: 'normal', snow: 'snow', jungle: 'jungle', deccan: 'desert' };
 // ---------------------------------------------------------------- math
@@ -52,7 +52,7 @@ const fbm = (x, y) => vnoise(x, y) * 0.62 + vnoise(x * 2.07, y * 2.07) * 0.28 + 
 // ---------------------------------------------------------------- shaders
 const GLSL_COMMON = `
 vec3 aces(vec3 x){ x*=0.85; return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14),0.0,1.0); }
-uniform vec3 uGS,uGH; uniform vec2 uGA;
+uniform vec3 uGS,uGH; uniform vec2 uGA; uniform float uQL;
 vec3 grade(vec3 c){ float l=dot(c,vec3(0.299,0.587,0.114)); c=mix(vec3(l),c,uGA.x); c=mix(c,c*c*(3.0-2.0*c),uGA.y); c*=mix(uGS,uGH,smoothstep(0.18,0.78,l)); return clamp(c,0.0,1.0); }
 float cH(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.0-2.0*f); float a=fract(sin(dot(i,vec2(127.1,311.7)))*43758.5453),b=fract(sin(dot(i+vec2(1,0),vec2(127.1,311.7)))*43758.5453),c=fract(sin(dot(i+vec2(0,1),vec2(127.1,311.7)))*43758.5453),d=fract(sin(dot(i+vec2(1,1),vec2(127.1,311.7)))*43758.5453); return mix(mix(a,b,f.x),mix(c,d,f.x),f.y); }
 float cloudSh(vec2 w, float t){ vec2 q=w*0.0085+vec2(t*0.012,t*0.006); float n=cH(q)*0.6+cH(q*2.3+7.0)*0.4; return 1.0-0.30*smoothstep(0.50,0.74,n); }
@@ -80,7 +80,7 @@ void main(){ mat4 M=mat4(aM0,aM1,aM2,aM3); gl_Position=uLVP*(M*vec4(aPos*uQ,1.0)
 const FS_SHADOW = `#version 300 es
 precision mediump float; out vec4 o; void main(){ o=vec4(1.0); }`;
 const LIGHT_FN = `
-uniform highp sampler2DShadow uSh; uniform float uTime; uniform float uNoCloud; uniform float uTexel; uniform vec3 uSunDir, uSunCol, uSkyCol, uGndCol, uFogCol, uCamPos; uniform float uFogN, uFogF, uExp, uAmb, uSunI;
+uniform highp sampler2DShadow uSh; uniform float uTime; uniform float uNoCloud; uniform float uTexel; uniform vec3 uSunDir, uSunCol, uSkyCol, uGndCol, uFogCol, uCamPos; uniform float uFogN, uFogF, uExp, uAmb, uSunI; uniform vec2 uAtm;
 float shadowAt(vec4 l, float ndl){
   vec3 p=l.xyz/l.w*0.5+0.5; if(p.z>=1.0||p.x<0.0||p.x>1.0||p.y<0.0||p.y>1.0) return 1.0;
   float b=0.0016+0.0022*(1.0-ndl); float s=0.0;
@@ -92,7 +92,11 @@ vec3 shade(vec3 c, vec3 n, vec3 w, vec4 l){
   vec3 amb=mix(uGndCol,uSkyCol,n.y*0.5+0.5)*uAmb;
   vec3 col=c*(amb+uSunCol*uSunI*ndl*sh);
   float d=length(w-uCamPos); float f=smoothstep(uFogN,uFogF,d);
-  col=mix(col,pow(uFogCol,vec3(2.2)),f);
+  vec3 vd=(w-uCamPos)/max(d,0.001); float sg=pow(max(dot(vd,uSunDir),0.0),6.0);
+  vec3 fc=pow(uFogCol,vec3(2.2))+uSunCol*sg*0.30*uAtm.x;                         // sun-side glow in the haze
+  float hf=uAtm.y*(1.0-smoothstep(-0.5,14.0,w.y))*smoothstep(8.0,80.0,d)*0.5;    // low ground haze that thickens with distance
+  col=mix(col,fc,clamp(f+hf,0.0,1.0));
+  if(uQL>1.5){ float ray=cH(vec2(atan(vd.x,vd.z)*26.0,w.y*0.04+uTime*0.02))*smoothstep(10.0,60.0,d)*sg*(1.0-f); col+=uSunCol*ray*0.07*uAtm.x; }
   return col;
 }`;
 const FS_INST = `#version 300 es
@@ -190,17 +194,23 @@ const FS_WATER = `#version 300 es
 precision highp float;
 in vec3 vW; in float vD; out vec4 o; uniform vec3 uWater, uFogCol, uCamPos, uSunDir; uniform float uTime, uFogN, uFogF, uExp; uniform sampler2D uFog; uniform vec2 uMapSize; uniform float uReveal;
 ${GLSL_COMMON}
+float wv(vec2 q,float t){ return cH(q*0.9+vec2(t*0.35,t*0.22))*0.5+cH(q*2.1-vec2(t*0.5,-t*0.3)+7.0)*0.3+cH(q*5.3+vec2(-t*0.8,t*0.6)+3.0)*0.2; }
 void main(){
-  vec2 p=vW.xz; float t=uTime;
-  vec3 n=normalize(vec3(sin(p.x*1.7+t*1.2)*0.12+sin(p.y*0.9-t*0.8)*0.08, 1.0, cos(p.y*1.5+t*1.0)*0.12+cos(p.x*0.8+t*0.7)*0.08));
+  vec2 p=vW.xz; float t=uTime; float e=0.06;
+  float h0=wv(p,t), hx=wv(p+vec2(e,0.0),t), hz=wv(p+vec2(0.0,e),t);
+  vec3 n=normalize(vec3(-(hx-h0)/e*0.16, 1.0, -(hz-h0)/e*0.16));
   vec3 V=normalize(uCamPos-vW); float fr=pow(1.0-max(dot(n,V),0.0),3.0);
-  vec3 R=reflect(-uSunDir,n); float sp=pow(max(dot(R,V),0.0),90.0);
-  vec3 base=pow(uWater,vec3(2.2)); vec3 sky=pow(uFogCol,vec3(2.2));
-  vec3 col=mix(base*0.8,sky,0.18+0.5*fr)+vec3(1.0,0.95,0.8)*sp*1.4;
-  float foam=(1.0-smoothstep(0.0,0.30,vD))*(0.55+0.45*sin(p.x*3.0+p.y*2.0+t*2.0));
-  col=mix(col,vec3(0.95),clamp(foam,0.0,0.7));
-  float a=smoothstep(0.0,0.35,vD)*0.82+0.14; a=mix(a,1.0,0.0); if(vD<=0.0) discard;
-  float d=length(vW-uCamPos); col=mix(col,sky,smoothstep(uFogN,uFogF,d));
+  vec3 R=reflect(-uSunDir,n); float rv=max(dot(R,V),0.0); float sp=pow(rv,140.0)*2.2+pow(rv,18.0)*0.28;
+  vec3 deep=pow(uWater,vec3(2.2))*0.55, shal=pow(uWater,vec3(2.2))*vec3(1.35,1.55,1.4)+vec3(0.02,0.05,0.04); vec3 sky=pow(uFogCol,vec3(2.2));
+  float dep=smoothstep(0.0,1.4,vD);
+  vec3 col=mix(shal,deep,dep);
+  col=mix(col,sky*1.05,0.12+0.55*fr);
+  col+=vec3(1.0,0.95,0.8)*sp;
+  if(uQL>0.5){ float gl=smoothstep(0.80,0.95,cH(p*7.0+vec2(t*0.9,-t*0.6)))*smoothstep(0.78,0.95,cH(p*3.3-vec2(t*0.5,t*0.7)+9.0)); col+=vec3(1.0,0.97,0.85)*gl*0.9*(0.3+fr); }
+  float fw=0.28+0.1*sin(p.x*2.1+t*1.3)+0.07*cH(p*2.7+t*0.4); float foam=1.0-smoothstep(fw*0.55,fw,vD); float fl=smoothstep(0.35,0.6,cH(p*5.0+vec2(t*0.3)))*(1.0-smoothstep(fw,fw*2.4,vD))*0.45;
+  col=mix(col,vec3(0.93,0.95,0.93),clamp(foam*0.85+fl,0.0,0.8));
+  float a=smoothstep(0.0,0.30,vD)*0.84+0.14; if(vD<=0.0) discard;
+  float d=length(vW-uCamPos); float fgd=smoothstep(uFogN,uFogF,d); col=mix(col,sky,fgd);
   float fg=texture(uFog,vW.xz/uMapSize).r; fg=mix(fg,1.0,uReveal); col*=mix(0.0,1.0,smoothstep(0.05,0.45,fg))*mix(0.5,1.0,smoothstep(0.55,0.95,fg));
   o=vec4(grade(pow(aces(col*uExp),vec3(1.0/2.2))),a);
 }`;
@@ -1559,7 +1569,7 @@ function gatherBuildings() {
   for (const b of buildings) {
     if (!reveal && fogAt(b.x, b.y) < 1 && !isAlly(b.owner)) continue;
     const g = bgeo(b); if (!g) continue;
-    const gx = b.x * SC, gz = b.y * SC, gy = gY(b.x, b.y), sz = (b.size || g.size || 60) * SC * 1.08 / (g.fp || 8), prog = b.built === false ? Math.max(0.12, (b.buildProgress || 0) / (b.buildTime || 1)) : 1;
+    const gx = b.x * SC, gz = b.y * SC, gy = gY(b.x, b.y), sz = (b.size || g.size || 60) * SC * (b.type === 'town_center' ? 1.36 : b.type === 'house' ? 1.34 : 1.14) / (g.fp || 8), prog = b.built === false ? Math.max(0.12, (b.buildProgress || 0) / (b.buildTime || 1)) : 1;
     if (!inView(gx, gy + 3, gz, g.fp * sz)) continue;
     let yaw = -((b.rot | 0) % 8) * Math.PI / 4;
     if (ISWALL(b.type)) yaw = wallYaw(b);
@@ -2898,7 +2908,7 @@ function drawRig(owner, L, base, P) {
   if (L.cls === 'vill' && P.carry) { aR = 1.0; aL = 1.0; }
   put(base, L.armL, 0, bob, 0, 0, 1.62, aL); put(base, L.armR, tx, bob, 0, 0, 1.62, aR);
 }
-const UNIT_K = 1.55;
+const UNIT_K = 1.8;
 const RES_COL = { food: '#d94a4a', wood: '#7a5230', gold: '#d6b04a', stone: '#9a9a9a', iron: '#6f777f', coal: '#222' };
 let NAPUSE = false;
 const ORET = { gold: 1, stone: 1, iron: 1, coal: 1 };
@@ -3020,7 +3030,7 @@ function gatherProjectiles() {
 let hpBars = [];
 // ---------------------------------------------------------------- frame
 function resize() {
-  const par = cv.parentElement, w = par.clientWidth, h = par.clientHeight, d = Math.min(window.devicePixelRatio || 1, 1.75);
+  const par = cv.parentElement, w = par.clientWidth, h = par.clientHeight, d = Math.min(window.devicePixelRatio || 1, { low: 0.75, medium: 1.0, high: 1.5, ultra: 2.0 }[QUAL.name] || 1.5) * (QUAL.name === 'low' ? 1 : 1);
   const W = Math.max(2, Math.floor(w * d)), Hh = Math.max(2, Math.floor(h * d)); if (cv.width !== W || cv.height !== Hh) { cv.width = W; cv.height = Hh; ov.width = Math.max(2, w); ov.height = Math.max(2, h); }
 }
 function applyBiome() {
@@ -3567,7 +3577,7 @@ function initGL() {
   ov = document.createElement('canvas'); ov.id = 'overlay3d'; ov.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;z-index:3;display:none;pointer-events:none;background:radial-gradient(ellipse at 50% 46%,rgba(0,0,0,0) 58%,rgba(10,7,3,.34) 100%)';
   par.appendChild(cv); par.appendChild(ov); ovx = ov.getContext('2d');
   gl = cv.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: true }); if (!gl) throw new Error('This browser has no WebGL2');
-  { const _up = gl.useProgram.bind(gl), GC = new WeakMap(); gl.useProgram = function (p) { _up(p); if (!p) return; let g = GC.get(p); if (g === undefined) { g = { a: gl.getUniformLocation(p, 'uGA'), s: gl.getUniformLocation(p, 'uGS'), h: gl.getUniformLocation(p, 'uGH'), b: gl.getUniformLocation(p, 'uBio') }; GC.set(p, g); } const R = GRADES[LOOK.name] || GRADES.normal; if (g.a) { gl.uniform2f(g.a, R.a[0], R.a[1]); gl.uniform3f(g.s, R.s[0], R.s[1], R.s[2]); gl.uniform3f(g.h, R.h[0], R.h[1], R.h[2]); } if (g.b) gl.uniform1f(g.b, R.bio); }; }
+  { const _up = gl.useProgram.bind(gl), GC = new WeakMap(); gl.useProgram = function (p) { _up(p); if (!p) return; let g = GC.get(p); if (g === undefined) { g = { a: gl.getUniformLocation(p, 'uGA'), s: gl.getUniformLocation(p, 'uGS'), h: gl.getUniformLocation(p, 'uGH'), b: gl.getUniformLocation(p, 'uBio'), at: gl.getUniformLocation(p, 'uAtm'), q: gl.getUniformLocation(p, 'uQL') }; GC.set(p, g); } const R = GRADES[LOOK.name] || GRADES.normal; if (g.a) { gl.uniform2f(g.a, R.a[0], R.a[1]); gl.uniform3f(g.s, R.s[0], R.s[1], R.s[2]); gl.uniform3f(g.h, R.h[0], R.h[1], R.h[2]); } if (g.b) gl.uniform1f(g.b, R.bio); if (g.at) gl.uniform2f(g.at, R.at[0], R.at[1]); if (g.q) gl.uniform1f(g.q, { low: 0, medium: 1, high: 2, ultra: 3 }[QUAL.name] || 2); }; }
   progI = mkProg(VS_INST, FS_INST); progS = mkProg(VS_SHADOW, FS_SHADOW); progT = mkProg(VS_TERR, FS_TERR); progW = mkProg(VS_WATER, FS_WATER);
   shTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, shTex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, SH, SH, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
@@ -3598,18 +3608,36 @@ function enter() {
   });
 }
 function syncUI() { if (!ui) return; const s = ui.querySelector('#sel3d'); if (s) s.value = LOOK.name; const r = ui.querySelector('#rev3d'); if (r) r.textContent = reveal ? 'Fog: off' : 'Fog: on'; }
+const QUAL = { name: (function () { try { return localStorage.getItem('eaw_q3') || 'high'; } catch (e) { return 'high'; } })() };
+function setQuality(n) { QUAL.name = n; try { localStorage.setItem('eaw_q3', n); } catch (e) { } try { resize(true); } catch (e) { } }
 function setView(n) { const V = { rts: [0.95, 70, 0], low: [1.3, 28, 0], top: [0.25, 120, 0], tilt: [1.05, 46, 0.5] }[n]; if (V) { cam.pol = V[0]; cam.D = V[1]; cam.az = V[2]; } }
 function mkUI() {
   const par = document.querySelector('#gameCanvas').parentElement;
   ui = document.createElement('div'); ui.id = 'ui3d'; ui.style.cssText = 'position:absolute;left:10px;bottom:10px;z-index:8;display:none;flex-direction:column;gap:6px;font:600 12px Georgia,serif;color:#f6e3b0;max-width:260px';
   const btn = 'background:linear-gradient(#4a3418,#2b1d0c);color:#f6e3b0;border:1px solid #c99a3b;border-radius:4px;padding:4px 9px;cursor:pointer;font:700 12px Georgia,serif';
-  ui.innerHTML = `<div style="background:rgba(30,20,8,.82);border:1px solid #c99a3b;border-radius:5px;padding:6px 8px;display:flex;flex-direction:column;gap:5px">
-    <div style="color:#ffd45a;font-size:13px">Camera</div>
-    <div style="display:flex;gap:4px;flex-wrap:wrap"><button style="${btn}" data-v="rts">RTS</button><button style="${btn}" data-v="low">Low</button><button style="${btn}" data-v="tilt">Angle</button><button style="${btn}" data-v="top">Top</button></div>
-    <div style="font-weight:400;opacity:.75;font-size:11px;line-height:1.35">Click/drag: select · Right-click: order · Middle-drag or Q/E: turn · PgUp/PgDn: tilt · Wheel: zoom · WASD: move · Phone: tap to select/order, drag to pan</div></div>
-    <div id="msg3d" style="display:none;background:rgba(120,30,20,.9);border:1px solid #f0a090;border-radius:4px;padding:5px 8px;font-weight:400"></div>`;
+  ui.innerHTML = `<div id="msg3d" style="display:none;background:rgba(120,30,20,.9);border:1px solid #f0a090;border-radius:4px;padding:5px 8px;font-weight:400"></div>`;
   par.appendChild(ui);
-  ui.querySelectorAll('[data-v]').forEach(b => b.onclick = () => setView(b.dataset.v));
+  injectSettings();
+}
+function injectSettings() {
+  const go = () => {
+    const m = document.getElementById('settings-modal'); if (!m) return; if (m.querySelector('#v3d-box')) return;
+    let host = m.querySelector('.space-y-4');
+    const tabs = m.querySelector('.s22-tabs'), body = m.querySelector('.s22-body');
+    if (tabs && body) { const ts = [...tabs.children]; let k = ts.findIndex(t => /graphic|display|video|view/i.test(t.textContent)); if (k < 0) k = 0; host = body.children[k] || body.firstElementChild; }
+    if (!host) return;
+    const btn = 'background:linear-gradient(#4a3418,#2b1d0c);color:#f6e3b0;border:1px solid #c99a3b;border-radius:4px;padding:4px 10px;cursor:pointer;font:700 12px Georgia,serif;margin-right:4px';
+    const box = document.createElement('div'); box.id = 'v3d-box'; box.className = 'vellum-inset rounded-lg p-3 border border-amber-800/60';
+    box.innerHTML = `<div class="block font-medieval text-xs text-amber-300 uppercase mb-1">Camera view</div>
+      <div style="margin-bottom:6px"><button style="${btn}" data-v="rts">RTS</button><button style="${btn}" data-v="low">Low</button><button style="${btn}" data-v="tilt">Angle</button><button style="${btn}" data-v="top">Top</button></div>
+      <div class="block font-medieval text-xs text-amber-300 uppercase mb-1">Graphics quality</div>
+      <select id="q3d" class="w-full bg-stone-950 border border-amber-700/80 rounded px-2.5 py-1.5 font-ui text-xs text-amber-100"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="ultra">Ultra</option></select>
+      <div style="font-weight:400;opacity:.7;font-size:11px;margin-top:6px;line-height:1.35">Click/drag: select · Right-click: order · Middle-drag or Q/E: turn · PgUp/PgDn: tilt · Wheel: zoom · WASD: move</div>`;
+    host.appendChild(box);
+    box.querySelectorAll('[data-v]').forEach(b => b.onclick = () => setView(b.dataset.v));
+    const q = box.querySelector('#q3d'); q.value = QUAL.name; q.onchange = () => setQuality(q.value);
+  };
+  setInterval(go, 2000);
 }
 // ---------------------------------------------------------------- hook into the game loop
 let entering = 0;
