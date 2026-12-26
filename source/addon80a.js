@@ -44,6 +44,54 @@
       Object.keys(CIV_DEFS).forEach(c => { if (c !== 'britons') { CIV_DEFS[c].lacks = (CIV_DEFS[c].lacks || []).concat(['vu_highlander']); } });
       try { if (typeof SOLDIER !== 'undefined' && SOLDIER.militia) SOLDIER.vu_highlander = SOLDIER.militia; } catch (e) { }
     }
+
+    // ---- one national unit per century for every people (added only where the roster lacks one)
+    const EXTRA = {
+      britons: [['Border Reiver', 'spearman', 17, 'Light pike-and-steel raider of the Marches'], null],
+      franks: [['Mousquetaire du Roi', 'militia', 17, 'Royal musketeer'], null],
+      spanish: [null, ['Guardia Valona', 'militia18', 18, 'Walloon guard of the Spanish crown']],
+      portuguese: [['Arcabuzeiro', 'militia', 17, 'Portuguese arquebusier'], ['Cacador', 'archer', 18, 'Light skirmishing hunter']],
+      burgundians: [null, ['Blue Guard', 'militia18', 18, 'Dutch guard musketeer']],
+      teutons: [['Landsknecht', 'spearman', 17, 'Pike mercenary with a doppelsold sword'], null],
+      slavs: [null, ['Preobrazhensky Guard', 'militia18', 18, 'Imperial guard musketeer']],
+      turks: [null, ['Nizam-i Cedid', 'militia18', 18, 'New-order musketeer']],
+      danes: [['Gustavian Pikeman', 'spearman', 17, 'Swedish pike of the Thirty Years War'], null],
+      italians: [null, ['Bersagliere', 'archer', 18, 'Fast skirmishing marksman']],
+      papal: [['Sergeant of the Order', 'militia', 17, 'Maltese sergeant'], null],
+      poles: [null, ['Continental Regular', 'militia18', 18, 'Drilled line infantry']],
+      lithuanians: [null, ['Life Guard Grenadier', 'hand_cannoneer', 18, 'Grenade-thrower of the guard']],
+      catalans: [null, ['Tejano Rifleman', 'archer', 18, 'Long-rifle frontier marksman']],
+      chinese: [['Green Standard Spearman', 'spearman', 17, 'Garrison spearman'], null],
+      indians: [['Matchlock Sepoy', 'militia', 17, 'Early sepoy musketeer'], null],
+      ethiopians: [['Shoa Spearman', 'spearman', 17, 'Highland spear warrior'], null],
+      malians: [null, ['Hausa Musketeer', 'militia18', 18, 'Sahel musketeer']],
+      incas: [['Quechua Slinger', 'archer', 17, 'Andean slinger'], null],
+      mapuche: [['Toqui Warrior', 'spearman', 17, 'War-leader of the lanza']]
+    };
+    Object.keys(EXTRA).forEach(civ => {
+      if (!CIV_DEFS[civ]) return;
+      [0, 1].forEach(i => {
+        const e = (EXTRA[civ] || [])[i]; if (!e) return; const cen = i ? 18 : 17;
+        const has = Object.keys(U).some(id => U[id].__nat66 === civ && U[id].cent66 === cen); if (has) return;
+        const base = U[e[1]]; if (!base) return; const id = 'vu80_' + civ + '_' + cen;
+        const d = JSON.parse(JSON.stringify(base));
+        Object.assign(d, { name: e[0], hp: Math.round(base.hp * 1.18), atk: base.atk + 2, cost: Object.assign({}, base.cost, { gold: ((base.cost || {}).gold || 0) + 20 }), ageReq: cen === 17 ? 1 : 2, cent66: cen, __nat66: civ, desc: e[3] });
+        delete d.isUnique; delete d.reqTech; U[id] = d;
+        try { if (typeof SOLDIER !== 'undefined' && SOLDIER[e[1]]) SOLDIER[id] = SOLDIER[e[1]]; } catch (er) { }
+        (cen === 17 ? B.barracks : B.barracks18).trains.push(id);
+        Object.keys(CIV_DEFS).forEach(c => { if (c !== civ) CIV_DEFS[c].lacks = (CIV_DEFS[c].lacks || []).concat([id]); });
+        if (window.__hook28) window.__hook28(d, 'unit', id);
+      });
+    });
+    // ---- two drill upgrades per century (Armory-style, at the matching barracks)
+    const ids = c => Object.keys(U).filter(k => U[k].cent66 === c);
+    const mk = (id, name, icon, cost, time, age, req, desc, eff, b) => { RESEARCH_DEFS[id] = { name, icon, cost, time, age, req, desc, effects: eff, cent18: c18flag(id) }; b.researches = (b.researches || []).concat([id]); };
+    function c18flag(id) { return id.indexOf('18') > 0 ? 1 : 0; }
+    const w17 = ids(17), w18 = ids(18);
+    mk('drill17a', 'Matchlock Drill', '🔫', { food: 150, gold: 90 }, 22, 2, null, '17th-century infantry: +10 HP, +2 attack', [{ stat: 'hp', who: w17, add: 10 }, { stat: 'atk', who: w17, add: 2 }], B.barracks);
+    mk('drill17b', 'Pike and Shot', '🔫', { food: 260, gold: 170 }, 28, 3, 'drill17a', '17th-century infantry: +1 armor, +2 attack', [{ stat: 'armor', who: w17, add: 1 }, { stat: 'atk', who: w17, add: 2 }], B.barracks);
+    mk('drill18a', 'Flintlock Drill', '🔫', { food: 300, gold: 220 }, 26, 3, 'century18', '18th-century infantry: +12 HP, +2 attack', [{ stat: 'hp', who: w18, add: 12 }, { stat: 'atk', who: w18, add: 2 }], B.barracks18);
+    mk('drill18b', 'Fixed Bayonets', '🔫', { food: 420, gold: 320 }, 32, 4, 'drill18a', '18th-century infantry: +1 armor, +3 attack', [{ stat: 'armor', who: w18, add: 1 }, { stat: 'atk', who: w18, add: 3 }], B.barracks18);
     // the 17th-century barracks of a people that has no nation unit that early still trains the two basics
   } catch (e) { console.warn('v80 units', e); }
 
