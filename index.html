@@ -29098,7 +29098,7 @@ precision highp float;
 layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNrm; layout(location=2) in vec3 aCol; layout(location=3) in vec2 aSl;
 layout(location=4) in vec4 aM0; layout(location=5) in vec4 aM1; layout(location=6) in vec4 aM2; layout(location=7) in vec4 aM3; layout(location=8) in vec4 aInst;
 uniform mat4 uVP; uniform mat4 uLVP; uniform float uQ; uniform float uTime; uniform vec3 uFam[216]; uniform vec3 uFix[20]; uniform vec3 uFol;
-out vec3 vC; out vec3 vN; out vec3 vW; out vec4 vL;
+out vec3 vC; out vec3 vN; out vec3 vW; out vec4 vL; out vec3 vMt;
 void main(){
   mat4 M=mat4(aM0,aM1,aM2,aM3); vec4 wp=M*vec4(aPos*uQ,1.0);
   float s=aSl.x; if(s>10.5 && s<11.5 && aSl.y>200.0){ float k=aPos.y*aPos.y; wp.x+=sin(uTime*1.9+wp.x*0.8+wp.z*0.5)*0.11*k; wp.z+=cos(uTime*1.5+wp.z*0.7+wp.x*0.4)*0.07*k; } float m=aSl.y*0.01; vec3 c=aCol;
@@ -29106,7 +29106,7 @@ void main(){
   else if(s>9.5 && s<10.5) c=aInst.yzw*m;
   else if(s>10.5 && s<11.5) c=aCol*uFol*(vec3(1.0)+aInst.yzw);
   else if(s>11.5) c=uFix[int(s+0.5)-12]*m;
-  vC=pow(clamp(c,0.0,1.0),vec3(2.2)); vN=normalize(mat3(M)*aNrm); vW=wp.xyz; vL=uLVP*wp; gl_Position=uVP*wp;
+  vC=pow(clamp(c,0.0,1.0),vec3(2.2)); vN=normalize(mat3(M)*aNrm); vW=wp.xyz; vL=uLVP*wp; vMt=vec3(s<0.5?floor(aSl.y/1000.0+0.001):0.0, M[3].y, length(M[0].xyz)*uQ); gl_Position=uVP*wp;
 }`;
 const VS_SHADOW = `#version 300 es
 precision highp float;
@@ -29133,10 +29133,21 @@ vec3 shade(vec3 c, vec3 n, vec3 w, vec4 l){
 }`;
 const FS_INST = `#version 300 es
 precision highp float;
-in vec3 vC; in vec3 vN; in vec3 vW; in vec4 vL; out vec4 o;
+in vec3 vC; in vec3 vN; in vec3 vW; in vec4 vL; in vec3 vMt; out vec4 o;
 ${GLSL_COMMON}
 ${LIGHT_FN}
-void main(){ vec3 n=normalize(vN); float gn=cH(vW.xz*9.0+vW.y*5.0)*0.6+cH(vW.xz*33.0+vW.y*19.0)*0.4; vec3 col=shade(vC*(0.88+0.24*gn),n,vW,vL); o=vec4(grade(pow(aces(col*uExp),vec3(1.0/2.2))),1.0); }`;
+vec3 matTex(vec3 c, float mt, vec3 n){
+  float sc=max(vMt.z,0.0001); vec2 tg=normalize(vec2(-n.z,n.x)+vec2(1e-4)); float u=dot(vW.xz,tg)/sc, v=(vW.y-vMt.y)/sc;
+  float fade=1.0-smoothstep(14.0,34.0,length(vW-uCamPos)); float lowv=1.0-smoothstep(0.0,1.1,v);
+  if(mt<1.5){ float row=v/0.20; float r0=floor(row); float cu=u/0.46+0.5*mod(r0,2.0); vec2 f=vec2(fract(cu),fract(row)); float h=cH(vec2(floor(cu),r0)*1.7);
+    float mor=1.0-(step(f.y,0.12)+step(f.x,0.06)>0.5?1.0:0.0); c*=mix(1.0,(0.62+0.5*mor)*(0.82+0.34*h),fade); }
+  else if(mt<2.5){ float row=v/0.42; float r0=floor(row); float cu=u/(0.8+0.5*cH(vec2(r0,3.0)))+cH(vec2(r0,7.0))*3.0; vec2 f=vec2(fract(cu),fract(row)); float h=cH(vec2(floor(cu),r0)*2.3);
+    float mor=(step(f.y,0.08)+step(f.x,0.05)>0.5)?0.55:1.0; c*=mix(1.0,mor*(0.80+0.36*h)*(0.9+0.2*cH(vec2(u,v)*9.0)),fade); c=mix(c,c*vec3(0.62,0.85,0.45),lowv*smoothstep(0.45,0.75,cH(vec2(u,v)*4.0))*0.7); }
+  else if(mt<3.5){ float s2=v*1.35+u*0.0; float row=s2/0.30; float r0=floor(row); float cu=u/0.36+0.5*mod(r0,2.0); vec2 f=vec2(fract(cu),fract(row)); float h=cH(vec2(floor(cu),r0));
+    float edge=smoothstep(0.0,0.18,f.y)*0.55+0.45; c*=mix(1.0,edge*(0.78+0.4*h)*(0.94+0.1*step(0.5,f.x)),fade); }
+  else { float st=cH(vec2(u*3.0,v*0.35)); float g=cH(vec2(u,v)*3.0)*0.6+cH(vec2(u,v)*11.0)*0.4; c*=mix(1.0,(0.84+0.28*g)*(1.0-0.22*st*smoothstep(1.2,3.0,v)),fade); c*=1.0-0.38*lowv*(0.5+0.5*cH(vec2(u*2.0,0.0))); float cr=smoothstep(0.93,0.97,cH(vec2(u*5.0,v*2.0)));c*=1.0-0.35*cr*fade; }
+  return c; }
+void main(){ vec3 n=normalize(vN); float gn=cH(vW.xz*9.0+vW.y*5.0)*0.6+cH(vW.xz*33.0+vW.y*19.0)*0.4; vec3 bc=vC; if(vMt.x>0.5) bc=matTex(bc,vMt.x,n); vec3 col=shade(bc*(0.88+0.24*gn),n,vW,vL); o=vec4(grade(pow(aces(col*uExp),vec3(1.0/2.2))),1.0); }`;
 const VS_TERR = `#version 300 es
 precision highp float;
 layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNrm; layout(location=2) in vec4 aMat;
@@ -31140,7 +31151,7 @@ PRK.bar18_na = () => {
   return { m, h: 7.6, fp: 11 };
 };
 // ================================================================ BARRACKS restyle (Cossacks 3 look: 17th century = stone keeps with towers, 18th century = long rectangular palaces round a courtyard)
-const BTERRA = [0.66, 0.30, 0.18], BBLUE = [0.36, 0.56, 0.64], BGREYST = [0.55, 0.53, 0.48], BSTONE2 = [0.47, 0.45, 0.40], BIVY = [0.22, 0.38, 0.16];
+const BTERRA = [0.66, 0.30, 0.18], BBLUE = [0.28, 0.44, 0.52], BGREYST = [0.55, 0.53, 0.48], BSTONE2 = [0.47, 0.45, 0.40], BIVY = [0.22, 0.38, 0.16];
 function ivy(m, x, y, z, w, h, side) { for (let i = 0; i < 5; i++) pbox(m, x + (i % 3 - 1) * w * 0.3, y + (i * 0.37) % h, z, w * 0.4, h * 0.3, 0.07, jc(BIVY, 0.8 + (i % 3) * 0.2), 0); }
 function arch(m, x, y, z, w, h, col) { pbox(m, x, y, z, w, h, 0.14, col || [0.07, 0.06, 0.06], 0); pcyl(m, x, y + h / 2 - 0.02, z, w / 2, 0.14, 10, col || [0.07, 0.06, 0.06]); }
 function merlons(m, x0, x1, y, z, col, n) { for (let i = 0; i < n; i++) pbox(m, x0 + (x1 - x0) * (i + 0.5) / n, y, z, (x1 - x0) / n * 0.55, 0.45, 0.28, col, 0); }
@@ -31285,6 +31296,70 @@ PRK.bar18_me = () => {
   pflag(m, 4.9, 0, 3.8, 6.2, 2.0, 0.1);
   return { m, h: 7.6, fp: 11 };
 };
+// ================================================================ surface materials (shader patterns) + extra 3D dressing
+function matify(m, wall) {
+  const n = m.P.length / 9;
+  for (let i = 0; i < n; i++) {
+    const b = i * 9, ny = m.N[b + 1], cr = m.C[b], cg = m.C[b + 1], cb = m.C[b + 2], lum = (cr + cg + cb) / 3;
+    if (m.S[i * 6] !== 0 || lum < 0.17) continue;
+    let mt = 0;
+    if (Math.abs(ny) < 0.35) mt = (lum > 0.76 || wall === 4) ? 4 : wall; else if (ny > 0.35 && ny < 0.97) mt = 3; else continue;
+    for (let k = 0; k < 3; k++) m.S[i * 6 + k * 2 + 1] = 100 + 1000 * mt;
+  }
+}
+function barrel(m, x, z) { pcyl(m, x, 0, z, 0.27, 0.58, 10, WOODC, { rt: 0.25 }); for (const y of [0.12, 0.45]) pcyl(m, x, y, z, 0.285, 0.05, 10, [0.18, 0.17, 0.16]); }
+function crate(m, x, z, s) { pbox(m, x, s / 2, z, s, s, s, WOODL, 0.3); pbox(m, x, s / 2, z, s * 1.04, 0.07, s * 1.04, WOODD, 0.3); }
+function lamp(m, x, z, h) { pcyl(m, x, 0, z, 0.06, h, 6, [0.12, 0.12, 0.13]); pbox(m, x, h + 0.12, z, 0.24, 0.3, 0.24, [1.0, 0.78, 0.38], 0); pbox(m, x, h + 0.32, z, 0.3, 0.08, 0.3, [0.12, 0.12, 0.13], 0); }
+function balustrade(m, x0, x1, y, z, col) { pbox(m, (x0 + x1) / 2, y + 0.42, z, x1 - x0, 0.08, 0.14, col, 0); const n = Math.round((x1 - x0) / 0.42); for (let i = 0; i <= n; i++) pcyl(m, x0 + (x1 - x0) * i / n, y, z, 0.06, 0.4, 6, col, { rt: 0.045 }); }
+function urn(m, x, y, z, col) { pcyl(m, x, y, z, 0.16, 0.12, 8, col); pcyl(m, x, y + 0.12, z, 0.2, 0.3, 8, col, { rt: 0.12 }); pcyl(m, x, y + 0.42, z, 0.1, 0.1, 8, col); }
+function steps(m, x, z, w, n, col) { for (let i = 0; i < n; i++) pbox(m, x, 0.08 + i * 0.16, z + (n - i) * 0.3, w, 0.16, 0.3 * (n - i) + 0.3, col, 0); }
+function sills(m, xs, y, z, w, col) { for (const x of xs) pbox(m, x, y, z, w, 0.07, 0.2, col, 0); }
+function shutters(m, xs, y, z, h, col) { for (const x of xs) { pbox(m, x - 0.46, y, z, 0.22, h, 0.05, col, 0); pbox(m, x + 0.46, y, z, 0.22, h, 0.05, col, 0); } }
+function banner(m, x, y, z, w, h, col) { pbox(m, x, y, z, w, h, 0.04, col, 0); pbox(m, x, y + h / 2 + 0.04, z, w + 0.1, 0.06, 0.08, WOODD, 0); pbox(m, x, y - h / 2 - 0.08, z, 0.14, 0.2, 0.04, [0.85, 0.7, 0.2], 0); }
+const WRAPM = (k, wall, extra) => { const o = PRK[k]; PRK[k] = () => { const r = o(); if (extra) extra(r.m); matify(r.m, wall); return r; }; };
+WRAPM('bar17_eu', 2, m => {
+  pbox(m, 0.2, 0.25, -0.7, 6.6, 0.5, 3.5, BSTONE2, 0); pbox(m, 0.2, 0.55, -0.7, 6.4, 0.08, 3.3, jc(BSTONE2, 1.2), 0);
+  for (const z of [-1.7, -0.4]) { pbox(m, -3.05, 1.2, z, 0.34, 2.4, 0.36, BSTONE2, 0); pbox(m, -3.05, 2.5, z, 0.4, 0.14, 0.42, jc(BSTONE2, 1.2), 0); }
+  for (const x of [-2.2, -0.8, 0.6, 2.0]) { pbox(m, x, 1.5, -2.36, 0.34, 3.0, 0.34, BSTONE2, 0); }
+  for (const y of [1.2, 2.7]) sills(m, [-2.0, -0.6, 0.8, 2.2], y - 0.5, 0.98, 0.95, BWHITE);
+  lamp(m, -1.1, 3.1, 1.5); lamp(m, 1.1, 3.1, 1.5); banner(m, -3.5, 2.9, 2.88, 0.7, 1.5, [0.62, 0.12, 0.12]); banner(m, 3.7, 2.7, 2.7, 0.6, 1.3, [0.62, 0.12, 0.12]);
+  barrel(m, 2.2, 3.7); barrel(m, 2.75, 3.4); crate(m, 2.0, 4.15, 0.5); pikeRack(m, -2.3, 3.7, 4);
+  for (let i = 0; i < 4; i++) pbox(m, -0.9 + i * 0.6, 4.05, 2.6, 0.25, 0.3, 0.3, BSTONE2, 0);
+});
+WRAPM('bar18_eu', 4, m => {
+  pbox(m, 0, 0.35, 2.2, 7.9, 0.5, 2.1, [0.55, 0.53, 0.50], 0);
+  for (const x of [-3.6, -2.45, -1.35, 1.35, 2.45, 3.6]) { pbox(m, x, 2.0, 3.12, 0.3, 4.0, 0.14, BWHITE, 0); pbox(m, x, 0.35, 3.15, 0.42, 0.2, 0.2, jc(BWHITE, 0.9), 0); pbox(m, x, 4.0, 3.15, 0.42, 0.14, 0.2, jc(BWHITE, 1.0), 0); }
+  sills(m, [-3.0, -1.9, -0.8, 0.8, 1.9, 3.0], 0.85, 3.14, 0.7, BWHITE); sills(m, [-3.0, -1.9, -0.8, 0.8, 1.9, 3.0], 2.35, 3.14, 0.7, BWHITE);
+  for (const x of [-3.0, -1.9, -0.8, 0.8, 1.9, 3.0]) pbox(m, x, 3.5, 3.14, 0.62, 0.1, 0.18, BWHITE, 0);
+  balustrade(m, -3.8, 3.8, 4.1, 3.12, BWHITE); for (const x of [-3.8, 3.8]) urn(m, x, 4.1, 3.12, BWHITE); urn(m, 0, 4.1, 3.12, BWHITE);
+  steps(m, 0, 3.15, 2.6, 3, [0.58, 0.56, 0.52]); lamp(m, -1.3, 4.2, 1.8); lamp(m, 1.3, 4.2, 1.8);
+  pbox(m, 0, 0.03, 5.3, 1.7, 0.04, 2.6, [0.45, 0.43, 0.40], 0);
+  barrel(m, -3.2, 4.4); barrel(m, -2.7, 4.15); crate(m, 3.2, 4.4, 0.55); banner(m, -3.0, 2.6, 3.22, 0.45, 1.2, [0.55, 0.1, 0.12]);
+  for (const x of [-2.2, 0, 2.2]) pbox(m, x, 5.6, 2.2, 0.38, 0.9, 0.38, BWHITE, 0);
+  pbox(m, -3.2, 5.75, 0.6, 0.5, 1.6, 0.5, BSTONE2, 0); pbox(m, 3.2, 5.75, 0.6, 0.5, 1.6, 0.5, BSTONE2, 0);
+});
+WRAPM('bar17_us', 1, m => {
+  for (let i = 0; i < 6; i++) { pbox(m, -3.2, 0.3 + i * 0.6, 1.64, 0.4, 0.3, 0.1, BWHITE, 0); pbox(m, 3.2, 0.3 + i * 0.6, 1.64, 0.4, 0.3, 0.1, BWHITE, 0); }
+  shutters(m, [-2.4, -1.2, 1.2, 2.4], 1.3, 1.64, 0.85, [0.12, 0.26, 0.16]); shutters(m, [-2.4, -1.2, 1.2, 2.4], 2.9, 1.64, 0.85, [0.12, 0.26, 0.16]);
+  sills(m, [-2.4, -1.2, 1.2, 2.4], 0.78, 1.7, 0.8, BWHITE); sills(m, [-2.4, -1.2, 1.2, 2.4], 2.38, 1.7, 0.8, BWHITE);
+  steps(m, 0, 1.7, 1.6, 2, [0.55, 0.52, 0.48]); pbox(m, 0, 1.0, 1.9, 1.5, 0.1, 0.6, BWHITE, 0);
+  for (const x of [-0.65, 0.65]) pbox(m, x, 0.7, 2.0, 0.1, 1.4, 0.1, BWHITE, 0);
+  for (const x of [-1.2, 1.3]) { pbox(m, x, 4.5, 1.25, 1.0, 0.9, 0.7, BWHITE, 0); gable(m, x - 0.6, x + 0.6, 0.85, 1.75, 4.95, 5.5, [0.25, 0.27, 0.31], 0.08, BWHITE); }
+  pbox(m, -1.8, 5.0, -0.2, 0.8, 2.4, 0.8, [0.55, 0.26, 0.19], 0); pbox(m, 1.8, 5.0, -0.2, 0.8, 2.4, 0.8, [0.55, 0.26, 0.19], 0);
+  barrel(m, 2.6, 2.4); barrel(m, 3.0, 2.8); crate(m, -2.6, 2.4, 0.55); lamp(m, -1.1, 2.3, 1.5); lamp(m, 1.1, 2.3, 1.5);
+});
+WRAPM('bar18_us', 1, m => {
+  pbox(m, 0, 0.4, 3.0, 5.0, 0.2, 1.6, [0.6, 0.6, 0.58], 0); steps(m, 0, 3.2, 3.2, 3, [0.62, 0.62, 0.60]);
+  for (const x of [-3.0, -1.9, -0.8, 0.8, 1.9, 3.0]) { sills(m, [x], 1.05, 1.82, 0.7, BWHITE); sills(m, [x], 2.65, 1.82, 0.7, BWHITE); pbox(m, x, 2.0, 1.78, 0.9, 0.1, 0.1, BWHITE, 0); }
+  for (const x of [-3.0, 3.0]) shutters(m, [x], 1.6, 1.78, 1.0, [0.12, 0.26, 0.16]);
+  balustrade(m, -3.6, 3.6, 4.4, 2.0, BWHITE); for (const x of [-3.6, 3.6]) urn(m, x, 4.4, 2.0, BWHITE);
+  for (const x of [-1.5, 1.5]) { pbox(m, x, 5.8, -1.2, 0.7, 1.8, 0.7, [0.6, 0.28, 0.2], 0); pbox(m, x, 6.75, -1.2, 0.85, 0.1, 0.85, BWHITE, 0); }
+  lamp(m, -2.3, 4.2, 1.6); lamp(m, 2.3, 4.2, 1.6); barrel(m, -4.0, 4.2); barrel(m, -3.5, 4.5); crate(m, 3.9, 4.4, 0.55);
+  pbox(m, 0, 0.03, 5.6, 1.9, 0.04, 2.4, [0.46, 0.44, 0.40], 0);
+});
+WRAPM('bar17_as', 4, null); WRAPM('bar18_as', 4, null); WRAPM('bar17_me', 2, m => { barrel(m, 2.9, 3.9); crate(m, -3.0, 4.0, 0.55); lamp(m, -1.1, 3.1, 1.4); lamp(m, 1.1, 3.1, 1.4); });
+WRAPM('bar18_me', 4, m => { barrel(m, 3.0, 4.0); crate(m, -3.0, 4.0, 0.55); lamp(m, -1.1, 3.4, 1.4); lamp(m, 1.1, 3.4, 1.4); });
+WRAPM('bar17_na', 4, null); WRAPM('bar18_na', 4, null);
 
 // ===== PROPS END
 function gatherResources() {
