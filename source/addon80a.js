@@ -65,7 +65,6 @@
       indians: [['Matchlock Sepoy', 'militia', 17, 'Early sepoy musketeer'], null],
       ethiopians: [['Shoa Spearman', 'spearman', 17, 'Highland spear warrior'], null],
       malians: [null, ['Hausa Musketeer', 'militia18', 18, 'Sahel musketeer']],
-      incas: [['Quechua Slinger', 'archer', 17, 'Andean slinger'], null],
       mapuche: [['Toqui Warrior', 'spearman', 17, 'War-leader of the lanza']]
     };
     Object.keys(EXTRA).forEach(civ => {

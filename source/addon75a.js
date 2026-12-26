@@ -1521,7 +1521,7 @@ function inView(x, y, z, r) {
 }
 const ISWALL = t => t === 'palisade_wall' || t === 'palisade_gate';
 function isVic() { try { return !!(window.G66 && G66.on); } catch (e) { return false; } }
-const BFAM = { japanese: 'as', chinese: 'as', indians: 'as', turks: 'me', ethiopians: 'me', malians: 'me', aztecs: 'na', incas: 'na', cumans: 'na', mapuche: 'na' };
+const BFAM = { japanese: 'as', chinese: 'as', indians: 'as', turks: 'me', ethiopians: 'me', malians: 'me', cumans: 'na', mapuche: 'na', poles: 'us', catalans: 'eu' };
 const barKey = (type, civ) => (type === 'barracks18' ? 'bar18_' : 'bar17_') + (BFAM[civ] || 'eu');
 function bgeo(b) { if (isVic() && (b.type === 'barracks' || b.type === 'barracks18')) { const g = geo(barKey(b.type, (factions[b.owner] || {}).civ)); if (g) return g; } if (b.type === 'mining_camp') { const g = geo('bm_mine'); if (g) return g; } if (isVic()) { const g = geo('bv_' + b.type); if (g) return g; } return geo('b_' + (b.type === 'town_center' ? tcKey(b) : b.type)) || geo('b_' + b.type); }
 function gatherBuildings() {
@@ -2179,6 +2179,37 @@ PRK.bar17_na = () => {
   for (let i = 0; i < 7; i++) pcyl(m, -2.4 + i * 0.8, 0, 4.3, 0.12, 1.2 + (i % 2) * 0.3, 6, WOODC, { rt: 0.05 });
   pflag(m, 0, 6.4, -0.8, 2.4, 1.6, 0.1);
   return { m, h: 8.0, fp: 11 };
+};
+// ---- United States barracks: colonial brick fort-house (17th) and Federal brick barracks with portico + cupola (18th)
+PRK.bar17_us = () => {
+  const m = PM(); pdisc(m, 0, 0.01, 0.3, 5.5, 4.8, [0.46, 0.42, 0.32], 16, 41);
+  const BR = [0.58, 0.27, 0.19], WD = [0.55, 0.42, 0.28];
+  pbox(m, 0, 1.9, -0.2, 6.4, 3.8, 3.6, BR, 0, { jit: 0.06 }); pbox(m, 0, 3.85, -0.2, 6.6, 0.16, 3.8, BWHITE, 0);
+  hip(m, -3.2, 3.2, -2.0, 1.6, 3.9, 6.2, [0.22, 0.24, 0.28], 0.2, 2.2);
+  for (const x of [-1.8, 1.8]) { pbox(m, x, 6.1, -0.2, 0.55, 1.4, 0.55, BR, 0); }
+  for (const y of [1.3, 2.9]) windows(m, [-2.4, -1.2, 1.2, 2.4], y, 1.62, 0.4, 0.8, BWHITE);
+  pbox(m, 0, 1.2, 1.64, 1.2, 2.4, 0.14, WD, 0); pbox(m, 0, 2.6, 1.7, 1.8, 0.2, 0.3, BWHITE, 0);
+  pbox(m, 0, 4.9, 0.4, 1.0, 0.9, 1.0, BWHITE, 0); dome(m, 0, 5.4, 0.4, 0.6, [0.25, 0.27, 0.3], 5);
+  for (let i = 0; i < 14; i++) pcyl(m, -4.6 + i * 0.7, 0, 3.6, 0.13, 1.7, 6, WOODC, { rt: 0.05 }); // stockade
+  for (let i = 0; i < 6; i++) pcyl(m, -4.6, 0, 0.4 - i * 0.7, 0.13, 1.7, 6, WOODC, { rt: 0.05 });
+  pbox(m, 4.0, 1.4, 1.2, 1.5, 2.8, 1.5, BR, 0); hip(m, 3.2, 4.8, 0.4, 2.0, 2.8, 3.6, [0.22, 0.24, 0.28], 0.1, 0);
+  ballPile(m, 2.4, 2.8); pflag(m, 4.7, 0, 3.4, 6.0, 1.8, 0.1);
+  return { m, h: 7.4, fp: 11 };
+};
+PRK.bar18_us = () => {
+  const m = PM(); pdisc(m, 0, 0.01, 0.3, 5.6, 5.0, [0.50, 0.48, 0.40], 18, 43);
+  const BR = [0.62, 0.30, 0.22];
+  pbox(m, 0, 0.3, 0, 7.4, 0.6, 4.6, [0.62, 0.62, 0.60], 0);
+  pbox(m, 0, 2.4, -0.2, 7.0, 3.6, 3.8, BR, 0, { jit: 0.04 }); pbox(m, 0, 4.3, -0.2, 7.3, 0.2, 4.1, BWHITE, 0);
+  hip(m, -3.6, 3.6, -2.2, 1.8, 4.4, 5.6, [0.30, 0.32, 0.36], 0.9, 3.0);
+  for (const y of [1.6, 3.2]) windows(m, [-3.0, -1.9, -0.8, 0.8, 1.9, 3.0], y, 1.74, 0.42, 0.9, BWHITE);
+  for (const x of [-1.6, -0.55, 0.55, 1.6]) pcyl(m, x, 0.6, 2.7, 0.2, 3.8, 10, BWHITE, { rt: 0.2 });
+  pbox(m, 0, 4.5, 2.6, 4.6, 0.3, 1.8, BWHITE, 0); gable(m, -2.3, 2.3, 1.7, 3.5, 4.8, 5.8, BWHITE, 0.1, BWHITE);
+  pbox(m, 0, 1.6, 1.94, 1.1, 2.2, 0.14, [0.18, 0.2, 0.3], 0);
+  pbox(m, 0, 6.3, -0.2, 1.4, 1.4, 1.4, BWHITE, 0); dome(m, 0, 7.0, -0.2, 0.9, [0.85, 0.85, 0.82], 6); pbeam(m, [0, 7.9, -0.2], [0, 8.8, -0.2], 0.05, 0.05, [0.85, 0.7, 0.2], null);
+  for (const sx of [-1, 1]) { pbox(m, sx * 3.9, 1.6, 0.4, 1.0, 3.2, 1.6, BR, 0); sentry(m, sx * 1.6, 3.5); ballPile(m, sx * 3.6, 3.7); }
+  pflag(m, 4.8, 0, 3.4, 7.4, 2.2, 0.1);
+  return { m, h: 8.8, fp: 11 };
 };
 
 // ===== PROPS END
