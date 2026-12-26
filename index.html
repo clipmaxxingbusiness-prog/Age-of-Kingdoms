@@ -464,7 +464,7 @@ kbd{background:#1a1109!important;border:1px solid var(--bz)!important;border-rad
                 Gather resources, forge steel, claim sacred relics, and conquer rival kingdoms.
             </p>
             <p class="mt-auto pt-6 font-ui text-[10px] text-amber-300/50 tracking-widest uppercase">
-                Private School Project • Beta 0.16.0
+                Private School Project • Beta 0.16.1
             </p>
         </div>
 
@@ -10291,7 +10291,7 @@ updateUnits = function (dt) {
 </script>
 <script>
 // ======================================================================
-// Beta 0.16.0 — rounder art (smooth blobs, softer pines), AI difficulty levels, fixed-size civ info box
+// Beta 0.16.1 — rounder art (smooth blobs, softer pines), AI difficulty levels, fixed-size civ info box
 // ======================================================================
 // ---- smooth organic outlines: every blob is a closed curve through its points, not a polygon
 blob = function (cx, cy, rad, id, n, jit) {
@@ -10352,7 +10352,7 @@ function fitCivInfo26(info) {
 </script>
 <script>
 // ======================================================================
-// Beta 0.16.0 — INSTANT MUSIC: try to start the moment the page loads; if the browser blocks it, the very first click / key / touch starts it
+// Beta 0.16.1 — INSTANT MUSIC: try to start the moment the page loads; if the browser blocks it, the very first click / key / touch starts it
 // ======================================================================
 (function () {
     const SE = SoundEngine; let started = false, armed = false, banner = null;
@@ -11731,7 +11731,8 @@ function fitCivInfo26(info) {
     const SOL = window.SOLID28 = { on: true, shapes: [], grid: new Map(), sig: '', tk: 0 };
     const CS = 100;
     const isSolidBld = b => { const d = BUILDING_DEFS[b.type]; return d && !d.isFarm && !d.isWall && !d.isGate && b.type !== 'palisade_wall' && b.type !== 'palisade_gate'; };
-    const isSolidRes = r => r.type !== 'fish' && r.type !== 'carcass' && (r.radius || 0) > 0 && (r.amount === undefined || r.amount > 0);
+    const coveredByMine = r => { if (r.type !== 'gold' && r.type !== 'stone' && r.type !== 'iron' && r.type !== 'coal') return false; for (const b of buildings) if (b.type === 'mining_camp' && Math.abs(b.x - r.x) < b.size / 2 + 4 && Math.abs(b.y - r.y) < b.size / 2 + 4) return true; return false; };
+    const isSolidRes = r => r.type !== 'fish' && r.type !== 'carcass' && (r.radius || 0) > 0 && (r.amount === undefined || r.amount > 0) && !coveredByMine(r);
     let sigT = -1, sigV = '';
     function sig() {   // 0.2.0: worked out once per simulation tick (it used to loop over every building on every push test)
         if (SOL.tk === sigT) return sigV; sigT = SOL.tk;
@@ -13959,7 +13960,7 @@ const swordOne = r => `<g transform="rotate(${r} 18 18)"><path d="M18 3.6 L20.4 
     <div class="b" data-go="civs">${SV.shield}<span>Civilizations<small>All ${emblemCivs.length} peoples, units and wonders</small></span></div>
     <div class="b" data-go="set">${SV.gear}<span>Settings<small>Sound, graphics, comforts</small></span></div>
   </div>
-  <div class="foot"><span>Beta 0.16.0</span><span>A student project</span></div>
+  <div class="foot"><span>Beta 0.16.1</span><span>A student project</span></div>
 </div>
 <div class="tip"><b>Did you know?</b><span></span></div>
 <div class="strip"></div>`;
@@ -23455,7 +23456,7 @@ footer.medieval-panel>div:nth-child(3){display:flex!important}
 
     const map = document.createElement('div'); map.className = 'map51'; const cv = document.createElement('canvas'); map.appendChild(cv); root.insertBefore(map, root.firstChild);
     const logo = root.querySelector('.logo'); const logo51 = document.createElement('div'); logo51.className = 'logo51';
-    logo51.innerHTML = '<div class="age">EMPIRES AT WAR:</div><div class="king">Medieval</div><div class="sub"><i></i><span>BETA 0.16.0</span><i></i></div>'; root.appendChild(logo51); if (logo) logo.style.display = 'none';
+    logo51.innerHTML = '<div class="age">EMPIRES AT WAR:</div><div class="king">Medieval</div><div class="sub"><i></i><span>BETA 0.16.1</span><i></i></div>'; root.appendChild(logo51); if (logo) logo.style.display = 'none';
     const tag = root.querySelector('.tag'); if (tag) tag.remove();
 
     // gold gradient-map filter (turns any coloured crest into relief gold)
@@ -32224,7 +32225,7 @@ function loadModels(cb) {
 function setMsg(t) { const m = document.getElementById('msg3d'); if (m) { m.textContent = t; m.style.display = t ? 'block' : 'none'; } }
 function detectLook() { try { const P = window.MAP29 && MAP29.TYPES && MAP29.TYPES[skirmishConfig.mapType]; const pal = P && P.pal; return PAL_TO_LOOK[pal] || 'normal'; } catch (e) { return 'normal'; } }
 function enter() {
-  try { if (BUILDING_DEFS.market) try { if (window.__hook28) Object.keys(UNIT_DEFS).forEach(k => { const d = Object.getOwnPropertyDescriptor(UNIT_DEFS[k], 'icon'); if (d && !d.get) window.__hook28(UNIT_DEFS[k], 'unit', k); }); } catch (e) { } try { Object.keys(UNIT_DEFS).forEach(k => { const d = UNIT_DEFS[k]; if (d.isRanged && !d.projKind && !d.isSiege && !d.naval) { const L = look2(k, 'player'); if (L && (L.w === 'gun' || (L.kind && L.kind.indexOf('gun_') === 0)) && !d.splash) d.projKind = 'shot'; } }); } catch (e) { } try { if (!window.__cbRot75) { window.__cbRot75 = 1; const _cb75 = createBuilding; createBuilding = function (type, owner, x, y, built) { const b = _cb75.apply(this, arguments); try { if (b && owner === 'player' && built === false && !ISWALL(type)) b.rot = E3.placeRot | 0; } catch (e) { } return b; }; } } catch (e) { } BUILDING_DEFS.market.ageReq = 0; } catch (e) { }
+  try { if (BUILDING_DEFS.market) try { if (window.__hook28) Object.keys(UNIT_DEFS).forEach(k => { const d = Object.getOwnPropertyDescriptor(UNIT_DEFS[k], 'icon'); if (d && !d.get) window.__hook28(UNIT_DEFS[k], 'unit', k); }); } catch (e) { } try { Object.keys(UNIT_DEFS).forEach(k => { const d = UNIT_DEFS[k]; if (d.isRanged && !d.projKind && !d.isSiege && !d.naval) { const L = look2(k, 'player'); if (L && (L.w === 'gun' || (L.kind && L.kind.indexOf('gun_') === 0)) && !d.splash) d.projKind = 'shot'; } }); } catch (e) { } try { if (!window.__cbRot75) { window.__cbRot75 = 1; const _cb75 = createBuilding; createBuilding = function (type, owner, x, y, built) { const b = _cb75.apply(this, arguments); try { if (b && owner === 'player' && built === false && !ISWALL(type)) b.rot = E3.placeRot | 0; if (b && type === 'mining_camp' && built === false) { let best = null, bd = 85 * 85; for (const r of resourcesList) { if (!(isMine64(r.type) || r.type === 'iron' || r.type === 'coal') || r.amount <= 0) continue; const d = (r.x - b.x) ** 2 + (r.y - b.y) ** 2; if (d < bd) { bd = d; best = r; } } if (best) { b.x = best.x; b.y = best.y; best.radius = Math.max(best.radius || 0, (b.size || 68) / 2 + 2); } } } catch (e) { } return b; }; } } catch (e) { } BUILDING_DEFS.market.ageReq = 0; } catch (e) { }
   if (typeof gameStarted === 'undefined' || !gameStarted) { return; }
   loadModels(() => {
     try {

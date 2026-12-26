@@ -6,7 +6,8 @@
     const SOL = window.SOLID28 = { on: true, shapes: [], grid: new Map(), sig: '', tk: 0 };
     const CS = 100;
     const isSolidBld = b => { const d = BUILDING_DEFS[b.type]; return d && !d.isFarm && !d.isWall && !d.isGate && b.type !== 'palisade_wall' && b.type !== 'palisade_gate'; };
-    const isSolidRes = r => r.type !== 'fish' && r.type !== 'carcass' && (r.radius || 0) > 0 && (r.amount === undefined || r.amount > 0);
+    const coveredByMine = r => { if (r.type !== 'gold' && r.type !== 'stone' && r.type !== 'iron' && r.type !== 'coal') return false; for (const b of buildings) if (b.type === 'mining_camp' && Math.abs(b.x - r.x) < b.size / 2 + 4 && Math.abs(b.y - r.y) < b.size / 2 + 4) return true; return false; };
+    const isSolidRes = r => r.type !== 'fish' && r.type !== 'carcass' && (r.radius || 0) > 0 && (r.amount === undefined || r.amount > 0) && !coveredByMine(r);
     let sigT = -1, sigV = '';
     function sig() {   // 0.2.0: worked out once per simulation tick (it used to loop over every building on every push test)
         if (SOL.tk === sigT) return sigV; sigT = SOL.tk;
