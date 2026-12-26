@@ -1185,6 +1185,7 @@ const NAPC = { britons: 1, franks: 1, spanish: 'b', portuguese: 1, burgundians: 
 const NT = c => typeof c === 'string' && 'tkqwnf'.indexOf(c) >= 0, HSMAP = { b: 'head_bicorn', t: 'head_turban', w: 'head_turban', k: 'head_kepi', q: 'head_qing', n: 'head_band', f: 'head_fur' };
 const NAPL = {};
 function look2(type, owner) {
+  if (type === 'militia18') type = 'militia';
   let B = look(type); if (!isVic()) return B;
   if (B.cls === 'siege' && B.kind !== 'ram') { const key = 'gun|' + type; if (NAPL[key]) return NAPL[key]; const d1 = (typeof UNIT_DEFS !== 'undefined' && UNIT_DEFS[type]) || {}; const kind = type === 'scorpion' ? 'gun_s' : type === 'trebuchet' || (d1.range || 0) >= 330 ? 'gun_mortar' : type === 'bombard_cannon' || (d1.atk || 0) >= 36 ? 'gun_h' : (d1.atk || 0) < 16 ? 'gun_s' : 'gun_m'; return (NAPL[key] = Object.assign({}, B, { kind })); }
   let civ = null; try { civ = factions[owner] && factions[owner].civ; } catch (e) { }
@@ -1227,6 +1228,7 @@ function napCols(owner, rifle) {
   return (NAPTEAM[k] = { th, u: NAP.cloth(rifle ? '#2e4a2a' : th), f: NAP.cloth(face), p: NAP.cloth(plume), hexU: rifle ? '#2e4a2a' : th, hexF: face, hexP: plume });
 }
 function napGnd(x, z) { return gY(x / SC, z / SC); }
+const eraOfT = (tp, o) => { try { const f = factions[o] || {}, d = UNIT_DEFS[tp] || {}, g = f.age | 0, c = d.cent66 || ((f.upgrades && f.upgrades.century18) ? 18 : 17); return c === 17 ? 1 : (g >= 4 ? 3 : 2); } catch (e) { return 3; } };
 const eraOf = o => { try { const g = (factions[o] || {}).age | 0; return g <= 1 ? 1 : g === 2 ? 2 : 3; } catch (e) { return 3; } };
 function napUnit(u, t, L, gx, gy, gz, moving, on, pp, mv) {
   const cx = NAPCAM[0], cy = NAPCAM[1], cz = NAPCAM[2], dist = Math.hypot(gx - cx, gy - cy, gz - cz) / UNIT_K, q = napLod(dist), id = u.id | 0, sd = NAP.h1(id * 0.37 + 1), yaw = -t.yaw;
@@ -1240,18 +1242,18 @@ function napUnit(u, t, L, gx, gy, gz, moving, on, pp, mv) {
   }
   const T0 = T, C = napCols(u.owner, u.type === 'archer' || u.type === 'skirmisher');
   if (L.cls === 'cav') {
-    const era = eraOf(u.owner), turb = NAPC[civ] === 't' || NAPC[civ] === 'w'; let sub = L.cuir ? 'cuir' : NAP_LANCER.test(u.type) ? 'lancer' : 'cav'; if (!turb && era === 1 && sub === 'cav' && !NT(NAPC[civ])) sub = 'cuir'; const th = C.th, rkx = !turb && era === 2 && sub === 'cav' ? 'r_tri' : undefined;
+    const era = eraOfT(u.type, u.owner), turb = NAPC[civ] === 't' || NAPC[civ] === 'w'; let sub = L.cuir ? 'cuir' : NAP_LANCER.test(u.type) ? 'lancer' : 'cav'; if (!turb && era === 1 && sub === 'cav' && !NT(NAPC[civ])) sub = 'cuir'; const th = C.th, rkx = !turb && era === 2 && sub === 'cav' ? 'r_tri' : undefined;
     const vms = moving ? Math.min(13, (t.v || 0) * SC / 1.3) : 0;
     NAP.horseman(sd * 50, id, gx, gy, gz, yaw, q, T0, { v: vms, odo: t.nodo || 0, melee: on && !rng, coat: th, face: C.hexF, plume: sub === 'cuir' ? '#b3261e' : C.hexP, turban: turb, blan: th, sub, rk: rkx });
     return;
   }
   const rifle = u.type === 'archer' || u.type === 'skirmisher', officer = L.w === 'sword';
   const kind = rifle ? 'rifle' : officer ? 'officer' : 'man', hat = NT(NAPC[civ]) ? (NAP_HAT[L.head] || 'turban') : officer ? 'bicorne' : (NAP_HAT[L.head] || 'shako');
-  let prop = officer ? 'sword' : (L.w === 'bomb' ? null : 'musket'), clip, ph, rod = 0, kind2 = kind, hat2 = hat;
+  let prop = officer ? 'sword' : (L.w === 'bomb' ? null : 'musket'), clip, ph, rod = 0, kind2 = kind, hat2 = hat, CC = C;
   if (!NT(NAPC[civ])) {
-    const era = eraOf(u.owner), pk = u.type === 'spearman', gr = u.type === 'hand_cannoneer' || u.type === 'grenadier';
+    const era = eraOfT(u.type, u.owner), pk = u.type === 'spearman', gr = u.type === 'hand_cannoneer' || u.type === 'grenadier';
     if (era === 1) {          // 17th century: pot helmets, breastplates, very long pikes and matchlocks, swords at the hip
-      if (pk) { kind2 = 'pikeman'; hat2 = 'pot'; prop = 'pike'; }
+      if (pk) { kind2 = 'pikeman'; hat2 = 'pot'; prop = 'pike'; CC = Object.assign({}, C, { th: [0.50, 0.36, 0.22] }); }
       else if (officer) { hat2 = 'slouch'; }
       else if (gr) { kind2 = 'earlyman'; hat2 = 'pot'; }
       else { kind2 = 'earlyman'; hat2 = rifle ? 'slouch' : 'pot'; prop = 'matchlock'; }
@@ -1265,7 +1267,7 @@ function napUnit(u, t, L, gx, gy, gz, moving, on, pp, mv) {
     if (rng) { if (pp < 0.15) { clip = 'aim'; ph = .13 + pp * 2.2; } else if (pp < 0.85) { clip = 'reload'; ph = (pp - .15) / .7; rod = 1; } else { clip = 'aim'; ph = .6; } }
     else { clip = officer ? 'point' : 'melee'; ph = T0 * 1.1 + sd; }
   } else { clip = officer ? 'officer' : 'stand'; ph = T0 * .13 + sd; }
-  NAP.soldier(kind2, hat2, clip, ph, gx, gy, gz, yaw + (sd - .5) * .08, q, sd, C, prop, rod);
+  NAP.soldier(kind2, hat2, clip, ph, gx, gy, gz, yaw + (sd - .5) * .08, q, sd, CC, prop, rod);
 }
 function napDead(p, L, gx, gy, gz) {
   const q = napLod(Math.hypot(gx - NAPCAM[0], gy - NAPCAM[1], gz - NAPCAM[2]) / UNIT_K), id = p.id | 0, sd = NAP.h1(id * 0.37 + 1), C = napCols(p.owner), yaw = -(p.yaw || 0);
@@ -1519,7 +1521,9 @@ function inView(x, y, z, r) {
 }
 const ISWALL = t => t === 'palisade_wall' || t === 'palisade_gate';
 function isVic() { try { return !!(window.G66 && G66.on); } catch (e) { return false; } }
-function bgeo(b) { if (b.type === 'mining_camp') { const g = geo('bm_mine'); if (g) return g; } if (isVic()) { const g = geo('bv_' + b.type); if (g) return g; } return geo('b_' + (b.type === 'town_center' ? tcKey(b) : b.type)) || geo('b_' + b.type); }
+const BFAM = { japanese: 'as', chinese: 'as', indians: 'as', turks: 'me', ethiopians: 'me', malians: 'me', aztecs: 'na', incas: 'na', cumans: 'na', mapuche: 'na' };
+const barKey = (type, civ) => (type === 'barracks18' ? 'bar18_' : 'bar17_') + (BFAM[civ] || 'eu');
+function bgeo(b) { if (isVic() && (b.type === 'barracks' || b.type === 'barracks18')) { const g = geo(barKey(b.type, (factions[b.owner] || {}).civ)); if (g) return g; } if (b.type === 'mining_camp') { const g = geo('bm_mine'); if (g) return g; } if (isVic()) { const g = geo('bv_' + b.type); if (g) return g; } return geo('b_' + (b.type === 'town_center' ? tcKey(b) : b.type)) || geo('b_' + b.type); }
 function gatherBuildings() {
   for (const b of buildings) {
     if (!reveal && fogAt(b.x, b.y) < 1 && !isAlly(b.owner)) continue;
@@ -1934,6 +1938,162 @@ function propGeo(key) {
   const g = makeVAO(new Float32Array(m.P), new Float32Array(m.N), new Float32Array(m.C), new Float32Array(m.S), n, 1);
   g.h = o.h; g.fp = o.fp; g.size = o.fp; g.key = key; g.q = 1; return g;
 }
+// ================================================================ BARRACKS (17th and 18th century, four building families). footprint 8 x 8
+const BSTONE = [0.60, 0.57, 0.50], BPLAS = [0.86, 0.81, 0.68], BBRICK = [0.62, 0.30, 0.22], BSLATE = [0.30, 0.33, 0.40], BTHATCH = [0.55, 0.43, 0.24], BTILER = [0.55, 0.20, 0.14], BCREAM = [0.88, 0.82, 0.66], BWHITE = [0.93, 0.92, 0.88], BDOORC = [0.22, 0.15, 0.10];
+function gable(m, x0, x1, z0, z1, yE, yR, col, ov, wallCol) {                 // ridge runs along x
+  const zc = (z0 + z1) / 2, hint = [(x0 + x1) / 2, yE - 1.2, zc];
+  pq(m, [x0 - ov, yE, z1 + ov], [x1 + ov, yE, z1 + ov], [x1 + ov, yR, zc], [x0 - ov, yR, zc], col, 0, 100, hint);
+  pq(m, [x0 - ov, yE, z0 - ov], [x1 + ov, yE, z0 - ov], [x1 + ov, yR, zc], [x0 - ov, yR, zc], jc(col, 0.9), 0, 100, hint);
+  if (wallCol) { ptri(m, [x0, yE, z0], [x0, yE, z1], [x0, yR - 0.04, zc], wallCol, 0, 100, hint); ptri(m, [x1, yE, z0], [x1, yE, z1], [x1, yR - 0.04, zc], wallCol, 0, 100, hint); }
+}
+function hip(m, x0, x1, z0, z1, yE, yR, col, ov, rl) {                          // hip roof, rl = ridge half length (0 = pyramid)
+  const xc = (x0 + x1) / 2, zc = (z0 + z1) / 2, hint = [xc, yE - 1.5, zc], A = [x0 - ov, yE, z0 - ov], B = [x1 + ov, yE, z0 - ov], C = [x1 + ov, yE, z1 + ov], D = [x0 - ov, yE, z1 + ov];
+  const R0 = [xc - rl, yR, zc], R1 = [xc + rl, yR, zc];
+  pq(m, D, C, R1, R0, col, 0, 100, hint); pq(m, A, B, R1, R0, jc(col, 0.88), 0, 100, hint); ptri(m, A, D, R0, jc(col, 0.8), 0, 100, hint); ptri(m, B, C, R1, jc(col, 0.95), 0, 100, hint);
+}
+function windows(m, xs, y, zf, w, h, frame, glass) { for (const x of xs) { pbox(m, x, y, zf + 0.02, w + 0.16, h + 0.16, 0.08, frame, 0); pbox(m, x, y, zf + 0.06, w, h, 0.06, glass || [0.10, 0.12, 0.16], 0); pbox(m, x, y, zf + 0.1, 0.05, h, 0.03, frame, 0); } }
+function dome(m, cx, cy, cz, r, col, steps) { steps = steps || 6; for (let i = 0; i < steps; i++) { const a0 = i / steps * 1.5708, a1 = (i + 1) / steps * 1.5708; pcyl(m, cx, cy + Math.sin(a0) * r, cz, Math.cos(a0) * r, (Math.sin(a1) - Math.sin(a0)) * r, 10, col, { rt: Math.cos(a1) * r }); } }
+function sentry(m, x, z) { pbox(m, x, 0.7, z, 0.55, 1.4, 0.55, [0.85, 0.85, 0.82], 0); for (let i = 0; i < 4; i++) pbox(m, x, 0.35 + i * 0.35, z + 0.29, 0.5, 0.18, 0.02, [0.7, 0.12, 0.1], 0); pbox(m, x, 1.5, z, 0.7, 0.12, 0.7, [0.35, 0.27, 0.2], 0); }
+function ballPile(m, x, z) { const c = [0.16, 0.16, 0.17]; for (let r = 0; r < 3; r++) for (let i = 0; i < 3 - r; i++) pcyl(m, x + (i - (2 - r) / 2) * 0.3, 0.12 + r * 0.22, z, 0.14, 0.2, 7, c, { rt: 0.1 }); }
+function pikeRack(m, x, z, n) { pbeam(m, [x - n * 0.2, 0.55, z], [x + n * 0.2, 0.55, z], 0.1, 0.1, WOODD, [0, 0, 1]); for (let i = 0; i < n; i++) { const px = x + (i - (n - 1) / 2) * 0.4; pbeam(m, [px, 0, z + 0.05], [px + 0.05, 3.3, z - 0.15], 0.06, 0.06, WOODC, [0, 0, 1]); pcyl(m, px + 0.05, 3.3, z - 0.15, 0.05, 0.25, 4, [0.7, 0.72, 0.75], { rt: 0 }); } }
+function yardPosts(m, pts) { for (const [x, z] of pts) pcyl(m, x, 0, z, 0.1, 1.0, 5, WOODD); }
+// ---- European 17th century: Jacobite / late-medieval garrison hall, stone ground floor, plastered upper floor with dark timber frame, steep roof, round corner tower
+PRK.bar17_eu = () => {
+  const m = PM(); pdisc(m, 0, 0.01, 0.2, 5.2, 4.6, [0.50, 0.40, 0.27], 16, 5);
+  pbox(m, 0, 0.9, 0, 6.6, 1.8, 3.8, BSTONE, 0, { jit: 0.1 });                                  // stone base
+  pbox(m, 0, 2.55, 0, 6.2, 1.5, 3.4, BPLAS, 0, {});                                            // plaster upper floor
+  for (const x of [-3.0, -1.5, 0, 1.5, 3.0]) pbeam(m, [x, 1.8, 1.72], [x, 3.3, 1.72], 0.16, 0.12, WOODD, [0, 0, 1]);
+  pbeam(m, [-3.1, 2.6, 1.72], [3.1, 2.6, 1.72], 0.14, 0.12, WOODD, [0, 0, 1]); pbeam(m, [-3.1, 3.3, 1.72], [3.1, 3.3, 1.72], 0.2, 0.14, WOODD, [0, 0, 1]);
+  for (const [a, b] of [[-3, -1.5], [1.5, 3]]) { pbeam(m, [a, 1.85, 1.74], [b, 2.6, 1.74], 0.1, 0.1, WOODD, [0, 0, 1]); pbeam(m, [b, 1.85, 1.74], [a, 2.6, 1.74], 0.1, 0.1, WOODD, [0, 0, 1]); }
+  gable(m, -3.3, 3.3, -1.7, 1.7, 3.3, 5.3, BTHATCH, 0.5, BPLAS);
+  pbeam(m, [-3.8, 5.3, 0], [3.8, 5.3, 0], 0.2, 0.18, WOODD, [0, 0, 1]);
+  pbox(m, 1.0, 5.9, 0, 0.5, 1.2, 0.5, BSTONE, 0); pbox(m, 1.0, 6.6, 0, 0.7, 0.14, 0.7, BSTONE, 0);             // chimney
+  pbox(m, 0, 0.8, 1.93, 1.3, 1.6, 0.1, BDOORC, 0); pbeam(m, [-0.7, 1.7, 1.98], [0.7, 1.7, 1.98], 0.1, 0.1, [0.2, 0.2, 0.22], [0, 0, 1]); // door
+  windows(m, [-2.3, 2.3], 1.1, 1.9, 0.28, 0.6, BSTONE); windows(m, [-2.3, -0.8, 0.8, 2.3], 2.7, 1.72, 0.45, 0.55, WOODD);
+  pcyl(m, -3.7, 0, 2.1, 1.1, 3.8, 12, BSTONE); pcyl(m, -3.7, 3.8, 2.1, 1.35, 0.3, 12, WOODD, { rt: 1.15 }); pcyl(m, -3.7, 4.1, 2.1, 1.25, 2.0, 12, BTILER, { rt: 0 });
+  windows(m, [-3.7], 2.2, 3.15, 0.2, 0.5, BSTONE);
+  pikeRack(m, 2.3, 3.3, 6); yardPosts(m, [[-1.5, 4], [-0.5, 4], [0.5, 4], [1.5, 4]]);
+  pbeam(m, [-1.5, 0.8, 4], [1.5, 0.8, 4], 0.08, 0.08, ROPEC, [0, 1, 0]);
+  pflag(m, 3.7, 0, 2.5, 5.2, 1.6, 0.1);
+  return { m, h: 6.6, fp: 11 };
+};
+// ---- European 18th century: Georgian / Empire barracks, brick, white window frames, columned pediment, hip roof, cupola, sentry boxes, cannonball pyramids
+PRK.bar18_eu = () => {
+  const m = PM(); pdisc(m, 0, 0.01, 0.4, 5.4, 4.8, [0.58, 0.52, 0.40], 16, 9);
+  pbox(m, 0, 0.35, 0, 7.6, 0.7, 4.0, BSTONE, 0);
+  pbox(m, 0, 2.6, 0, 7.4, 3.9, 3.8, BBRICK, 0, { jit: 0.08 });
+  pbox(m, 0, 4.58, 0, 7.6, 0.18, 4.0, BWHITE, 0);                                              // cornice
+  for (const x of [-3.7, 3.7]) pbox(m, x, 2.6, 1.92, 0.3, 3.9, 0.12, BWHITE, 0);
+  for (const y of [1.55, 3.4]) windows(m, [-3.0, -2.0, 2.0, 3.0], y, 1.9, 0.42, 0.9, BWHITE);
+  pbox(m, 0, 2.7, 2.0, 3.0, 4.0, 0.35, BCREAM, 0);                                             // projecting centre
+  for (const x of [-1.2, -0.4, 0.4, 1.2]) pcyl(m, x, 0.6, 2.55, 0.16, 3.1, 8, BWHITE);
+  pbox(m, 0, 3.85, 2.55, 3.1, 0.22, 0.7, BWHITE, 0);
+  ptri(m, [-1.6, 3.95, 2.9], [1.6, 3.95, 2.9], [0, 4.85, 2.9], BWHITE, 0, 100, [0, 3.5, 1.0]); ptri(m, [-1.6, 3.95, 2.2], [1.6, 3.95, 2.2], [0, 4.85, 2.2], jc(BWHITE, 0.9), 0, 100, [0, 3.5, 3.0]);
+  pbox(m, 0, 1.4, 2.35, 1.0, 1.8, 0.12, BDOORC, 0);
+  hip(m, -3.7, 3.7, -1.9, 1.9, 4.65, 6.4, BSLATE, 0.35, 2.4);
+  pbox(m, 0, 6.8, 0, 1.2, 0.9, 1.2, BWHITE, 0); windows(m, [0], 6.85, 0.6, 0.3, 0.5, BWHITE); dome(m, 0, 7.25, 0, 0.75, [0.32, 0.4, 0.38], 5); pbeam(m, [0, 7.9, 0], [0, 8.6, 0], 0.07, 0.07, [0.8, 0.7, 0.2], null);
+  for (const x of [-2.4, 2.4]) { pbox(m, x, 5.5, 0, 0.5, 1.6, 0.5, BBRICK, 0); pbox(m, x, 6.4, 0, 0.62, 0.12, 0.62, BWHITE, 0); }
+  sentry(m, -1.9, 3.6); sentry(m, 1.9, 3.6); ballPile(m, -3.6, 3.4); ballPile(m, 3.6, 3.4);
+  pflag(m, 4.7, 0, 2.2, 6.4, 2.0, 0.1);
+  return { m, h: 7.4, fp: 11 };
+};
+// ---- Asian 17th: dark timber hall on a stone base, red pillars, deep curved-looking tile eaves (Japanese / Chinese / Indian garrison hall)
+PRK.bar17_as = () => {
+  const m = PM(); pdisc(m, 0, 0.01, 0.3, 5.3, 4.6, [0.55, 0.50, 0.40], 16, 12);
+  pbox(m, 0, 0.35, 0, 7.4, 0.7, 4.8, [0.62, 0.60, 0.56], 0, { jit: 0.1 });
+  pbox(m, 0, 2.0, 0, 6.0, 2.6, 3.4, [0.90, 0.86, 0.74], 0);
+  for (const x of [-3, -1.5, 0, 1.5, 3]) { pcyl(m, x, 0.7, 1.75, 0.15, 2.7, 8, [0.62, 0.12, 0.08]); pcyl(m, x, 0.7, -1.75, 0.15, 2.7, 8, [0.62, 0.12, 0.08]); }
+  pbeam(m, [-3.1, 3.2, 1.75], [3.1, 3.2, 1.75], 0.25, 0.2, [0.45, 0.08, 0.05], [0, 0, 1]);
+  windows(m, [-2.2, -0.75, 0.75, 2.2], 2.0, 1.72, 0.7, 1.1, [0.25, 0.1, 0.06], [0.82, 0.76, 0.58]);
+  pbox(m, 0, 1.45, 1.76, 1.1, 1.5, 0.1, [0.35, 0.08, 0.05], 0);
+  hip(m, -3.2, 3.2, -1.8, 1.8, 3.4, 4.8, [0.20, 0.22, 0.26], 1.1, 1.8);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) pbeam(m, [sx * 4.3, 3.35, sz * 2.9], [sx * 4.8, 3.85, sz * 3.35], 0.16, 0.12, [0.2, 0.22, 0.26], [0, 1, 0]);
+  hip(m, -2.2, 2.2, -1.0, 1.0, 4.85, 6.3, [0.18, 0.20, 0.24], 0.7, 0.8);
+  pbox(m, 0, 4.95, 0, 4.1, 0.3, 1.9, [0.9, 0.86, 0.74], 0);
+  pbox(m, 0, 6.5, 0, 0.35, 0.4, 0.35, [0.8, 0.65, 0.2], 0);
+  for (const x of [-4.3, 4.3]) { pbeam(m, [x, 0, 3.4], [x, 2.6, 3.4], 0.18, 0.18, [0.5, 0.1, 0.07], [0, 0, 1]); pbox(m, x, 2.2, 3.4, 0.5, 0.6, 0.5, [0.95, 0.9, 0.7], 0); }
+  pikeRack(m, -2.0, 3.4, 5); pbox(m, 2.1, 0.4, 3.4, 1.4, 0.8, 0.5, WOODC, 0);
+  pflag(m, 4.6, 0, 2.6, 5.4, 1.6, 0.1);
+  return { m, h: 6.6, fp: 11 };
+};
+// ---- Asian 18th: big white-plaster drill hall with grey tiled double roof, gatehouse arch, drill square
+PRK.bar18_as = () => {
+  const m = PM(); pdisc(m, 0, 0.01, 0.4, 5.5, 4.8, [0.62, 0.58, 0.48], 16, 14);
+  pbox(m, 0, 0.4, 0, 7.8, 0.8, 4.2, [0.65, 0.63, 0.60], 0);
+  pbox(m, 0, 2.5, 0, 7.2, 3.4, 3.7, BWHITE, 0);
+  for (const x of [-3.4, -1.7, 0, 1.7, 3.4]) pbox(m, x, 2.5, 1.9, 0.3, 3.4, 0.12, [0.5, 0.12, 0.08], 0);
+  windows(m, [-2.6, -0.9, 0.9, 2.6], 2.6, 1.9, 0.7, 1.3, [0.5, 0.12, 0.08], [0.15, 0.16, 0.2]);
+  pbox(m, 0, 1.7, 2.0, 1.6, 1.8, 0.2, [0.45, 0.1, 0.07], 0);
+  hip(m, -3.8, 3.8, -2.0, 2.0, 4.2, 5.5, [0.28, 0.30, 0.33], 1.0, 2.6);
+  pbox(m, 0, 5.7, 0, 5.0, 1.0, 2.4, BWHITE, 0); hip(m, -2.7, 2.7, -1.4, 1.4, 6.2, 7.5, [0.28, 0.30, 0.33], 0.9, 1.4);
+  for (const sx of [-1, 1]) pbeam(m, [sx * 4.5, 4.15, 2.5], [sx * 5.0, 4.7, 2.9], 0.16, 0.12, [0.28, 0.3, 0.33], [0, 1, 0]);
+  pcyl(m, -4.4, 0, 3.3, 0.2, 2.2, 8, [0.5, 0.12, 0.08]); pcyl(m, 4.4, 0, 3.3, 0.2, 2.2, 8, [0.5, 0.12, 0.08]); pbeam(m, [-4.6, 2.2, 3.3], [4.6, 2.2, 3.3], 0.3, 0.2, [0.5, 0.12, 0.08], [0, 0, 1]);
+  hip(m, -5.0, 5.0, 3.0, 3.6, 2.35, 2.9, [0.28, 0.30, 0.33], 0.2, 4.4);
+  ballPile(m, -3.5, 4.2); ballPile(m, 3.5, 4.2); pflag(m, 4.9, 0, 1.6, 7.2, 2.0, 0.1);
+  return { m, h: 8.0, fp: 11 };
+};
+// ---- Middle-East / African 17th: sun-baked mud-brick fort house, flat roof with merlons, corner towers, small slit windows
+PRK.bar17_me = () => {
+  const m = PM(); const MUD = [0.78, 0.62, 0.42], MUD2 = [0.70, 0.55, 0.37]; pdisc(m, 0, 0.01, 0.3, 5.4, 4.7, [0.72, 0.60, 0.40], 16, 22);
+  pbox(m, 0, 1.9, 0, 6.6, 3.8, 3.8, MUD, 0, { jit: 0.1 }); pbox(m, 0, 3.95, 0, 6.8, 0.25, 4.0, MUD2, 0);
+  for (let i = 0; i < 9; i++) { pbox(m, -3.2 + i * 0.8, 4.3, 1.9, 0.45, 0.5, 0.25, MUD2, 0); pbox(m, -3.2 + i * 0.8, 4.3, -1.9, 0.45, 0.5, 0.25, MUD2, 0); }
+  for (const sx of [-1, 1]) { pbox(m, sx * 3.7, 2.6, 1.9, 1.5, 5.2, 1.5, MUD2, 0); pbox(m, sx * 3.7, 5.35, 1.9, 1.7, 0.25, 1.7, MUD, 0); for (let i = 0; i < 4; i++) { pbox(m, sx * 3.7 - 0.55 + (i % 2) * 1.1, 5.7, 1.9 - 0.55 + Math.floor(i / 2) * 1.1, 0.4, 0.4, 0.4, MUD2, 0); } }
+  pbox(m, 0, 1.1, 1.95, 1.5, 2.2, 0.15, [0.30, 0.20, 0.12], 0); pbox(m, 0, 2.35, 1.95, 1.7, 0.3, 0.2, MUD2, 0);
+  windows(m, [-1.9, 1.9], 2.6, 1.9, 0.2, 0.7, MUD2); windows(m, [-3.7, 3.7], 3.4, 2.65, 0.2, 0.6, MUD);
+  for (let i = 0; i < 5; i++) pbeam(m, [-2.6 + i * 1.3, 3.8, 1.9], [-2.6 + i * 1.3, 3.75, 2.4], 0.14, 0.14, WOODD, [0, 1, 0]);      // roof beams poking out
+  pbox(m, 0, 4.4, -0.2, 2.4, 0.9, 1.8, MUD, 0); pbox(m, 0, 5.0, -0.2, 2.6, 0.12, 2.0, MUD2, 0);
+  pbox(m, -2.2, 0.3, 3.2, 1.3, 0.6, 0.8, [0.45, 0.17, 0.14], 0); pbox(m, 2.3, 0.15, 3.3, 1.8, 0.3, 1.2, [0.55, 0.12, 0.1], 0);
+  pflag(m, 0.0, 5.0, 0.0, 2.4, 1.6, 0.1);
+  return { m, h: 7.6, fp: 11 };
+};
+// ---- Middle-East / African 18th: whitewashed arcaded barracks with domed corner pavilions and red tile roof
+PRK.bar18_me = () => {
+  const m = PM(); pdisc(m, 0, 0.01, 0.4, 5.5, 4.8, [0.74, 0.66, 0.48], 16, 25);
+  pbox(m, 0, 0.3, 0, 7.8, 0.6, 4.2, [0.78, 0.76, 0.70], 0); pbox(m, 0, 2.2, -0.5, 7.2, 3.3, 3.0, BWHITE, 0);
+  pbox(m, 0, 1.3, 1.65, 7.2, 1.4, 1.1, jc(BWHITE, 0.96), 0, { noBottom: 1 });
+  for (let i = 0; i < 6; i++) { const x = -3.0 + i * 1.2; pcyl(m, x - 0.6, 0.6, 2.25, 0.13, 1.4, 8, BWHITE); pbox(m, x, 1.45, 2.3, 0.9, 0.9, 0.04, [0.12, 0.14, 0.18], 0); pcyl(m, x, 1.9, 2.3, 0.45, 0.04, 10, BWHITE); }
+  pcyl(m, 3.0, 0.6, 2.25, 0.13, 1.4, 8, BWHITE);
+  pbox(m, 0, 2.05, 2.28, 7.4, 0.18, 0.5, BWHITE, 0);
+  windows(m, [-2.8, -1.4, 0, 1.4, 2.8], 3.1, 1.0, 0.55, 0.9, [0.85, 0.82, 0.75], [0.1, 0.12, 0.16]);
+  hip(m, -3.7, 3.7, -2.0, 1.2, 3.9, 5.0, BTILER, 0.3, 2.5);
+  for (const sx of [-1, 1]) { pbox(m, sx * 3.9, 2.6, 1.4, 1.7, 5.2, 1.7, BWHITE, 0); dome(m, sx * 3.9, 5.2, 1.4, 1.0, [0.2, 0.45, 0.5], 6); pbeam(m, [sx * 3.9, 6.2, 1.4], [sx * 3.9, 7.0, 1.4], 0.06, 0.06, [0.85, 0.7, 0.2], null); windows(m, [sx * 3.9], 3.6, 2.28, 0.4, 0.9, BWHITE, [0.1, 0.12, 0.16]); }
+  dome(m, 0, 4.9, -0.5, 1.3, [0.2, 0.45, 0.5], 6);
+  pflag(m, 0, 6.2, -0.5, 1.9, 1.7, 0.1); ballPile(m, -3.0, 3.5); ballPile(m, 3.0, 3.5); sentry(m, -1.2, 3.9); sentry(m, 1.2, 3.9);
+  return { m, h: 8.0, fp: 11 };
+};
+// ---- Native American 17th: big timber and bark longhouse inside a palisade ring, totem poles, hanging furs and shields
+PRK.bar17_na = () => {
+  const m = PM(); const BARK = [0.50, 0.37, 0.22], BARK2 = [0.42, 0.30, 0.18]; pdisc(m, 0, 0.01, 0.2, 5.4, 4.8, [0.55, 0.44, 0.30], 16, 31);
+  pbox(m, 0, 0.9, 0, 6.8, 1.8, 3.2, BARK2, 0, { jit: 0.1 });
+  for (let i = 0; i < 8; i++) pbeam(m, [-3.1 + i * 0.9, 0.0, 1.6], [-3.1 + i * 0.9, 1.9, 1.6], 0.28, 0.2, WOODL, [0, 0, 1]);
+  const rb = (x0, x1, y0, y1, z0, z1) => { pq(m, [x0, y0, z1], [x1, y0, z1], [x1, y1, (z0 + z1) / 2], [x0, y1, (z0 + z1) / 2], BARK, 0, 100, [0, 0.5, 0]); pq(m, [x0, y0, z0], [x1, y0, z0], [x1, y1, (z0 + z1) / 2], [x0, y1, (z0 + z1) / 2], jc(BARK, 0.85), 0, 100, [0, 0.5, 0]); };
+  rb(-3.7, 3.7, 1.7, 4.4, -2.0, 2.0);
+  ptri(m, [-3.5, 1.8, -1.7], [-3.5, 1.8, 1.7], [-3.5, 4.2, 0], BARK2, 0, 100, [0, 1, 0]); ptri(m, [3.5, 1.8, -1.7], [3.5, 1.8, 1.7], [3.5, 4.2, 0], BARK2, 0, 100, [0, 1, 0]);
+  for (let i = 0; i < 5; i++) pbeam(m, [-3.6 + i * 1.8, 4.2, 0], [-3.6 + i * 1.8 + 0.3, 3.8, 2.1], 0.12, 0.1, WOODD, [0, 1, 0]);
+  pbox(m, 0, 0.8, 1.65, 1.2, 1.6, 0.12, DARKC, 0);
+  for (const x of [-2.3, 2.3]) { pcyl(m, x, 1.0, 1.75, 0.55, 0.06, 10, [0.55, 0.15, 0.1]); pcyl(m, x, 1.0, 1.78, 0.4, 0.03, 10, [0.9, 0.82, 0.6]); }
+  for (const x of [-4.2, 4.2]) { pcyl(m, x, 0, 3.0, 0.28, 4.2, 8, WOODC); pbox(m, x, 3.6, 3.0, 0.7, 0.45, 0.4, [0.7, 0.2, 0.15], 0); pbox(m, x, 2.9, 3.0, 0.7, 0.4, 0.4, [0.2, 0.5, 0.55], 0); pbox(m, x, 2.2, 3.0, 0.7, 0.4, 0.4, [0.9, 0.8, 0.3], 0); pbox(m, x, 4.35, 3.0, 0.6, 0.3, 0.6, [0.9, 0.9, 0.85], 0); }
+  for (let i = 0; i < 18; i++) { const a = -0.25 + i / 17 * 3.64; if (Math.abs(a - 1.57) < 0.35) continue; pcyl(m, Math.cos(a + 1.57) * 5.0, 0, Math.sin(a + 1.57) * 4.4 - 0.4, 0.14, 1.9 + (i % 3) * 0.2, 6, WOODC, { rt: 0.05 }); }
+  pbeam(m, [-1.8, 1.1, 3.4], [1.8, 1.1, 3.4], 0.1, 0.1, WOODD, [0, 0, 1]); pbeam(m, [-1.8, 0, 3.4], [-1.8, 1.7, 3.4], 0.1, 0.1, WOODD, [0, 0, 1]); pbeam(m, [1.8, 0, 3.4], [1.8, 1.7, 3.4], 0.1, 0.1, WOODD, [0, 0, 1]);
+  pflag(m, 3.6, 0, 2.3, 5.2, 1.5, 0.1);
+  return { m, h: 5.4, fp: 11 };
+};
+// ---- Native American 18th: stone-and-adobe stepped council hall with painted bands, flat terraced roofs, ladders and a stone-walled yard
+PRK.bar18_na = () => {
+  const m = PM(); const AD = [0.80, 0.66, 0.46], AD2 = [0.72, 0.58, 0.40], STP = [0.58, 0.55, 0.50]; pdisc(m, 0, 0.01, 0.3, 5.5, 4.8, [0.70, 0.58, 0.40], 16, 41);
+  pbox(m, 0, 0.5, 0, 7.8, 1.0, 4.6, STP, 0, { jit: 0.12 });
+  pbox(m, 0, 2.0, 0.3, 6.6, 2.0, 3.6, AD, 0, { jit: 0.06 }); pbox(m, 0, 3.7, 0.2, 4.8, 1.5, 2.8, AD2, 0); pbox(m, 0, 4.9, 0.1, 2.6, 1.1, 1.8, AD, 0);
+  for (const [w, y, z, d] of [[6.8, 3.05, 0.3, 3.8], [5.0, 4.5, 0.2, 3.0], [2.8, 5.5, 0.1, 2.0]]) pbox(m, 0, y, z, w, 0.18, d, [0.62, 0.45, 0.28], 0);
+  for (const y of [1.2, 2.2]) pbox(m, 0, y, 2.13, 6.6, 0.18, 0.05, [0.7, 0.22, 0.15], 0);
+  pbox(m, 0, 1.55, 2.14, 1.4, 1.9, 0.12, DARKC, 0);
+  windows(m, [-2.4, -1.2, 1.2, 2.4], 2.4, 2.1, 0.4, 0.5, [0.45, 0.28, 0.15]); windows(m, [-1.2, 0, 1.2], 4.1, 1.62, 0.35, 0.45, [0.45, 0.28, 0.15]);
+  for (const x of [-2.5, 2.7]) pbeam(m, [x, 1.0, 2.1], [x + 0.2, 3.0, 2.0], 0.14, 0.1, WOODD, [0, 0, 1]);
+  for (let i = 0; i < 5; i++) pbeam(m, [-3.2 + i * 1.6, 3.0, 2.1], [-3.2 + i * 1.6, 3.0, 2.6], 0.16, 0.16, WOODD, [0, 1, 0]);
+  for (const sx of [-1, 1]) { pcyl(m, sx * 4.6, 0, 2.9, 0.4, 3.0, 10, STP); pcyl(m, sx * 4.6, 3.0, 2.9, 0.5, 0.2, 10, AD2); pcyl(m, sx * 4.6, 3.2, 2.9, 0.4, 0.8, 10, [0.7, 0.2, 0.14], { rt: 0 }); }
+  for (let i = 0; i < 6; i++) pbox(m, -2.7 + i * 1.08, 0.4, 3.9, 1.0, 0.8, 0.3, STP, 0, { jit: 0.15 });
+  ballPile(m, -3.3, 3.3); ballPile(m, 3.3, 3.3); pflag(m, 0, 5.4, 0.1, 2.6, 1.6, 0.1);
+  return { m, h: 7.6, fp: 11 };
+};
 
 // ===== PROPS END
 function gatherResources() {
@@ -2692,9 +2852,10 @@ function render3D(tms) {
 const ICO = { fbo: null, tex: null, rb: null, S: 256, c2: null, cache: {} };
 function iconCanvas(kind, key, opt) {
   opt = opt || {}; if (!gl || !window.M3D || !batches) return null;
-  const ck = kind + '|' + key + '|' + (opt.civ || '') + '|' + (opt.tint || '') + '|' + (kind === 'unit' ? eraOf('player') : ''); if (ICO.cache[ck]) return ICO.cache[ck];
+  const ck = kind + '|' + key + '|' + (opt.civ || '') + '|' + (opt.tint || '') + '|' + (kind === 'unit' ? eraOfT(key, 'player') : ''); if (ICO.cache[ck]) return ICO.cache[ck];
   let g = null;
-  if (kind === 'bld') { g = (key === 'mining_camp' && geo('bm_mine')) || (isVic() && geo('bv_' + key)) || geo('b_' + key) || geo(key === 'town_center' ? 'b_town_center_a2' : 'b_' + key); }
+  if (kind === 'bld' && isVic() && (key === 'barracks' || key === 'barracks18')) g = geo(barKey(key, (factions.player || {}).civ));
+  else if (kind === 'bld') { g = (key === 'mining_camp' && geo('bm_mine')) || (isVic() && geo('bv_' + key)) || geo('b_' + key) || geo(key === 'town_center' ? 'b_town_center_a2' : 'b_' + key); }
   else if (kind === 'model') g = geo(key);
   if (!g && kind !== 'unit') return null;
   const S = ICO.S;
@@ -2759,7 +2920,7 @@ function iconUnit(key, opt, ck, _try) {
   if (!any) { if (!_try) return iconUnit(key, opt, ck, 1); if (_try < 4) return iconUnit(key, opt, ck, _try + 1); return null; }
   return out;
 }
-E3.eraOf = eraOf; E3.look2 = look2; E3.iconCanvas = iconCanvas; E3.iconReady = () => !!(gl && ready && window.M3D);
+E3.eraOf = eraOf; E3.eraOfT = eraOfT; E3.look2 = look2; E3.iconCanvas = iconCanvas; E3.iconReady = () => !!(gl && ready && window.M3D);
 function upload(g) { gl.bindBuffer(gl.ARRAY_BUFFER, g.ib); const need = g.cnt * 80; if (need > g.bufBytes) { g.bufBytes = Math.max(need, g.bufBytes * 2); gl.bufferData(gl.ARRAY_BUFFER, g.bufBytes, gl.DYNAMIC_DRAW); } gl.bufferSubData(gl.ARRAY_BUFFER, 0, g.data, 0, g.cnt * 20); }
 // ================================================================ PLAY3D BEGIN
 // Makes the 3D view playable: the mouse is turned into the world point the game's own 2D click code expects,
