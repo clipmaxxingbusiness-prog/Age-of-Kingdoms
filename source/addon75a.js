@@ -1304,6 +1304,7 @@ function napUnit(u, t, L, gx, gy, gz, moving, on, pp, mv) {
     }
   }
   if (moving) { clip = officer ? 'offmarch' : ((t.v || 0) > 70 ? 'charge' : 'march'); ph = clip === 'charge' ? (t.nph || 0) * 0.6 : (t.nph || 0); }
+  else if (E3.posterAim && rng) { clip = 'aim'; ph = .6; }
   else if (on) {
     if (rng) { if (pp < 0.15) { clip = 'aim'; ph = .13 + pp * 2.2; } else if (pp < 0.85) { clip = 'reload'; ph = (pp - .15) / .7; rod = 1; } else { clip = 'aim'; ph = .6; } }
     else { clip = officer ? 'point' : 'melee'; ph = T0 * 1.1 + sd; }
@@ -1378,6 +1379,7 @@ function medUnit(u, t, L, gx, gy, gz, moving, on, pp, mv) {
   if (vill && u.carryAmount > 0 && (moving || !work)) names.push('sack');
   if (moving) { clip = 'march'; ph = t.nph || 0; if ((t.v || 0) > 70 && !vill) { clip = 'charge'; ph = (t.nph || 0) * 0.6; } }
   else if (work) { clip = work[1]; ph = T * (clip === 'hold' ? .1 : .75) + sd; }
+  else if (E3.posterAim && K.clip === 'gun') { clip = 'aim'; ph = .6; }
   else if (on) {
     if (K.clip === 'gun') { if (pp < 0.15) { clip = 'aim'; ph = .13 + pp * 2.2; } else if (pp < 0.85) { clip = 'reload'; ph = (pp - .15) / .7; rod = K.w === 'gun' ? 1 : 0; } else { clip = 'aim'; ph = .6; } }
     else if (K.clip === 'hold') { clip = 'hold'; ph = T * .2 + sd; }
@@ -2960,7 +2962,7 @@ function gatherUnits() {
   for (const [id, t] of trk) { if (typeof id === 'number' && !seen.has(id) && t.seen === frameN - 1 && t.lastPose && t.lastPose.hp > 0 && corpses.length < 120) { corpses.push({ p: t.lastPose, t: 0, dir: hash2(id, 3) > 0.5 ? 1 : -1 }); } }
   for (const [id, t] of trk) if (t.seen < frameN - 60) trk.delete(id);
   for (let i = corpses.length - 1; i >= 0; i--) {
-    const c = corpses[i]; c.t += dtF; if (c.t > 14) { corpses.splice(i, 1); continue; }
+    const c = corpses[i]; if (c.hold || E3.holdCorpses) c.t = Math.min(c.t + dtF, 6); else c.t += dtF; if (c.t > 14) { corpses.splice(i, 1); continue; }
     const p = c.p, L = look2(p.type, p.owner); if (L.cls === 'ship' || L.cls === 'siege') { if (c.t > 3) { corpses.splice(i, 1); } continue; }
     const fall = Math.min(1, c.t / 0.55), ease = fall * fall * (3 - 2 * fall), sink = c.t > 9 ? (c.t - 9) * 0.35 : 0;
     const gx = p.x * SC, gz = p.y * SC, gy = gY(p.x, p.y) - sink; if (!inView(gx, gy + 1, gz, 4)) continue;
@@ -3653,6 +3655,6 @@ function wrapRender() {
 }
 function boot() { mkUI(); wrapRender(); setTimeout(wrapRender, 1500); setTimeout(wrapRender, 4000); }
 E3.enter = enter; E3.cam = cam; E3.setView = setView; E3.setLook = n => { LOOK.name = n; E3.lookSet = true; applyBiome(); syncUI(); };
-E3.clearCorpses = () => { corpses.length = 0; trk.clear(); }; E3.isOn = () => on; E3.reveal = v => { reveal = !!v; syncUI(); }; E3.look = look; E3.T3 = T3;
+E3.addCorpse = (type, owner, x, y, yaw, id) => { corpses.push({ p: { type, owner, x, y, yaw: yaw || 0, id: id || (9000 + corpses.length), hp: 1, ph: 0 }, t: 0.6, hold: 1, dir: 1 }); }; E3.clearCorpses = () => { corpses.length = 0; trk.clear(); }; E3.isOn = () => on; E3.reveal = v => { reveal = !!v; syncUI(); }; E3.look = look; E3.T3 = T3;
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
