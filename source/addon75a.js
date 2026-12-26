@@ -10,12 +10,20 @@ const cam = { tx: 256, tz: 256, D: 70, az: 0.0, pol: 0.95, fov: 0.62 };
 const LOOK = { name: 'normal' };
 // ---------------------------------------------------------------- biome looks
 const BIOMES = {
-  normal: { g1: '#2b581e', g2: '#547c2c', dirt: '#8c6c46', sand: '#d2c18c', rock: '#7e7a70', fol: [0.68, 0.78, 0.62], sky: '#a9cde6', fog: '#c4d4d8', water: '#3a7fa8', sun: [1.0, 0.91, 0.76], exp: 1.0 },
-  autumn: { g1: '#a08a34', g2: '#c9a43c', dirt: '#8f6a3c', sand: '#cdb27a', rock: '#7a7064', fol: [1.75, 0.82, 0.30], sky: '#d6c7a6', fog: '#dccaa2', water: '#4a7d96', sun: [1.0, 0.86, 0.68], exp: 1.0 },
-  jungle: { g1: '#2f7d33', g2: '#4f9f3a', dirt: '#7c5c36', sand: '#c4b57e', rock: '#66705f', fol: [0.78, 1.18, 0.72], sky: '#9fd0c8', fog: '#a9d2c2', water: '#2f8a86', sun: [0.95, 1.0, 0.82], exp: 0.95 },
+  normal: { g1: '#2a4d1e', g2: '#4a6c2a', dirt: '#8c6c46', sand: '#d2c18c', rock: '#7e7a70', fol: [0.68, 0.78, 0.62], sky: '#a9cde6', fog: '#c4d4d8', water: '#3a7fa8', sun: [1.0, 0.91, 0.76], exp: 1.0 },
+  autumn: { g1: '#7d6e30', g2: '#a8903c', dirt: '#8f6a3c', sand: '#cdb27a', rock: '#7a7064', fol: [1.55, 0.78, 0.30], sky: '#d6c7a6', fog: '#dccaa2', water: '#4a7d96', sun: [1.0, 0.86, 0.68], exp: 1.0 },
+  jungle: { g1: '#2a6a2e', g2: '#448c36', dirt: '#7c5c36', sand: '#c4b57e', rock: '#66705f', fol: [0.78, 1.18, 0.72], sky: '#9fd0c8', fog: '#a9d2c2', water: '#2f8a86', sun: [0.95, 1.0, 0.82], exp: 0.95 },
   snow:   { g1: '#dfe7ef', g2: '#f2f6fa', dirt: '#9aa0a6', sand: '#c8ccd2', rock: '#8b9097', fol: [0.85, 0.95, 1.0], sky: '#c4d4e6', fog: '#d4e0ec', water: '#4a7fa8', sun: [0.92, 0.96, 1.0], exp: 1.05 },
-  desert: { g1: '#cdb274', g2: '#dcc487', dirt: '#b08a52', sand: '#e1cf9b', rock: '#a58c6a', fol: [1.2, 1.05, 0.55], sky: '#e3d2a8', fog: '#e8d8b0', water: '#3f9aa6', sun: [1.0, 0.92, 0.74], exp: 1.05 },
+  desert: { g1: '#cdb274', g2: '#dcc487', dirt: '#b08a52', sand: '#e1cf9b', rock: '#a58c6a', fol: [0.98, 0.88, 0.5], sky: '#e3d2a8', fog: '#e8d8b0', water: '#3f9aa6', sun: [1.0, 0.92, 0.74], exp: 1.05 },
   dusk:   { g1: '#4d7a3e', g2: '#6f8f46', dirt: '#7e6446', sand: '#b9a67c', rock: '#6c6a70', fol: [0.95, 0.85, 0.7], sky: '#e0a77f', fog: '#d9a07c', water: '#3b6f94', sun: [1.0, 0.62, 0.36], exp: 0.9 }
+};
+const GRADES = {
+  normal: { a: [1.0, 0.34], s: [0.95, 1.0, 1.06], h: [1.05, 1.0, 0.92], bio: 0 },
+  autumn: { a: [1.05, 0.38], s: [1.02, 0.94, 0.97], h: [1.10, 1.0, 0.84], bio: 1 },
+  jungle: { a: [1.08, 0.36], s: [0.86, 1.0, 0.98], h: [1.0, 1.07, 0.88], bio: 2 },
+  snow:   { a: [0.92, 0.28], s: [0.88, 0.97, 1.13], h: [1.0, 1.02, 1.07], bio: 3 },
+  desert: { a: [0.98, 0.42], s: [1.0, 0.91, 0.88], h: [1.13, 1.04, 0.85], bio: 4 },
+  dusk:   { a: [1.12, 0.46], s: [0.84, 0.87, 1.16], h: [1.20, 0.97, 0.78], bio: 5 }
 };
 const PAL_TO_LOOK = { euro: 'normal', alpine: 'normal', oasis: 'desert', steppe: 'normal', snow: 'snow', jungle: 'jungle', deccan: 'desert' };
 // ---------------------------------------------------------------- math
@@ -44,7 +52,8 @@ const fbm = (x, y) => vnoise(x, y) * 0.62 + vnoise(x * 2.07, y * 2.07) * 0.28 + 
 // ---------------------------------------------------------------- shaders
 const GLSL_COMMON = `
 vec3 aces(vec3 x){ x*=0.85; return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14),0.0,1.0); }
-vec3 grade(vec3 c){ float l=dot(c,vec3(0.299,0.587,0.114)); c=mix(vec3(l),c,1.07); c=mix(c,c*c*(3.0-2.0*c),0.34); c*=mix(vec3(0.95,1.0,1.06),vec3(1.05,1.0,0.92),smoothstep(0.18,0.78,l)); return clamp(c,0.0,1.0); }
+uniform vec3 uGS,uGH; uniform vec2 uGA;
+vec3 grade(vec3 c){ float l=dot(c,vec3(0.299,0.587,0.114)); c=mix(vec3(l),c,uGA.x); c=mix(c,c*c*(3.0-2.0*c),uGA.y); c*=mix(uGS,uGH,smoothstep(0.18,0.78,l)); return clamp(c,0.0,1.0); }
 float cH(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.0-2.0*f); float a=fract(sin(dot(i,vec2(127.1,311.7)))*43758.5453),b=fract(sin(dot(i+vec2(1,0),vec2(127.1,311.7)))*43758.5453),c=fract(sin(dot(i+vec2(0,1),vec2(127.1,311.7)))*43758.5453),d=fract(sin(dot(i+vec2(1,1),vec2(127.1,311.7)))*43758.5453); return mix(mix(a,b,f.x),mix(c,d,f.x),f.y); }
 float cloudSh(vec2 w, float t){ vec2 q=w*0.0085+vec2(t*0.012,t*0.006); float n=cH(q)*0.6+cH(q*2.3+7.0)*0.4; return 1.0-0.30*smoothstep(0.50,0.74,n); }
 `;
@@ -112,7 +121,7 @@ void main(){ vN=aNrm; vW=aPos; vMat=aMat; vL=uLVP*vec4(aPos,1.0); gl_Position=uV
 const FS_TERR = `#version 300 es
 precision highp float;
 in vec3 vN; in vec3 vW; in vec4 vL; in vec4 vMat; out vec4 o;
-uniform vec3 uG1,uG2,uDirt,uSand,uRock; uniform sampler2D uFog; uniform sampler2D uDirtM; uniform sampler2D uPatch; uniform vec2 uMapSize; uniform float uReveal;
+uniform float uBio; uniform vec3 uG1,uG2,uDirt,uSand,uRock; uniform sampler2D uFog; uniform sampler2D uDirtM; uniform sampler2D uPatch; uniform vec2 uMapSize; uniform float uReveal;
 ${GLSL_COMMON}
 ${LIGHT_FN}
 float h21(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
@@ -150,6 +159,16 @@ void main(){
   c=mix(c,sand,(1.0-smoothstep(-0.3,0.25,vW.y))*0.95);
   c=mix(c,uRock*(0.8+0.3*n3)*(0.9+0.2*n4),(1.0-smoothstep(0.62,0.80,n.y))*0.85);
   c=mix(c,uRock*(0.6+0.3*n3)*0.8,1.0-smoothstep(-1.2,-0.2,vW.y));
+  // ---- variety: broad colour drift, shaded undergrowth, and a signature look per biome (all low-frequency: no speckle)
+  float mac=vn(p*0.006+40.0), mac2=vn(p*0.02+17.0), mac3=vn(p*0.0035+90.0);
+  c*=mix(vec3(0.93,1.0,0.92),vec3(1.07,1.02,0.90),mac);
+  c=mix(c,c*vec3(0.80,0.87,0.74),smoothstep(0.55,0.76,mac2)*0.55*vMat.x);
+  c*=0.94+0.12*smoothstep(0.3,0.7,mac3);
+  if(uBio>2.5&&uBio<3.5){ float dr=sin(p.x*0.30+vn(p*0.04)*9.0)*0.5+0.5; c*=0.95+0.07*dr; c=mix(c,c*vec3(0.86,0.93,1.05),smoothstep(0.5,0.72,mac2)*0.8); }
+  else if(uBio>3.5&&uBio<4.5){ float rp=sin((p.x*0.8+p.y*0.45)*0.5+vn(p*0.05)*7.0)*0.5+0.5; c*=0.93+0.10*rp; c=mix(c,c*vec3(1.06,0.90,0.78),smoothstep(0.55,0.72,mac2)*0.7); }
+  else if(uBio>1.5&&uBio<2.5){ c=mix(c,c*vec3(0.70,0.90,0.68),smoothstep(0.42,0.68,mac2)*0.75*vMat.x); c=mix(c,c*vec3(1.05,1.1,0.8),smoothstep(0.7,0.85,mac)*0.4*vMat.x); }
+  else if(uBio>0.5&&uBio<1.5){ c=mix(c,c*vec3(1.06,0.70,0.48),smoothstep(0.52,0.74,mac2)*0.65*vMat.x); }
+  else if(uBio>4.5){ c=mix(c,c*vec3(0.85,0.82,1.0),smoothstep(0.5,0.72,mac2)*0.5); }
   // ---- micro relief: the lighting sees little bumps in the grass and dirt
   float e=0.06; float h0=hgt(p); vec2 gr=vec2(hgt(p+vec2(e,0.0))-h0,hgt(p+vec2(0.0,e))-h0)/e;
   float bump=0.10*near*(0.5+0.5*vMat.x); vec3 nn=normalize(n-vec3(gr.x,0.0,gr.y)*bump);
@@ -1046,7 +1065,8 @@ float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h
 float shd(vec4 S){vec3 p=S.xyz/S.w*.5+.5;if(p.x<.01||p.y<.01||p.x>.99||p.y>.99||p.z>=1.)return 1.;float s=0.;for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)s+=texture(uSh,vec3(p.xy+vec2(i,j)*uTexel*1.15,p.z-.0016));s/=9.;float e=max(abs(S.x/S.w),abs(S.y/S.w));return mix(s,1.,smoothstep(.82,.98,e));}
 vec3 lin(vec3 c){return pow(c,vec3(2.2));}
 vec3 acesN(vec3 x){return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14),0.0,1.0);}
-vec3 grade(vec3 c){float l=dot(c,vec3(0.299,0.587,0.114));c=mix(vec3(l),c,1.07);c=mix(c,c*c*(3.0-2.0*c),0.34);c*=mix(vec3(0.95,1.0,1.06),vec3(1.05,1.0,0.92),smoothstep(0.18,0.78,l));return clamp(c,0.0,1.0);}
+uniform vec3 uGS,uGH;uniform vec2 uGA;
+vec3 grade(vec3 c){float l=dot(c,vec3(0.299,0.587,0.114));c=mix(vec3(l),c,uGA.x);c=mix(c,c*c*(3.0-2.0*c),uGA.y);c*=mix(uGS,uGH,smoothstep(0.18,0.78,l));return clamp(c,0.0,1.0);}
 float cH(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);float a=fract(sin(dot(i,vec2(127.1,311.7)))*43758.5453),b=fract(sin(dot(i+vec2(1,0),vec2(127.1,311.7)))*43758.5453),c=fract(sin(dot(i+vec2(0,1),vec2(127.1,311.7)))*43758.5453),d=fract(sin(dot(i+vec2(1,1),vec2(127.1,311.7)))*43758.5453);return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);}
 float cloudSh(vec2 w,float t){vec2 q=w*0.0085+vec2(t*0.012,t*0.006);float n=cH(q)*0.6+cH(q*2.3+7.0)*0.4;return 1.0-0.30*smoothstep(0.50,0.74,n);}
 `;
@@ -3547,6 +3567,7 @@ function initGL() {
   ov = document.createElement('canvas'); ov.id = 'overlay3d'; ov.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;z-index:3;display:none;pointer-events:none;background:radial-gradient(ellipse at 50% 46%,rgba(0,0,0,0) 58%,rgba(10,7,3,.34) 100%)';
   par.appendChild(cv); par.appendChild(ov); ovx = ov.getContext('2d');
   gl = cv.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: true }); if (!gl) throw new Error('This browser has no WebGL2');
+  { const _up = gl.useProgram.bind(gl), GC = new WeakMap(); gl.useProgram = function (p) { _up(p); if (!p) return; let g = GC.get(p); if (g === undefined) { g = { a: gl.getUniformLocation(p, 'uGA'), s: gl.getUniformLocation(p, 'uGS'), h: gl.getUniformLocation(p, 'uGH'), b: gl.getUniformLocation(p, 'uBio') }; GC.set(p, g); } const R = GRADES[LOOK.name] || GRADES.normal; if (g.a) { gl.uniform2f(g.a, R.a[0], R.a[1]); gl.uniform3f(g.s, R.s[0], R.s[1], R.s[2]); gl.uniform3f(g.h, R.h[0], R.h[1], R.h[2]); } if (g.b) gl.uniform1f(g.b, R.bio); }; }
   progI = mkProg(VS_INST, FS_INST); progS = mkProg(VS_SHADOW, FS_SHADOW); progT = mkProg(VS_TERR, FS_TERR); progW = mkProg(VS_WATER, FS_WATER);
   shTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, shTex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, SH, SH, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
